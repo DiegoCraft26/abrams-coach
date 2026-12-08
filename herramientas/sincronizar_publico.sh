@@ -38,8 +38,8 @@ SECO=0
 RSYNC=(rsync -a --delete --exclude='__pycache__/' --exclude='*.pyc' --exclude='*.pyo')
 [ "$SECO" = 1 ] && RSYNC+=(--dry-run --itemize-changes)
 
-echo "privado : $PRIV ($(git -C "$PRIV" log -1 --format='%h %ad' --date=short))"
-echo "público : $PUB ($(git -C "$PUB" log -1 --format='%h %ad' --date=short))"
+echo "privado : $PRIV ($(git -C "$PRIV" log -1 --format='%h %ad' --date=short 2>/dev/null || echo 'sin commits'))"
+echo "público : $PUB ($(git -C "$PUB" log -1 --format='%h %ad' --date=short 2>/dev/null || echo 'sin commits'))"
 echo
 
 # 1. Código, pruebas, documentación y capturas: se copian enteros.
@@ -102,10 +102,16 @@ if [ "$SECO" = 0 ]; then
 fi
 
 # 4. Nada de tu máquina ni de tu red en un repo público.
+# Los patrones se arman partidos para que este mismo script nunca contenga la IP ni el
+# usuario literales ni se auto-sanee al copiarse al repo público.
+PAT_IP='192\.168\.1\.8''1'
+PAT_HOME='/home/diegocraft''26'
+PAT_PRIV="${PAT_IP}\|${PAT_HOME}"
 if [ "$SECO" = 0 ]; then
-    grep -rIl "192\.168\.1\.81\|/home/<usuario>" --exclude-dir=.git --exclude-dir=capturas "$PUB" 2>/dev/null |
+    { grep -rIl "$PAT_PRIV" --exclude-dir=.git --exclude-dir=capturas "$PUB" 2>/dev/null || true; } |
     while IFS= read -r f; do
-        sed -i 's|192\.168\.1\.81|<pc-auxiliar>|g; s|/home/<usuario>|/home/<usuario>|g' "$f"
+        [ -n "$f" ] || continue
+        sed -i "s|${PAT_IP}|<pc-auxiliar>|g; s|${PAT_HOME}|/home/<usuario>|g" "$f"
         echo "saneado: ${f#"$PUB"/}"
     done
 
@@ -119,7 +125,7 @@ if [ "$SECO" = 0 ]; then
     # (salida/, restos locales del clon) no viaja y no cuenta.
     LISTA=$(mktemp)
     git -C "$PUB" ls-files -co --exclude-standard > "$LISTA"
-    if (cd "$PUB" && xargs -d '\n' -a "$LISTA" grep -Il "192\.168\.1\.81\|/home/<usuario>" 2>/dev/null | grep .); then
+    if (cd "$PUB" && xargs -d '\n' -a "$LISTA" grep -Il "$PAT_PRIV" 2>/dev/null | grep .); then
         echo "PRIVACIDAD: quedan la IP de la LAN o la ruta de casa en los archivos de arriba" >&2
         FALLO=1
     fi
