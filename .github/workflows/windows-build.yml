@@ -223,17 +223,29 @@ jobs:
           cat > notas.md <<EOF
           ## Deadlock Coach $TAG para Windows
 
-          **Instalador (recomendado, sin administrador):** baja \`DeadlockCoach-Setup-x64.exe\`, ábrelo y sigue el asistente. Se instala en \`%LOCALAPPDATA%\\DeadlockCoach\\app\` y no pide UAC. Luego: \`deadlock-coach demo\`, \`deadlock-coach jugar\`, \`deadlock-coach esperar\`, \`deadlock-coach listo\`.
+          ### Descarga recomendada
+          1. Baja **\`DeadlockCoach-Setup-x64.exe\`** abajo y ábrelo (no pide administrador ni Python).
+          2. Abre **Deadlock Coach** desde el Escritorio o el Menú Inicio cuando vayas a jugar.
+          3. Ciérralo con la **X** cuando termines: se apaga limpio sin dejar procesos en segundo plano.
 
-          **PowerShell, una línea:**
+          *(Aviso: el instalador no está firmado todavía, así que Windows SmartScreen mostrará "Más información → Ejecutar de todas formas". Puedes verificar el hash en \`SHA256SUMS.txt\`.)*
 
-          \`\`\`powershell
-          irm https://raw.githubusercontent.com/${GH_REPO}/main/empaquetado/windows/instalar.ps1 | iex
-          \`\`\`
+          <details>
+          <summary>Opciones avanzadas (portable .zip, PowerShell y CLI)</summary>
 
-          **Portable:** \`deadlock-coach-windows-x64.zip\` (descomprime y ejecuta \`deadlock-coach.exe\`). Verifica las sumas con \`SHA256SUMS.txt\` (formato \`sha256sum\`).
+          - **Portable:** baja \`deadlock-coach-windows-x64.zip\`, descomprime y da doble clic a \`deadlock-coach.exe\`.
+          - **PowerShell (una línea):**
 
-          **Qué está probado, de verdad:** el instalador \`.exe\`, el \`.zip\` y \`instalar.ps1\` se instalan, arrancan y se desinstalan de punta a punta en un runner \`windows-latest\` sin Python. El overlay Win32 y la captura se probaron bajo Wine. **Falta medir** DXGI, pantalla completa exclusiva y la calibración del HUD en un Windows físico con Deadlock (docs/PRUEBA-WINDOWS.md).
+            \`\`\`powershell
+            irm https://raw.githubusercontent.com/${GH_REPO}/main/empaquetado/windows/instalar.ps1 | iex
+            \`\`\`
+
+          - **CLI:** \`deadlock-coach demo\`, \`deadlock-coach jugar\`, \`deadlock-coach esperar\`, \`deadlock-coach listo\`.
+          - **Integridad:** verifica los hashes con \`SHA256SUMS.txt\` (formato \`sha256sum\`).
+
+          </details>
+
+          **Estado real de pruebas:** el instalador \`.exe\`, el \`.zip\` y \`instalar.ps1\` se instalan, arrancan y se desinstalan de punta a punta en un runner \`windows-latest\` sin Python. El overlay Win32 y la captura se probaron bajo Wine. **Falta medir** DXGI, pantalla completa exclusiva y la calibración del HUD en un Windows físico con Deadlock (docs/PRUEBA-WINDOWS.md).
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/DeadlockCoach-Setup-x64.exe dist/deadlock-coach-windows-x64.zip dist/SHA256SUMS.txt dist/instalar.ps1 dist/desinstalar.ps1 --clobber

@@ -9,7 +9,7 @@
 ; (ASCII puro a proposito: ISCC lee este archivo con la pagina de codigos del sistema.)
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.0"
+  #define MyAppVersion "1.3.1"
 #endif
 
 [Setup]
@@ -36,14 +36,17 @@ LicenseFile=..\..\LICENSE
 UninstallDisplayName=Deadlock Coach
 UninstallDisplayIcon={app}\deadlock-coach.exe
 WizardStyle=modern
+ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
 
 [Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "addtopath"; Description: "Agregar deadlock-coach al PATH de usuario"; GroupDescription: "Opciones:"
+Name: "desktopicon"; Description: "Crear acceso directo en el Escritorio"; GroupDescription: "Opciones:"
+Name: "addtopath"; Description: "Agregar deadlock-coach al PATH de usuario (CLI)"; GroupDescription: "Opciones:"
 Name: "autostart"; Description: "Arrancar en espera cuando abres Deadlock"; GroupDescription: "Opciones:"; Flags: unchecked
-Name: "desktopicon"; Description: "Crear acceso directo en el Escritorio"; GroupDescription: "Opciones:"; Flags: unchecked
 
 [Files]
 Source: "..\..\build\pyinstaller\dist\deadlock-coach\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -58,7 +61,7 @@ Name: "{autodesktop}\Deadlock Coach"; Filename: "{app}\deadlock-coach.exe"; Para
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DeadlockCoach"; ValueData: """{app}\deadlock-coach.exe"" esperar"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\deadlock-coach.exe"; Parameters: "demo"; Description: "Abrir la demo de Deadlock Coach"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\deadlock-coach.exe"; Parameters: "jugar"; Description: "Abrir Deadlock Coach"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const

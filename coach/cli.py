@@ -141,7 +141,8 @@ def orden_panel_web(navegador, url):
     """
     return [navegador, f"--app={url}", f"--window-size={VENTANA_PANEL}",
             f"--user-data-dir={PERFIL_PANEL}", "--no-first-run",
-            "--no-default-browser-check"]
+            "--no-default-browser-check", "--disable-extensions",
+            "--disable-background-mode"]
 
 
 def abrir_panel_web(url):
@@ -385,7 +386,8 @@ def _parsear_sesion(resto):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    orden = argv[0] if argv else "estado"
+    # Doble clic directo a deadlock-coach.exe (sin argumentos, consola propia) abre la app.
+    orden = argv[0] if argv else ("jugar" if rutas.es_consola_propia() else "estado")
     resto = argv[1:]
 
     if rutas.es_subcomando_interno(orden):
@@ -399,6 +401,7 @@ def main(argv=None):
     if orden == "version":
         return cmd_version()
     if orden == "demo":
+        rutas.ocultar_consola_propia()
         return _sesion("simulado", _parsear_sesion(resto))
     if orden in ("jugar", "abrir"):
         rutas.ocultar_consola_propia()

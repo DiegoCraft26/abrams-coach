@@ -544,8 +544,10 @@ def test_instalador_inno_sin_admin_y_en_la_misma_ruta_que_instalar_ps1():
         "ChangesEnvironment=yes", r"DefaultDirName={localappdata}\DeadlockCoach\app",
         "DisableDirPage=no", "ArchitecturesAllowed=x64compatible",
         "ArchitecturesInstallIn64BitMode=x64compatible", "AppName=Deadlock Coach",
-        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.3.0"',
+        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.3.1"',
         "AppPublisherURL=https://github.com/DiegoCraft26/abrams-coach",
+        "ShowLanguageDialog=no", "LanguageDetectionMethod=uilanguage",
+        r"compiler:Languages\Spanish.isl",
         r"OutputDir=..\..\dist", "Compression=lzma2/normal", "SolidCompression=yes",
         r"LicenseFile=..\..\LICENSE", r"build\pyinstaller\dist\deadlock-coach\*",
         "ignoreversion recursesubdirs createallsubdirs",
@@ -555,13 +557,13 @@ def test_instalador_inno_sin_admin_y_en_la_misma_ruta_que_instalar_ps1():
     ):
         assert requerido in iss, requerido
     assert "PrivilegesRequired=admin" not in iss and "PrivilegesRequiredOverridesAllowed" not in iss
-    # tareas: PATH marcado; autoarranque y escritorio no
+    # tareas: escritorio y PATH marcados; autoarranque no (solo corre cuando se abre)
+    assert re.search(r'Name: "desktopicon";(?![^\n]*unchecked)', iss)
     assert re.search(r'Name: "addtopath";(?![^\n]*unchecked)', iss)
     assert re.search(r'Name: "autostart";[^\n]*unchecked', iss)
-    assert re.search(r'Name: "desktopicon";[^\n]*unchecked', iss)
     assert 'Parameters: "jugar"' in iss and 'Parameters: "demo"' in iss
     assert "{uninstallexe}" in iss and "esperar" in iss
-    assert "nowait postinstall skipifsilent unchecked" in iss
+    assert 'Parameters: "jugar"; Description: "Abrir Deadlock Coach"; Flags: nowait postinstall skipifsilent' in iss
     # misma carpeta que instalar.ps1
     ps1 = (EMP / "instalar.ps1").read_text(encoding="utf-8")
     assert "'app'" in ps1 and "DeadlockCoach" in ps1
@@ -587,7 +589,7 @@ def test_urls_publicas_apuntan_a_main_no_a_master():
 def test_readme_windows_instalador_y_version():
     for nombre in ("README.md", "README.es.md"):
         texto = _texto(nombre)
-        assert "version-1.3.0" in texto or "versi%C3%B3n-1.3.0" in texto
+        assert "version-1.3.1" in texto or "versi%C3%B3n-1.3.1" in texto
         assert "Windows%20(preview)" in texto
         assert "releases/latest" in texto and "DeadlockCoach-Setup-x64.exe" in texto
         assert "deadlock-coach-windows-x64.zip" in texto and "SHA256SUMS.txt" in texto
@@ -596,11 +598,12 @@ def test_readme_windows_instalador_y_version():
             assert orden in texto, (nombre, orden)
 
 
-def test_changelog_promueve_v130():
+def test_changelog_promueve_v131():
     cl = _texto("CHANGELOG.md")
+    assert "## v1.3.1 — 2026-12-07" in cl
     assert "## v1.3.0 — 2026-12-07" in cl
     assert "## Sin publicar — Windows fase 3" not in cl
-    assert manifiesto.version_declarada() == "v1.3.0"
+    assert manifiesto.version_declarada() == "v1.3.1"
 
 
 def test_workflow_windows_build_publica_la_release():

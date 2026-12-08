@@ -5,7 +5,7 @@
 **A second-monitor coach for Deadlock — every hero.** It reads your HUD from the screen, decides what to buy next (one coherent recommendation, per hero, from public win-probability data), and tells you which rule cost you the game. Formerly *Abrams Coach*; the `abrams-coach` command still works next to `deadlock-coach`.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-1.3.0-blue)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.1-blue)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![platform](https://img.shields.io/badge/platform-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#platforms)
@@ -30,16 +30,22 @@
 
 ### Windows (preview)
 
-- **Installer (`.exe`, recommended, no admin):** download `DeadlockCoach-Setup-x64.exe` from the [latest release](https://github.com/DiegoCraft26/abrams-coach/releases/latest) and run it. It installs to `%LOCALAPPDATA%\DeadlockCoach\app` and never asks for administrator rights.
+1. **Download the installer:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([all downloads](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No administrator rights and no Python needed; installs to `%LOCALAPPDATA%\DeadlockCoach\app`.
+2. **Use it like any app:** open **Deadlock Coach** from your Desktop or Start Menu whenever you want to play, and close the window with **X** when you're done (nothing stays running in the background).
+
+<details>
+<summary>Advanced options (portable, PowerShell, CLI)</summary>
+
+- **Portable `.zip`:** download `deadlock-coach-windows-x64.zip` from the [latest release](https://github.com/DiegoCraft26/abrams-coach/releases/latest), unzip and double-click `deadlock-coach.exe` (checksums in `SHA256SUMS.txt`).
 - **PowerShell (one line):**
 
   ```powershell
   irm https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/windows/instalar.ps1 | iex
   ```
 
-- **Portable `.zip`:** download `deadlock-coach-windows-x64.zip` from the same release and check it against `SHA256SUMS.txt`.
+- **CLI commands:** `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
 
-After installing: `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
+</details>
 
 ### Linux (KDE)
 

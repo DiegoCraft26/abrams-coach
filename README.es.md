@@ -5,7 +5,7 @@
 **Coach de segundo monitor para Deadlock.** Lee tu HUD de la pantalla, decide qué comprar ahora y te dice al terminar qué regla te costó la partida.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![versión](https://img.shields.io/badge/versi%C3%B3n-1.3.0-blue)](CHANGELOG.md)
+[![versión](https://img.shields.io/badge/versi%C3%B3n-1.3.1-blue)](CHANGELOG.md)
 [![licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![plataforma](https://img.shields.io/badge/plataforma-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#plataforma)
@@ -30,16 +30,22 @@
 
 ### Windows (preview)
 
-- **Instalador (`.exe`, recomendado, sin admin):** baja `DeadlockCoach-Setup-x64.exe` de la [última release](https://github.com/DiegoCraft26/abrams-coach/releases/latest) y ábrelo. Se instala en `%LOCALAPPDATA%\DeadlockCoach\app` y nunca pide administrador.
+1. **Descarga el instalador:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([ver todas las descargas](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No pide administrador ni Python; se instala en `%LOCALAPPDATA%\DeadlockCoach\app`.
+2. **Úsalo como cualquier app:** abre **Deadlock Coach** desde el Escritorio o el Menú Inicio cuando vayas a jugar, y ciérralo con la **X** cuando termines (no deja nada corriendo en segundo plano).
+
+<details>
+<summary>Opciones avanzadas (portable, PowerShell, CLI)</summary>
+
+- **`.zip` portable:** baja `deadlock-coach-windows-x64.zip` de la [última release](https://github.com/DiegoCraft26/abrams-coach/releases/latest), descomprime y da doble clic a `deadlock-coach.exe` (sumas en `SHA256SUMS.txt`).
 - **PowerShell (una línea):**
 
   ```powershell
   irm https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/windows/instalar.ps1 | iex
   ```
 
-- **`.zip` portable:** baja `deadlock-coach-windows-x64.zip` de la misma release y verifícalo con `SHA256SUMS.txt`.
+- **Comandos en terminal:** `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
 
-Tras instalar: `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
+</details>
 
 ### Linux (KDE)
 

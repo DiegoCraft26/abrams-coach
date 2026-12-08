@@ -843,6 +843,8 @@ def test_cli_orden_del_navegador_es_modo_app():
     assert orden[0] == "msedge.exe"
     assert "--app=http://127.0.0.1:8090/panel" in orden
     assert "--window-size=460,920" in orden
+    assert "--disable-extensions" in orden
+    assert "--disable-background-mode" in orden
     assert any(a.startswith("--user-data-dir=") for a in orden)
 
 
@@ -930,6 +932,29 @@ def test_cli_jugar_usa_fuente_auto_con_cuenta_y_heroe(monkeypatch):
     monkeypatch.delenv("ABRAMS_HEROE", raising=False)
     assert cli.main(["jugar"]) == 0
     assert pedido == {"f": "auto", "c": "777", "h": "abrams"}
+
+
+def test_cli_doble_clic_sin_argumentos_abre_jugar_y_desde_terminal_hace_estado(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(cli.rutas, "es_consola_propia", lambda: True)
+    monkeypatch.setattr(cli.rutas, "ocultar_consola_propia", lambda: llamadas.append("ocultar") or True)
+    monkeypatch.setattr(cli, "_sesion", lambda fuente, args, heroe=None: llamadas.append(fuente) or 0)
+    assert cli.main([]) == 0
+    assert llamadas == ["ocultar", "auto"]
+
+    llamadas.clear()
+    monkeypatch.setattr(cli.rutas, "es_consola_propia", lambda: False)
+    monkeypatch.setattr(cli, "cmd_estado", lambda: llamadas.append("estado") or 0)
+    assert cli.main([]) == 0
+    assert llamadas == ["estado"]
+
+
+def test_cli_demo_oculta_consola_propia(monkeypatch):
+    oculto = []
+    monkeypatch.setattr(cli.rutas, "ocultar_consola_propia", lambda: oculto.append(1) or True)
+    monkeypatch.setattr(cli, "_sesion", lambda *a, **k: 0)
+    assert cli.main(["demo"]) == 0
+    assert oculto == [1]
 
 
 def test_cli_si_el_coach_no_responde_lo_apaga_y_falla(monkeypatch):

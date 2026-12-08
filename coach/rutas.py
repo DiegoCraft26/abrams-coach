@@ -195,22 +195,33 @@ def banderas_ocultas() -> int:
     return 0
 
 
-def ocultar_consola_propia() -> bool:
-    """Oculta la consola si el sistema la creó solo para este proceso (Windows).
+def es_consola_propia() -> bool:
+    """True si Windows creó una consola solo para este .exe (doble clic o acceso directo).
 
-    Si el .exe se lanzó desde un terminal que ya existía (`GetConsoleProcessList` > 1) no
-    se toca: sería esconderle al usuario su propio terminal.
+    Si se lanzó desde un terminal que ya existía (`GetConsoleProcessList` > 1), devuelve
+    False para no ocultarle el terminal al usuario ni cambiar el comportamiento CLI.
     """
     if not (es_congelado() and _es_windows()):
         return False
     try:
         import ctypes
         kernel = ctypes.windll.kernel32
-        ventana = kernel.GetConsoleWindow()
-        if not ventana:
+        if not kernel.GetConsoleWindow():
             return False
         procesos = (ctypes.c_uint * 4)()
-        if kernel.GetConsoleProcessList(procesos, 4) != 1:
+        return kernel.GetConsoleProcessList(procesos, 4) == 1
+    except Exception:                                          # noqa: BLE001
+        return False
+
+
+def ocultar_consola_propia() -> bool:
+    """Oculta la consola si el sistema la creó solo para este proceso (Windows)."""
+    if not es_consola_propia():
+        return False
+    try:
+        import ctypes
+        ventana = ctypes.windll.kernel32.GetConsoleWindow()
+        if not ventana:
             return False
         ctypes.windll.user32.ShowWindow(ventana, 0)      # SW_HIDE
         return True

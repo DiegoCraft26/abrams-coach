@@ -1,5 +1,22 @@
 # Cambios
 
+## v1.3.1 — 2026-12-07
+
+**Windows: experiencia directa de aplicación (instalar, abrir y cerrar con la X).**
+
+- **Instalador `DeadlockCoach-Setup-x64.exe`**: detecta idioma del sistema (español/inglés sin
+  diálogo extra), crea por defecto el acceso directo en el Escritorio además del Menú Inicio y
+  ofrece abrir Deadlock Coach al terminar (sin autoarranque por defecto: solo corre cuando lo
+  abres y se apaga al cerrar la ventana).
+- **Doble clic directo en `deadlock-coach.exe`**: si se abre desde el Explorador sin argumentos
+  (consola propia, `GetConsoleProcessList == 1`), arranca directamente el panel (`jugar`) y apaga
+  el coach al cerrarlo; desde PowerShell/CMD sin argumentos sigue devolviendo `estado`.
+- **Sin consola sobrante ni procesos colgados**: `demo` también oculta la consola propia al abrirse
+  desde acceso directo, y el panel web en Edge/Chrome pasa `--disable-extensions` y
+  `--disable-background-mode` para garantizar cierre limpio al pulsar la X.
+- **Documentación y notas de release simplificadas**: un único instalador recomendado al frente, con
+  portable `.zip`, PowerShell y CLI agrupados en opciones avanzadas.
+
 ## v1.3.0 — 2026-12-07
 
 **Port a Windows (fases 1–3) con instalador gráfico y release automática.** El coach corre en
