@@ -39,15 +39,19 @@ def puerto_libre() -> int:
         return int(s.getsockname()[1])
 
 
-def esperar(url: str, limite: float = 40.0):
+def esperar(url: str, limite: float = 40.0, pred=None):
     fin = time.time() + limite
+    ultimo = None
     while time.time() < fin:
         try:
             with urllib.request.urlopen(url, timeout=2) as r:      # noqa: S310
-                return json.loads(r.read())
+                ultimo = json.loads(r.read())
+                if pred is None or pred(ultimo):
+                    return ultimo
         except Exception:                                          # noqa: BLE001
-            time.sleep(0.4)
-    return None
+            pass
+        time.sleep(0.3)
+    return ultimo
 
 
 def post_json(url: str, datos: dict) -> tuple[int, str]:
@@ -77,7 +81,7 @@ def main(argv=None) -> int:
             fallos.append(nombre)
 
     try:
-        d = esperar(f"{base}/api/estado")
+        d = esperar(f"{base}/api/estado", pred=lambda x: bool(x.get("recomendaciones")))
         if d is None:
             check("el coach arranca y publica estado", False)
             return 1
