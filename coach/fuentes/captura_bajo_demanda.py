@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 import time
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -54,7 +55,13 @@ def _parsear_salidas(texto: str) -> list[tuple]:
 
 
 def salidas() -> list[tuple]:
-    """Los monitores conectados, según KWin. Lista vacía si no se puede preguntar."""
+    """Los monitores conectados, según KWin (Windows: Win32). Vacía si no se puede."""
+    if sys.platform.startswith("win"):
+        try:
+            from . import captura_windows
+            return captura_windows.salidas()
+        except Exception:                                   # noqa: BLE001
+            return []
     try:
         texto = subprocess.run(["kscreen-doctor", "-o"], capture_output=True,
                                text=True, timeout=5).stdout
@@ -194,7 +201,10 @@ def _capturar():
     después. Ahora se pide el monitor del juego (~34 ms) y la caja relativa es su tamaño.
     """
     try:
-        from . import captura_kwin
+        if sys.platform.startswith("win"):
+            from . import captura_windows as captura_kwin       # misma interfaz
+        else:
+            from . import captura_kwin
         caja = caja_juego()
         im = captura_kwin.capturar(*caja) if caja else captura_kwin.capturar_escritorio()
         if im is None:

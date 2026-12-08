@@ -70,14 +70,24 @@ SITUACIONALES = {
 # el kit de cada héroe, no un dato de la API (heroes.json solo trae id y nombre). Por eso
 # solo se usa como desempate y **solo si los datos de matchup del propio proyecto también
 # dan señal positiva** para ese ítem contra ese enemigo. Sin las dos cosas, no suma.
+# 2026-12-06: se AGREGARON a `spirit` y `movilidad` los héroes que cumplen el criterio medido
+# sobre las habilidades base de los 42 héroes (texto y propiedades del API de assets):
+# spirit = héroe `mystic` o ≥3 habilidades con «spirit damage»; movilidad = una habilidad que la
+# desplaza a ella misma. Las entradas viejas se conservan aunque ese criterio no las confirme
+# (haze y lash en spirit, haze en movilidad, mcginnis en cc: la revisión los pone en duda, pero
+# varias pruebas de amenazas los usan y quitarlos cambia el comportamiento sin medirlo).
+# `heal` y `cc` quedan cortos a propósito: con el criterio amplio salían 21 y 31 de 42 héroes y
+# la señal dejaba de distinguir. Pendiente: decidir un criterio de CC duro / cura a aliados.
 # Las claves tienen que ser las de data/heroes_index.json: cuatro estaban mal escritas
 # (`mcginness`, `talon`, `geist`, `arcanist`) y una composición de 5 curanderos contaba 4
 # (medido en docs/experto/mecanicas.md §4). Corregidas el 2026-11-08.
 HEROES_CON = {
     "heal": ("dynamo", "kelvin", "wraith", "paige", "ivy", "mcginnis"),
-    "spirit": ("haze", "seven", "lash", "pocket", "grey_talon", "lady_geist", "infernus"),
+    "spirit": (
+        "haze", "seven", "lash", "pocket", "grey_talon", "lady_geist", "infernus", "mcginnis", "bebop", "sinclair", "mina", "victor", "paige", "the_doorman", "graves", "deadman_danny", "celeste", "solomon"),
     "cc": ("mirage", "mcginnis", "bebop", "vindicta", "abrams", "warden"),
-    "movilidad": ("haze", "pocket", "wraith", "vindicta", "lash", "infernus"),
+    "movilidad": (
+        "haze", "pocket", "wraith", "vindicta", "lash", "infernus", "abrams", "dynamo", "holliday", "calico", "grey_talon", "mo_&_krill", "shiv", "ivy", "yamato", "viscous", "mirage", "sinclair", "mina", "drifter", "the_doorman", "billy", "apollo", "deadman_danny", "rem", "solomon"),
 }
 
 

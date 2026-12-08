@@ -77,6 +77,18 @@ def _fmt(valor):
     return f"{numero:,}" if numero is not None else None
 
 
+def _edad(segundos):
+    """Edad legible: «93600 s» no se entiende de un vistazo. Mismos cortes que el JS."""
+    s = max(0, int(round(segundos)))
+    if s < 120:
+        return f"{s} s"
+    if s < 7200:
+        return f"{s // 60} min"
+    if s < 172800:
+        return f"{s // 3600} h"
+    return f"{s // 86400} días"
+
+
 def _texto(valor, defecto=""):
     return defecto if valor is None else str(valor)
 
@@ -150,7 +162,7 @@ def _aviso(d, rancio):
     if not rancio:
         return ""
     edad = _entero(d.get("edad_s"))
-    texto = f"datos de hace {edad} s" if edad is not None else "datos viejos"
+    texto = f"datos de hace {_edad(edad)}" if edad is not None else "datos viejos"
     motivo = ("último estado guardado" if d.get("origen") == "guardado"
               else "el coach no publica desde entonces")
     return (f'<span class="aviso" title="{html.escape(motivo, quote=True)}">'
@@ -266,7 +278,7 @@ _INICIO = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Abrams Coach · tarjeta</title>
+<title>Deadlock Coach · tarjeta</title>
 <style>
 """
 
@@ -318,7 +330,7 @@ body{
 .tarjeta.vacia .etiqueta{color:var(--fg-3)}
 .tarjeta.rancio .etiqueta{color:var(--warn)}
 .aviso{
-  margin-left:auto;font-size:9px;font-weight:700;color:var(--warn);
+  margin-left:auto;font-size:11px;font-weight:700;color:var(--warn);
   border:1px solid rgba(242,181,68,.4);background:rgba(242,181,68,.1);
   border-radius:999px;padding:1px 6px;white-space:nowrap;
 }
@@ -342,11 +354,11 @@ body{
 .camino{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-height:0}
 .tile{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px;
+  gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;
   background:#10141C;min-width:0;overflow:hidden;
 }
 .tile .s{
-  font-size:8px;font-weight:800;letter-spacing:.08em;line-height:1;
+  font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1;
   color:var(--fg-3);text-transform:uppercase;
 }
 .tile.ahora{
@@ -456,10 +468,17 @@ _JS = """
     el.style.overflowWrap = "anywhere";
     el.style.fontSize = "16px";
   };
+  const edadTexto = (seg) => {
+    const s = Math.max(0, Math.round(seg));
+    if (s < 120) return `${s} s`;
+    if (s < 7200) return `${Math.floor(s / 60)} min`;
+    if (s < 172800) return `${Math.floor(s / 3600)} h`;
+    return `${Math.floor(s / 86400)} días`;
+  };
   const avisoTexto = (d) => {
     if (!d || !d.rancio) return "";
     const e = num(d.edad_s);
-    return e !== null ? `datos de hace ${Math.round(e)} s` : "datos viejos";
+    return e !== null ? `datos de hace ${edadTexto(e)}` : "datos viejos";
   };
   const avisoTitle = (d) => d?.origen === "guardado"
     ? "último estado guardado" : "el coach no publica desde entonces";

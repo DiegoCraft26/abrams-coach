@@ -1,0 +1,243 @@
+# Construye el paquete de Windows (PyInstaller --onedir) y el instalador grafico
+# (Inno Setup, sin admin), los INSTALA en un runner limpio sin Python en el PATH, los prueba
+# y los desinstala. Sube todo como artifact (docs/PRUEBA-WINDOWS.md) y, al empujar una etiqueta
+# `v*`, el job `publicar` crea o actualiza la GitHub Release con esos archivos.
+#
+# Límite honesto: un runner de GitHub no tiene GPU ni sesión interactiva. Aquí se prueba
+# el empaquetado, el instalador/desinstalador, la CLI y el servidor. NO se prueba DXGI
+# ni el overlay sobre el juego: eso solo se mide en una máquina real.
+name: windows-build
+
+on:
+  push:
+    branches: [main, master, feat/windows]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paquete:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependencias (requirements.txt, mss, PyInstaller)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt mss pyinstaller pytest
+
+      - name: "dxcam (opcional: si no instala, el paquete usa mss)"
+        continue-on-error: true
+        run: python -m pip install dxcam
+
+      - name: Qué captura trae el paquete
+        shell: bash
+        run: |
+          python - <<'PY'
+          import importlib.util
+          for m in ("mss", "dxcam", "comtypes"):
+              print(f"{m}: {'instalado' if importlib.util.find_spec(m) else 'NO instalado'}")
+          PY
+
+      - name: Compilación completa
+        run: python -m compileall -q coach herramientas tests run.py deadlock_coach.py empaquetado/windows/build.py empaquetado/windows/manifiesto.py
+
+      - name: Pruebas del empaquetado y de las rutas
+        run: >
+          python -m pytest -q -p no:cacheprovider
+          tests/test_empaquetado_windows.py tests/test_plataforma.py tests/test_windows_port.py
+
+      - name: Construir deadlock-coach-windows-x64.zip
+        run: python empaquetado/windows/build.py --sin-prueba
+
+      - name: Versión (etiqueta v* o CHANGELOG.md)
+        id: version
+        shell: pwsh
+        run: |
+          $chg = (Select-String -Path CHANGELOG.md -Pattern '^## v(\d+\.\d+\.\d+)' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF_NAME.Substring(1)
+            if ($v -ne $chg) { Write-Warning "La etiqueta $env:GITHUB_REF_NAME no coincide con CHANGELOG.md (v$chg)" }
+          } else { $v = $chg }
+          if (-not $v) { throw 'No se pudo determinar la versión' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Versión: $v"
+
+      - name: Compilar el instalador gráfico (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            foreach ($c in "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") { if (Test-Path $c) { $iscc = $c; break } }
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            foreach ($c in "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") { if (Test-Path $c) { $iscc = $c; break } }
+          }
+          if (-not $iscc) { throw 'No se encontró ISCC.exe (Inno Setup 6)' }
+          "ISCC: $iscc"
+          & $iscc "/DMyAppVersion=${{ steps.version.outputs.version }}" empaquetado\windows\instalador.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+          if (-not (Test-Path dist\DeadlockCoach-Setup-x64.exe)) { throw 'ISCC no dejó dist\DeadlockCoach-Setup-x64.exe' }
+
+      - name: Sumas SHA-256 del paquete y del instalador
+        shell: pwsh
+        run: |
+          $zip = Get-Item dist/deadlock-coach-windows-x64.zip
+          "{0:N1} MB (zip)" -f ($zip.Length / 1MB)
+          $setup = Get-Item dist/DeadlockCoach-Setup-x64.exe
+          "{0:N1} MB (instalador)" -f ($setup.Length / 1MB)
+          # Mismo formato que sha256sum: "<64 hex en minúsculas>  <archivo>", LF, sin BOM.
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $ruta = Join-Path (Get-Location) 'dist/SHA256SUMS.txt'
+          $actual = [IO.File]::ReadAllText($ruta)
+          if (-not $actual.EndsWith("`n")) { $actual += "`n" }
+          $actual = ($actual -split "`n" | Where-Object { $_ -and $_ -notmatch 'DeadlockCoach-Setup-x64\.exe$' }) -join "`n"
+          [IO.File]::WriteAllText($ruta, $actual + "`n$hash  DeadlockCoach-Setup-x64.exe`n", (New-Object Text.UTF8Encoding($false)))
+          Get-Content dist/SHA256SUMS.txt
+          Copy-Item empaquetado/windows/instalar.ps1, empaquetado/windows/desinstalar.ps1 dist/
+
+      # El paso que importa: Windows PowerShell 5.1 (el de fábrica), sin Python en el PATH.
+      - name: Instalar, probar y desinstalar sin Python en el PATH
+        shell: powershell
+        run: |
+          $limpio = ($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch '(?i)python' }) -join ';'
+          $env:Path = $limpio
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH, Env:pythonLocation, Env:Python_ROOT_DIR, Env:Python2_ROOT_DIR, Env:Python3_ROOT_DIR -ErrorAction SilentlyContinue
+          $t = [Diagnostics.Stopwatch]::StartNew()
+          powershell -NoProfile -ExecutionPolicy Bypass -File empaquetado/windows/probar_instalacion.ps1 -ZipPath dist/deadlock-coach-windows-x64.zip -ExigirSinPython
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "prueba completa en {0:N1} s" -f $t.Elapsed.TotalSeconds
+
+      # `irm ... | iex` ejecuta el texto del script, no el archivo: otra sintaxis que probar.
+      - name: iex real (scriptblock) en Windows PowerShell 5.1, sin Python
+        shell: powershell
+        run: |
+          $limpio = ($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch '(?i)python' }) -join ';'
+          $env:Path = $limpio
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH, Env:pythonLocation, Env:Python_ROOT_DIR, Env:Python2_ROOT_DIR, Env:Python3_ROOT_DIR -ErrorAction SilentlyContinue
+          $zip = (Resolve-Path dist/deadlock-coach-windows-x64.zip).Path
+          $app = Join-Path $env:LOCALAPPDATA 'DeadlockCoach\app'
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'DeadlockCoach')) { throw 'DeadlockCoach ya existe antes de la prueba' }
+          & ([scriptblock]::Create((Get-Content -Raw empaquetado/windows/instalar.ps1))) -ZipPath $zip -SinAccesoDirecto
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          $v = (& deadlock-coach --version) -join ' '
+          "deadlock-coach --version -> $v (exit $LASTEXITCODE)"
+          if ($LASTEXITCODE -ne 0) { throw 'deadlock-coach --version falló tras el iex' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File empaquetado/windows/desinstalar.ps1 -Purgar
+          if ($LASTEXITCODE -ne 0) { throw 'desinstalar.ps1 -Purgar falló' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'DeadlockCoach')) { throw 'quedó DeadlockCoach tras desinstalar' }
+
+      - name: Instalador gráfico (.exe) en modo silencioso, sin Python
+        shell: powershell
+        run: |
+          $limpio = ($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch '(?i)python' }) -join ';'
+          $env:Path = $limpio
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH, Env:pythonLocation, Env:Python_ROOT_DIR, Env:Python2_ROOT_DIR, Env:Python3_ROOT_DIR -ErrorAction SilentlyContinue
+          $base = Join-Path $env:LOCALAPPDATA 'DeadlockCoach'
+          $app = Join-Path $base 'app'
+          $exe = Join-Path $app 'deadlock-coach.exe'
+          function Get-PathUsuario { [string][Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment').GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) }
+          function Tiene-App([string]$p) { @(($p -split ';') | Where-Object { $_.TrimEnd('\') -ieq $app }).Count }
+          if (Test-Path $base) { throw 'DeadlockCoach ya existe antes de la prueba' }
+          $pathAntes = Get-PathUsuario
+
+          $p = Start-Process -Wait -PassThru -FilePath dist\DeadlockCoach-Setup-x64.exe -ArgumentList '/VERYSILENT', '/NORESTART', '/SUPPRESSMSGBOXES'
+          "Setup salió con $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw 'el instalador falló' }
+          if (-not (Test-Path $exe)) { throw "no existe $exe" }
+          $v = (& $exe --version) -join ' '
+          "--version -> $v (exit $LASTEXITCODE)"
+          if ($LASTEXITCODE -ne 0) { throw '--version falló' }
+          $json = (& $exe listo --json) -join "`n"
+          $global:LASTEXITCODE = 0
+          try { $null = $json | ConvertFrom-Json } catch { throw "listo --json no es JSON válido: $json" }
+          if ((Tiene-App (Get-PathUsuario)) -ne 1) { throw "HKCU\Environment\Path debería tener $app exactamente una vez" }
+          if (-not (Test-Path (Join-Path $app 'unins000.exe'))) { throw 'falta unins000.exe' }
+
+          $u = Start-Process -Wait -PassThru -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/NORESTART'
+          # El desinstalador de Inno relanza una copia de sí mismo desde TEMP: se espera a que termine.
+          $limite = (Get-Date).AddSeconds(90)
+          while ((Get-Date) -lt $limite -and (Test-Path $app)) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $app) { throw "app\ sigue existiendo tras desinstalar" }
+          $limite = (Get-Date).AddSeconds(30)
+          while ((Get-Date) -lt $limite -and (Tiene-App (Get-PathUsuario)) -ne 0) { Start-Sleep -Milliseconds 500 }
+          if ((Tiene-App (Get-PathUsuario)) -ne 0) { throw 'la entrada de PATH no se retiró' }
+          if ((Get-PathUsuario) -cne $pathAntes) { throw "PATH distinto al de antes: [$pathAntes] -> [$(Get-PathUsuario)]" }
+          # Lo que escribió `listo` (datos del usuario) no lo borra el desinstalador: se limpia aquí.
+          if (Test-Path $base) { Remove-Item $base -Recurse -Force }
+          'instalador .exe: instalar y desinstalar en silencio, sin Python: ok'
+          exit 0
+
+      - name: Registros si algo falló
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:TEMP -Filter 'dlc-prueba-run*' -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 60 }
+          Get-ChildItem $env:TEMP -Filter 'abrams-*.log' -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 60 }
+
+      - name: Subir el paquete (14 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: deadlock-coach-windows-x64
+          path: |
+            dist/DeadlockCoach-Setup-x64.exe
+            dist/deadlock-coach-windows-x64.zip
+            dist/SHA256SUMS.txt
+            dist/instalar.ps1
+            dist/desinstalar.ps1
+          retention-days: 14
+          if-no-files-found: error
+
+  # Solo con una etiqueta v*: crea (o actualiza) la GitHub Release con lo que probó `paquete`.
+  publicar:
+    needs: paquete
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deadlock-coach-windows-x64
+          path: dist
+
+      - name: Crear o actualizar la release
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          ls -l dist
+          cat > notas.md <<EOF
+          ## Deadlock Coach $TAG para Windows
+
+          **Instalador (recomendado, sin administrador):** baja \`DeadlockCoach-Setup-x64.exe\`, ábrelo y sigue el asistente. Se instala en \`%LOCALAPPDATA%\\DeadlockCoach\\app\` y no pide UAC. Luego: \`deadlock-coach demo\`, \`deadlock-coach jugar\`, \`deadlock-coach esperar\`, \`deadlock-coach listo\`.
+
+          **PowerShell, una línea:**
+
+          \`\`\`powershell
+          irm https://raw.githubusercontent.com/${GH_REPO}/main/empaquetado/windows/instalar.ps1 | iex
+          \`\`\`
+
+          **Portable:** \`deadlock-coach-windows-x64.zip\` (descomprime y ejecuta \`deadlock-coach.exe\`). Verifica las sumas con \`SHA256SUMS.txt\` (formato \`sha256sum\`).
+
+          **Qué está probado, de verdad:** el instalador \`.exe\`, el \`.zip\` y \`instalar.ps1\` se instalan, arrancan y se desinstalan de punta a punta en un runner \`windows-latest\` sin Python. El overlay Win32 y la captura se probaron bajo Wine. **Falta medir** DXGI, pantalla completa exclusiva y la calibración del HUD en un Windows físico con Deadlock (docs/PRUEBA-WINDOWS.md).
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/DeadlockCoach-Setup-x64.exe dist/deadlock-coach-windows-x64.zip dist/SHA256SUMS.txt dist/instalar.ps1 dist/desinstalar.ps1 --clobber
+            gh release edit "$TAG" --notes-file notas.md
+          else
+            gh release create "$TAG" dist/DeadlockCoach-Setup-x64.exe dist/deadlock-coach-windows-x64.zip dist/SHA256SUMS.txt dist/instalar.ps1 dist/desinstalar.ps1 --title "Deadlock Coach $TAG" --notes-file notas.md --verify-tag
+          fi

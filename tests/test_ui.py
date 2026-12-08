@@ -44,7 +44,7 @@ def main():
             print("  ok   archivo roto -> valores por defecto")
         ok = preferencias.guardar(10, 10, False, None, "auto", ruta)
         datos = preferencias.cargar(ruta)
-        if not ok or datos["ancho"] < 640 or datos["alto"] < 480:
+        if not ok or datos["ancho"] < 320 or datos["alto"] < 300:
             print(f"  FALLA tamaños fuera de rango no se acotan: {datos}")
             fallos += 1
         else:
@@ -58,7 +58,7 @@ def main():
     try:
         import gi  # noqa: F401
         from coach.ui.app import ANCHO_AMPLIO, ANCHO_ANGOSTO, Panel
-        casos = [(640, "angosto"), (800, "angosto"), (999, "angosto"),
+        casos = [(320, "angosto"), (640, "angosto"), (800, "angosto"), (999, "angosto"),
                  (1000, "medio"), (1359, "medio"), (1360, "amplio"),
                  (1920, "amplio")]
         for ancho, esperado in casos:

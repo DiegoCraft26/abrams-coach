@@ -30,7 +30,7 @@ PAGINA = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Abrams Coach</title>
+<title>Deadlock Coach</title>
 <style>
   /* Tokens con rol, no con hex suelto: los mismos valores que tema.css del panel GTK,
      para que sean el mismo producto y no dos primos con paletas parecidas. */
@@ -82,6 +82,42 @@ PAGINA = """<!DOCTYPE html>
     display:grid; gap:var(--s4); align-content:start;
   }
   @media (max-width:640px){ main{ padding:var(--s4) var(--s3) } }
+  /* Ancho: nada se sale desde 320 px. Los textos largos bajan de línea y los chips con
+     explicación (amenaza, riesgo) pueden ocupar dos renglones. */
+  main > *, .rec > div { min-width:0 }
+  .chip.peligro, .chip.riesgo { white-space:normal; max-width:100%;
+                                border-radius:var(--r2); }
+  .rec .nombre { overflow-wrap:anywhere }
+  .razon, .evidencia, .venta { overflow-wrap:anywhere }
+  /* La razón se lee en 2 s: 3 líneas como mucho; el texto completo va al `title`. */
+  .razon { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
+           overflow:hidden; }
+  /* Próximos pasos: tiles que se reparten el ancho; 5 en ancho, 4 bajo 640 y 3 bajo 480
+     (igual que el panel nativo). Solo el tile «ahora» va en verde. */
+  .camino { display:grid; gap:var(--s2);
+            grid-template-columns:repeat(auto-fit, minmax(0, 1fr));
+            grid-auto-flow:column; }
+  .camino .paso { background:var(--surface); border:1px solid var(--line);
+                  border-radius:var(--r2); padding:var(--s2); text-align:center;
+                  min-width:0; font-size:var(--t-xs); }
+  .camino .paso img { width:28px; height:28px; border-radius:var(--r1);
+                      background:#0b0d11; }
+  .camino .paso .n { color:var(--fg); overflow-wrap:anywhere; display:-webkit-box;
+                     -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .camino .paso .c { color:var(--fg-3); font-variant-numeric:tabular-nums; }
+  .camino .paso .v { color:var(--warn); font-size:var(--t-sm); overflow-wrap:anywhere; }
+  .camino .paso.ahora { border-color:var(--ok); background:#16221D; }
+  .camino .paso.tienes { opacity:.5 }
+  .camino:empty, .caja.sin-camino { display:none }
+  @media (max-width:640px){ .camino .paso:nth-child(n+5){ display:none } }
+  @media (max-width:480px){
+    .camino .paso:nth-child(n+4){ display:none }
+    header{ padding:var(--s2) var(--s3) }
+    header .hud{ margin-left:0 }
+    .caja{ padding:var(--s3) }
+    .rec img{ width:48px; height:48px }
+    .rec .nombre{ font-size:var(--t-lg) }
+  }
   .caja { background:var(--surface); border:1px solid var(--line);
           border-radius:var(--r2); padding:var(--s4); }
   h2 { font-size:var(--t-xs); font-weight:700; text-transform:uppercase;
@@ -127,7 +163,9 @@ PAGINA = """<!DOCTYPE html>
            display:flex; gap:var(--s4); flex-wrap:wrap; }
   img.roto { visibility:hidden }
   /* Sin coach no se finge que hay datos: se atenúa y se dice qué pasa. */
-  body.sin-vivo .rec, body.sin-vivo #inv { opacity:.35 }
+  /* Se atenúa el dato viejo, no el mensaje que explica qué pasa (.vacio): a .35 quedaba
+     en un contraste de apenas 1.8:1. */
+  body.sin-vivo .rec > :not(.vacio), body.sin-vivo #inv { opacity:.35 }
   body.sin-vivo .caja { border-style:dashed }
 </style>
 </head>
@@ -143,12 +181,16 @@ PAGINA = """<!DOCTYPE html>
 
 <main>
   <section class="caja">
-    <h2>Compra ahora</h2>
+    <h2 id="titulo">Compra</h2>
     <div id="rec" class="rec"><span class="vacio">sin recomendación</span></div>
     <p id="razon" class="razon"></p>
     <p id="venta" class="venta"></p>
     <div id="evidencia" class="evidencia"></div>
     <div id="inv" class="inv"></div>
+  </section>
+  <section class="caja sin-camino" id="caja-camino">
+    <h2>Próximos pasos</h2>
+    <div id="camino" class="camino"></div>
   </section>
 </main>
 
@@ -177,6 +219,16 @@ function reloj(seg) {
   if (seg === null || seg === undefined) return "—";
   const m = Math.floor(seg / 60), s = Math.floor(seg % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+// Edad legible: «hace 93600 s» no se entiende de un vistazo; «hace 26 h» sí. Mismos
+// cortes que `_edad` en tarjeta.py.
+function edadTexto(seg) {
+  const s = Math.max(0, Math.round(seg || 0));
+  if (s < 120) return `${s} s`;
+  if (s < 7200) return `${Math.floor(s / 60)} min`;
+  if (s < 172800) return `${Math.floor(s / 3600)} h`;
+  return `${Math.floor(s / 86400)} días`;
 }
 
 // --- chip de riesgo (inicio) ---
@@ -209,7 +261,7 @@ function pintar(d) {
     texto = modo === "CIEGO" ? "sin datos" : "esperando partida";
     clase = "";
   } else if (viejo) {
-    texto = `datos de hace ${Math.round(d.edad_s || 0)} s`;
+    texto = `datos de hace ${edadTexto(d.edad_s)}`;
     clase = "viejo";
   } else if (modo === "SOLO_LOCAL" || d.fuente === "pantalla") {
     texto = "solo pantalla";
@@ -225,12 +277,12 @@ function pintar(d) {
 
   // A quién no se busca solo. El motor ya lo calcula (`amenazas.peor`).
   const peor = (d.amenazas || {}).peor || {};
-  const evitar = peor.evitar_solo ? String(peor.heroe || "") : "";
+  const evitar = vivo && peor.evitar_solo ? String(peor.heroe || "") : "";
   const chipA = $("amenaza");
   chipA.textContent = evitar ? `⚠ no busques a ${evitar} solo` : "";
   chipA.className = "chip " + (evitar ? "peligro" : "oculto");
 
-  const dp = (d.economia || {}).delta_pct;
+  const dp = vivo ? (d.economia || {}).delta_pct : null;
   const chipD = $("delta");
   if (dp === null || dp === undefined) {
     chipD.className = "chip oculto";
@@ -249,6 +301,9 @@ function pintar(d) {
   chipR.className = "chip " + (r ? r.clase : "oculto");
 
   const rec = (d.recomendaciones || [])[0];
+  // El título dice en texto si la compra es de ahora: atenuar sola no se distingue bien.
+  $("titulo").textContent = !rec ? "Compra" : vivo ? "Compra ahora"
+    : "Última compra leída · no es de ahora";
   if (rec) {
     poner($("rec"), `<img src="/icono/${esc(rec.id)}" alt=""
       onerror="this.classList.add('roto')">
@@ -256,9 +311,14 @@ function pintar(d) {
       <div class="precio">${rec.costo ? nf.format(rec.costo) + " oro" : ""}
       <span id="faltan" class="faltan"></span></div></div>`);
     $("razon").textContent = (rec.razones || [])[0] || "";
+    $("razon").title = (rec.razones || []).join("\\n");
     const v = d.venta || {};
+    // Sin orden de vender ya, la primera salida que pide el camino («luego»): se dice qué
+    // pieza sobra y para qué paso, para no enterarse con el slot lleno y el oro en la mano.
+    const sig = (d.ventas || [])[0];
     $("venta").textContent = v.nombre
-      ? `vende ${v.nombre} · entra ${v.para || ""}` : "";
+      ? `vende ${v.nombre} · entra ${v.para || ""}`
+      : (sig ? `luego: vende ${sig.nombre} para ${sig.para || "el siguiente paso"}` : "");
     pintar_evidencia(rec, d);
   } else {
     // Sin partida, lo más útil que puede enseñar el panel es cómo fue la última.
@@ -266,11 +326,13 @@ function pintar(d) {
     poner($("rec"), `<span class="vacio">${
       nota ? "última partida" : vivo ? "sin recomendación"
         : (d.listo === false ? "esperando al coach"
-        : `datos de hace ${Math.round(d.edad_s || 0)} s`)}</span>`);
+        : `datos de hace ${edadTexto(d.edad_s)}`)}</span>`);
     $("razon").textContent = nota || (d.listo === false ? (d.mensaje || "") : "");
     $("venta").textContent = "";
     $("evidencia").className = "evidencia";
   }
+
+  pintar_camino(d, vivo);
 
   // Sin «faltan» ni «te alcanza»: dependen de las almas del momento, que llegan del
   // broadcast con retraso (20-25 s) o de una lectura OCR que falla. Se retiraron el
@@ -298,10 +360,32 @@ function pintar(d) {
 
   $("fuente").textContent = `fuente ${d.fuente || "—"}`;
   $("edad").textContent = d.t === null || d.t === undefined ? ""
-    : `reloj ${reloj(d.t)}` + (viejo ? ` · ${Math.round(d.edad_s || 0)} s de retraso` : "");
+    : `reloj ${reloj(d.t)}` + (viejo ? ` · ${edadTexto(d.edad_s)} de retraso` : "");
   // Dos notas como mucho y sin repetir: el pie es contexto, no un diario.
   const notas = (d.notas || []).slice(0, 2).join(" · ");
   $("notas").textContent = notas;
+}
+
+/* Próximos pasos: el camino que manda el motor, sin inventar nada. Solo `ahora` va en
+   verde; un `tienes` (motor viejo) rellena un hueco atenuado. Sin camino o sin datos
+   vivos la sección no se pinta. El CSS decide cuántos caben (5 / 4 / 3 según el ancho). */
+function pintar_camino(d, vivo) {
+  const caja = $("caja-camino");
+  const camino = (d.camino || []).filter((p) => p && p.nombre);
+  const futuros = camino.filter((p) => p.estado !== "tienes");
+  const propios = camino.filter((p) => p.estado === "tienes");
+  const pasos = futuros.length >= 5 ? futuros.slice(0, 5)
+    : propios.slice(-(5 - futuros.length)).concat(futuros);
+  const hay = vivo && pasos.length > 0;
+  caja.classList.toggle("sin-camino", !hay);
+  poner($("camino"), hay ? pasos.map((p) => {
+    const nota = [p.para, p.contra].filter(Boolean).join(" · ");
+    return `<div class="paso ${esc(p.estado || "despues")}" title="${esc(nota)}">
+      <img src="/icono/${esc(p.id)}" alt="" onerror="this.classList.add('roto')">
+      <div class="n">${esc(p.nombre)}</div>
+      <div class="c">${p.costo ? nf.format(p.costo) : ""}</div>${
+        p.vende ? `<div class="v">vende ${esc(p.vende)}</div>` : ""}</div>`;
+  }).join("") : "");
 }
 
 /* Evidencia: efecto, intervalo y n. Si el motor no trae las tres cosas, no se pinta
@@ -361,6 +445,14 @@ async function latir() {
     $("conexion").textContent = "sin coach";
     $("conexion").className = "chip viejo";
     document.body.classList.add("sin-vivo");
+    // Sin respuesta no queda ningún chip de partida encendido como si fuera de ahora.
+    for (const id of ["amenaza", "delta", "riesgo"]) $(id).className = "chip oculto";
+    $("caja-camino").classList.add("sin-camino");
+    if ($("titulo").textContent === "Compra ahora") {
+      $("titulo").textContent = "Última compra leída · no es de ahora";
+    }
+    // Se olvida la firma: si el coach vuelve con el mismo estado, hay que repintar.
+    _firma = null;
   }
 }
 latir();

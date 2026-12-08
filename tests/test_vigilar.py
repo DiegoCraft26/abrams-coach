@@ -28,11 +28,19 @@ def test_pid_inexistente_no_es_panel():
     assert vigilar._es_panel(999_999) is False
 
 
+_SOLO_POSIX = pytest.mark.skipif(
+    sys.platform.startswith("win"),
+    reason="Windows no tiene /proc ni zombis: allí `_es_panel` es «el pid vive» "
+           "(ver tests/test_windows_port.py)")
+
+
+@_SOLO_POSIX
 def test_este_proceso_no_es_el_panel():
     # Está vivo, pero no es el panel: la línea de órdenes lo delata.
     assert vigilar._es_panel(os.getpid()) is False
 
 
+@_SOLO_POSIX
 def test_un_zombi_no_cuenta_como_panel():
     p = subprocess.Popen([sys.executable, "-c", "pass"])
     try:

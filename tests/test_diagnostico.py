@@ -43,6 +43,20 @@ raise RuntimeError("reventó de prueba")
 
 def test_sigterm_queda_anotado(tmp_path):
     archivo = tmp_path / "crash.log"
+    if sys.platform.startswith("win"):
+        # En Windows Popen.send_signal(SIGTERM) llama a TerminateProcess sin entregar
+        # señal a Python; raise_signal(SIGTERM) dentro del proceso sí ejercita el handler.
+        r = _correr(f"""
+import signal
+from coach import diagnostico
+diagnostico.activar("prueba", {str(archivo)!r})
+signal.raise_signal(signal.SIGTERM)
+""")
+        assert r.returncode != 0
+        texto = archivo.read_text(encoding="utf-8")
+        assert "señal SIGTERM recibida" in texto
+        assert "salida limpia" not in texto
+        return
     p = _lanzar(f"""
 import time
 from coach import diagnostico

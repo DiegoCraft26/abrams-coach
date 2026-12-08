@@ -19,11 +19,13 @@ import os
 import subprocess
 import time
 
+from coach import rutas
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: `ABRAMS_VERSION_MARCADOR` permite que una instancia de prueba (otro puerto) no
 #: pise el marcador de la app de verdad.
 MARCADOR = os.environ.get("ABRAMS_VERSION_MARCADOR") or os.path.join(
-    RAIZ, "salida", "version-en-vivo.json")
+    str(rutas.raiz_usuario()), "salida", "version-en-vivo.json")
 
 #: Rutas cuyo contenido define la versión. Tests, datos y salidas no cuentan.
 FIJAS = ("run.py", "panel_nativo.py", "config/coach.yaml")
@@ -138,7 +140,12 @@ def leer_version():
 
 
 def _inicio_proceso(pid):
-    """Epoch de arranque del proceso, vía /proc/stat btime + starttime en jiffies."""
+    """Epoch de arranque del proceso, vía /proc/stat btime + starttime en jiffies.
+
+    Sin /proc (Windows, macOS) devuelve None.
+    """
+    if not os.path.isdir("/proc"):
+        return None
     try:
         with open("/proc/stat", encoding="utf-8") as f:
             btime = next(int(l.split()[1]) for l in f if l.startswith("btime"))
@@ -152,7 +159,11 @@ def _inicio_proceso(pid):
 def procesos_en_vivo():
     """Instancias de run.py cuyo cwd es este repo (puede haber una sola)."""
     vivos = []
-    for pid in os.listdir("/proc"):
+    try:
+        pids = os.listdir("/proc")
+    except OSError:                                  # Windows: no hay /proc
+        return vivos
+    for pid in pids:
         if not pid.isdigit() or int(pid) == os.getpid():
             continue
         try:
@@ -178,7 +189,12 @@ def _mtime_mas_nuevo():
 
 
 def _vivo(pid):
-    """¿Sigue existiendo ese pid y es un run.py de este repo? Evita PIDs reciclados."""
+    """¿Sigue existiendo ese pid y es un run.py de este repo? Evita PIDs reciclados.
+
+    Sin /proc no se puede comprobar: False (el marcador se trata como de otra instancia).
+    """
+    if not os.path.isdir("/proc"):
+        return False
     try:
         with open("/proc/%s/cmdline" % pid, "rb") as f:
             cmd = f.read().replace(b"\0", b" ").decode(errors="replace")

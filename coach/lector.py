@@ -1,5 +1,5 @@
 """Lectura de la partida por pantalla. KDE Wayland: spectacle + tesseract + plantillas."""
-import json, os, re, subprocess, tempfile, time
+import json, os, re, subprocess, sys, tempfile, time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -77,6 +77,17 @@ def _capturar_kwin():
         return None
 
 
+def _capturar_windows():
+    """PIL RGB del monitor del juego por DXGI/GDI (`captura_windows`), o None."""
+    try:
+        from .fuentes import captura_windows
+        caja = _caja_monitor()
+        im = captura_windows.capturar(*caja) if caja else captura_windows.capturar_escritorio()
+        return im.convert("RGB") if im is not None else None
+    except Exception:                                          # noqa: BLE001
+        return None
+
+
 def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
              devolver_imagen=False):
     """Foto del área de juego.
@@ -106,6 +117,16 @@ def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
             return destino
         if fuente == "bufer":
             fuente = "auto"
+    if sys.platform.startswith("win") and fuente in ("auto", "kwin", "windows"):
+        # En Windows no hay KWin ni spectacle: DXGI/GDI es el único camino real.
+        im = _capturar_windows()
+        if im is not None:
+            if devolver_imagen:
+                return im
+            im.save(destino, "PNG")
+            return destino
+        raise RuntimeError("sin captura de pantalla en Windows: "
+                           "pip install dxcam (o mss); ver docs/WINDOWS.md")
     if fuente in ("auto", "kwin"):
         im = _capturar_kwin()
         if im is not None:
@@ -145,7 +166,8 @@ def leer_heroes(img, cfg=None):
 
 
 def _ocr(img, psm=7, whitelist=None):
-    cmd = ["tesseract", img, "stdout", "--psm", str(psm)]
+    from .fuentes.hud_rapido import tesseract_bin
+    cmd = [tesseract_bin(), img, "stdout", "--psm", str(psm)]
     if whitelist:
         cmd += ["-c", f"tessedit_char_whitelist={whitelist}"]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)

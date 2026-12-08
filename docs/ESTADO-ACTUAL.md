@@ -1,4 +1,4 @@
-# Estado actual — Abrams Coach (para retomar sin leer el chat)
+# Estado actual — Deadlock Coach (para retomar sin leer el chat)
 
 Actualizado: **2026-11-18 ~14:00 CST** (ronda 32). Si algo de aquí no coincide con el código o con un
 informe, manda el código: abre un issue y corrige este archivo.

@@ -1,0 +1,77 @@
+{
+  "id": 16,
+  "nombre": "Calico",
+  "clave": "calico",
+  "apertura": {
+    "items": [
+      "1437614329",
+      "1342610602",
+      "465043967"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 41403 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "1437614329",
+        "nombre": "Melee Lifesteal",
+        "costo": 800,
+        "n": 40550,
+        "compra_s": 78,
+        "wpa": 1.003,
+        "se": 0.315,
+        "grade": "better",
+        "sin_wpa": false
+      },
+      {
+        "id": "1342610602",
+        "nombre": "Close Quarters",
+        "costo": 800,
+        "n": 7431,
+        "compra_s": 184,
+        "wpa": 0.085,
+        "se": 0.523,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "465043967",
+        "nombre": "Spirit Strike",
+        "costo": 800,
+        "n": 13041,
+        "compra_s": 211,
+        "wpa": 0.31,
+        "se": 0.331,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7560
+    ],
+    [
+      1500,
+      26300
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      8080
+    ],
+    [
+      "MID",
+      14040
+    ],
+    [
+      "LATE",
+      23450
+    ]
+  ],
+  "ritmo_esperado_por_min": 1050,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 41403 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

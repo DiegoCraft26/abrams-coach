@@ -26,9 +26,11 @@ from __future__ import annotations
 import json
 import os
 
+from coach import rutas
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUTA = os.path.join(RAIZ, "datos", "modelo_v2.json")
-RUTA_CORPUS = os.path.join(RAIZ, "datos", "corpus.json")
+RUTA = str(rutas.ruta_lectura("datos", "modelo_v2.json"))
+RUTA_CORPUS = str(rutas.ruta_lectura("datos", "corpus.json"))
 
 _cache = {"ruta": None, "doc": None, "error": None}
 

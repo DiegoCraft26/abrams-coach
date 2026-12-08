@@ -1,0 +1,77 @@
+{
+  "id": 65,
+  "nombre": "Venator",
+  "clave": "venator",
+  "apertura": {
+    "items": [
+      "3862866912",
+      "1548066885",
+      "3633614685"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 66239 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "3862866912",
+        "nombre": "Restorative Shot",
+        "costo": 800,
+        "n": 57073,
+        "compra_s": 84,
+        "wpa": 0.8,
+        "se": 0.266,
+        "grade": "better",
+        "sin_wpa": false
+      },
+      {
+        "id": "1548066885",
+        "nombre": "Extended Magazine",
+        "costo": 800,
+        "n": 5822,
+        "compra_s": 203,
+        "wpa": 0.833,
+        "se": 0.459,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "3633614685",
+        "nombre": "Extra Health",
+        "costo": 800,
+        "n": 9110,
+        "compra_s": 224,
+        "wpa": 0.755,
+        "se": 0.432,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7850
+    ],
+    [
+      1500,
+      27510
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      8430
+    ],
+    [
+      "MID",
+      15020
+    ],
+    [
+      "LATE",
+      24680
+    ]
+  ],
+  "ritmo_esperado_por_min": 1100,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 66239 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

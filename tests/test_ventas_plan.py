@@ -16,6 +16,16 @@ ARMAS = sorted([i for i, d in ITEMS.items() if d.get("slot") == "weapon"],
                key=lambda i: ITEMS[i].get("costo") or 0)
 
 
+def _lleno():
+    """12 huecos ocupados con lo que más se vende de cada slot (late de verdad)."""
+    salida = []
+    for slot in ("weapon", "vitality", "spirit"):
+        lista = [i for i, d in ITEMS.items() if d.get("slot") == slot]
+        lista.sort(key=lambda i: -(ITEMS[i].get("tasa_venta") or 0))
+        salida += lista[:4]
+    return salida
+
+
 def _estado(almas, t, heroes=("haze", "seven", "lash")):
     return {"t": t, "yo": {"heroe": "Abrams", "almas": almas, "items": ARMAS[:4]},
             "aliados": [{"almas": almas}],
@@ -58,7 +68,13 @@ def test_hay_casos_que_proponen_venta():
 
     Si esto falla, la venta volvió a ser código muerto (era el caso antes del arreglo).
     """
-    propuestas = [M.analizar_dict(_estado(a, t))["venta"] for a, t in _casos()]
+    # Con la política v2 el objetivo se elige entre los 12 huecos: con solo el slot de armas
+    # lleno prefiere llenar los otros dos, así que la venta se ejercita con los 12 ocupados.
+    propuestas = []
+    for almas, t in _casos():
+        est = _estado(almas + 40000, t)
+        est["yo"]["items"] = _lleno()
+        propuestas.append(M.analizar_dict(est)["venta"])
     assert any(propuestas), "ningún caso propone vender: la venta está apagada"
 
 

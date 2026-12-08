@@ -19,7 +19,7 @@ def limpio(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "MIN_INTERVALO_S", 0.0)
     A._memoria.clear()
     A._estado.update({"llamadas": [], "hasta": 0.0, "errores": 0,
-                      "servidas_de_cache": 0})
+                      "servidas_de_cache": 0, "costos": []})
     return tmp_path
 
 
@@ -109,3 +109,44 @@ def test_el_estado_se_guarda_en_disco(limpio):
     with open(A.ESTADO, encoding="utf-8") as f:
         guardado = json.load(f)
     assert len(guardado["llamadas"]) == 1
+
+
+def test_tope_de_costo_en_mb_frena_antes_de_la_cuota_de_la_api(limpio, monkeypatch):
+    monkeypatch.setattr(A, "TOPE_MB_HORA", 500.0)
+
+    def caro(u, t):
+        A._ultimo_costo_mb[0] = 400.0     # lo que dejaría el transporte real al leer la cabecera
+        return {"ok": 1}
+
+    A.pedir("/v1/analytics/a", transporte=caro, hero_id=1)
+    A.pedir("/v1/analytics/a", transporte=caro, hero_id=2)      # 800 MB gastados
+    assert A.presupuesto()["mb_ultima_hora"] == 800.0
+    with pytest.raises(A.PresupuestoAgotado, match="MB"):
+        A.pedir("/v1/analytics/a", transporte=caro, hero_id=3)
+    # lo que ya está en caché se sigue sirviendo aunque el presupuesto esté agotado
+    assert A.pedir("/v1/analytics/a", transporte=caro, hero_id=1) == {"ok": 1}
+
+
+def test_solo_cache_ignora_la_vigencia_y_nunca_sale_a_la_red(limpio):
+    A.pedir("/v1/analytics/z", transporte=lambda u, t: {"v": 1}, hero_id=1)
+    A._memoria.clear()
+    for n in os.listdir(limpio):                 # envejece el archivo 10 días
+        if n.endswith(".json") and n != "_presupuesto.json":
+            ruta = limpio / n
+            d = json.loads(ruta.read_text(encoding="utf-8"))
+            d["ts"] -= 10 * 24 * 3600
+            ruta.write_text(json.dumps(d), encoding="utf-8")
+    assert A.pedir("/v1/analytics/z", solo_cache=True, hero_id=1) == {"v": 1}
+    with pytest.raises(A.SinCache):
+        A.pedir("/v1/analytics/z", solo_cache=True, hero_id=2)
+    assert A.pedir("/v1/analytics/z", transporte=lambda u, t: {"v": 2}, hero_id=1) == {"v": 2}
+
+
+def test_configurar_sube_el_tope_por_hora(limpio, monkeypatch):
+    monkeypatch.setattr(A, "MAX_POR_HORA", 1)
+    A.configurar(max_por_hora=5)
+    try:
+        for i in range(3):
+            A.pedir("/v1/analytics/q", transporte=lambda u, t: {"i": 1}, hero_id=i)
+    finally:
+        A.configurar(max_por_hora=120)

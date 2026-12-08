@@ -48,7 +48,12 @@ class Heroe:
 
     @property
     def apertura(self):
-        return list((self.datos.get("apertura") or {}).get("items") or [])
+        """Ítems de apertura: primero los medidos en la población (API, WPA 0-600 s) y
+        después los de la guía, sin repetir. El motor decide cuál con el puntaje."""
+        medida = (((self.datos.get("medido") or {}).get("apertura") or {}).get("items")
+                  or [])
+        guia = (self.datos.get("apertura") or {}).get("items") or []
+        return list(dict.fromkeys([str(x) for x in list(medida) + list(guia)]))
 
     def __repr__(self):
         return f"Heroe({self.datos.get('nombre')})"

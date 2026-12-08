@@ -316,7 +316,12 @@ def main():
             revisado[1] += 1
             # El objetivo de AHORRAR se muestra a propósito aunque no alcance: el
             # panel dice cuánto falta y el ETA. No es una compra sugerida.
-            if x["costo"] > bolsillo and not (
+            # VENDER es pagable con lo que devuelve el ítem que sale (nunca más que el
+            # patrimonio: vender no crea almas).
+            disponible = bolsillo
+            if x.get("accion") == "VENDER":
+                disponible = min(bolsillo + (x.get("devuelve") or 0), max(almas, bolsillo))
+            if x["costo"] > disponible and not (
                     x.get("accion") == "AHORRAR" and (x.get("faltan") or 0) > 0):
                 viol[1].append((etiqueta(i, est),
                                 f"recomienda '{x['nombre']}' ({x['costo']} almas) "
@@ -363,7 +368,12 @@ def main():
         revisado[3] += 1
         despues = dict(est)
         despues["t"] = est["t"] + delta_para(est["t"], i)
-        r2, ms = medir(m, despues)
+        # Dos consultas CONSECUTIVAS del mismo bucle: el motor lleva memoria del objetivo
+        # vigente (histéresis), así que se miden en una instancia propia y no en la
+        # compartida con otros estados sin relación.
+        mm = Motor()
+        r, _ = medir(mm, est)
+        r2, ms = medir(mm, despues)
         latencias.append(ms)
         a, b = top(r), top(r2)
         if a != b:
@@ -380,9 +390,11 @@ def main():
     # determinismo: la misma consulta dos veces debe dar lo mismo
     for i in range(0, len(estados), 5):
         est = estados[i]
-        r3, ms = medir(m, est)
+        mm = Motor()
+        r_a, _ = medir(mm, est)
+        r3, ms = medir(mm, est)
         latencias.append(ms)
-        a, b = top(resultados[i]), top(r3)
+        a, b = top(r_a), top(r3)
         revisado[3] += 1
         if a != b:
             viol[3].append((etiqueta(i, est),

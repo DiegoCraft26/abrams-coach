@@ -1,5 +1,288 @@
 # Cambios
 
+## v1.3.0 — 2026-12-07
+
+**Port a Windows (fases 1–3) con instalador gráfico y release automática.** El coach corre en
+Windows (preview): captura (dxcam / mss), overlay Win32 y rutas de usuario en
+`%LOCALAPPDATA%\DeadlockCoach`; en Linux no cambia nada.
+
+- **Instalador gráfico `DeadlockCoach-Setup-x64.exe`** (Inno Setup 6, `empaquetado/windows/instalador.iss`):
+  sin administrador ni UAC, instala en `%LOCALAPPDATA%\DeadlockCoach\app` (igual que `instalar.ps1`),
+  con accesos del Menú Inicio, PATH de usuario, arranque en espera y acceso del Escritorio como
+  opciones, y desinstalador que retira la entrada del PATH.
+- **Release automática**: el workflow `windows-build` compila el `.exe`, lo instala y desinstala en
+  silencio en `windows-latest` sin Python, prueba también `irm … | iex` en PowerShell 5.1 y, al
+  empujar una etiqueta `v*`, crea la GitHub Release con `.exe`, `.zip`, `SHA256SUMS.txt` e
+  `instalar.ps1`/`desinstalar.ps1`.
+- El comando de una línea y la documentación apuntan a la rama pública `main` (antes `master`).
+- `herramientas/sincronizar_publico.sh` sincroniza también `empaquetado/`, `deadlock_coach.py`,
+  `requirements-windows.txt` y los datos que exige el paquete, y aborta si algo privado se cuela.
+- Detalle de la fase 3 (empaquetado), abajo.
+
+### Windows fase 3: empaquetado
+
+- **Paquete `--onedir` de PyInstaller** (`empaquetado/windows/`): un `deadlock-coach.exe` que
+  sirve la CLI y se relanza a sí mismo con subcomandos internos (`_run`, `_vigilar`,
+  `_overlay`…), sin Python instalado. `coach/rutas.py` separa lo de solo lectura (`_internal/`)
+  de lo que se escribe (`%LOCALAPPDATA%\DeadlockCoach`); en el repo no cambia nada.
+- **`instalar.ps1` / `desinstalar.ps1`**: sin elevación, SHA-256 obligatorio, PATH de usuario
+  sin duplicar, `-Autostart` y acceso directo opcionales, desinstalación que conserva tus datos
+  salvo `-Purgar`.
+- **CI `windows-build`**: construye el `.zip`, lo instala con PowerShell 5.1 sin Python en el
+  PATH, arranca el coach, desinstala y compara el estado; sube el paquete como artifact (14 días).
+- `deadlock-coach medir-captura` y `docs/PRUEBA-WINDOWS.md`: el guión del primer día en una
+  máquina Windows real. **Nada medido todavía en Windows físico.**
+
+## v1.2.1 — 2026-12-06
+
+**Ventas según el camino + arreglo del panel web.** Cambia el motor (política v2: qué soltar y
+el camino de late) y los paneles; captura, OCR y API en vivo no se tocan. Primera partida real con
+v1.2.0 (Abrams, 45 min, derrota): 0 tarjetas con ítem ya comprado, 19 cambios de tarjeta en 1 054
+lecturas, 3 200 al min 9:48, 6 muertes, 0.40 k+a/min; pero **0 ventas sugeridas** con 12 huecos desde
+el min 40 (Diego: «debería sugerir ventas siempre considerando el path por si es necesario»).
+
+- **Ventas del camino.** `politica.plan_ventas` recorre el objetivo y los siguientes pasos simulando
+  compras y ventas: cada paso cuyo slot está lleno trae qué pieza sale y para qué paso (`ventas[]`
+  con `para`, `paso`, `nivel`). «ahora» solo si el paso de ya se paga vendiendo; el resto es
+  «luego». Nunca se vende lo que el camino compra ni lo que un paso posterior mejora (se absorbe
+  sola). Con hueco libre no se inventa nada. La lista de «lo más flojo» de siempre sigue para los
+  slots que el camino no toca (también sin lo protegido).
+- **Camino de late más largo.** `secuencia` relaja los filtros por niveles como la decisión; con los
+  12 huecos llenos el camino se quedaba en un solo paso y no había de dónde sacar qué soltar.
+- **Paneles.** El tile del paso lleva «vende X»; la sección VENTAS lista «X (slot) → para Y» y en
+  ancho angosto va en lo principal (antes estaba tras «Más»); el panel web muestra «luego: vende X
+  para Y» y el «vende» por paso.
+- **Panel web en blanco (regresión de v1.2.0, `14490de`).** `join("\n")` dentro de la cadena de Python
+  partía un literal de JavaScript y el script entero fallaba. Ahora hay una prueba que lo compila con node.
+- **Composición enemiga (pendiente 3).** `HEROES_CON` suma a `spirit` (+2) y `movilidad` (+20) los héroes
+  que cumplen un criterio medido sobre las habilidades base; `heal`/`cc` no se tocan (criterio amplio:
+  21 y 31 de 42 héroes, la señal no distinguiría). Las entradas viejas dudosas se conservan.
+- **Nombre (pendiente 5).** «Abrams Coach» → «Deadlock Coach» en README.es, docs, ayuda del CLI, instalador y
+  avisos. Se conservan el comando `abrams-coach`, el paquete `coach/` y el repo `abrams-coach-privado`.
+- Medido con el banco (2 640 estados, 60 por héroe): mismas recomendaciones, 0 violaciones, 0
+  excepciones; 4.3 → 4.5 ms por decisión. Pruebas nuevas: `tests/test_ventas_camino.py`.
+
+## v1.2.0 — 2026-12-06
+
+**Deadlock Coach: política de compra v2, conocimiento de los 44 héroes y panel compacto.**
+Cambia el motor de decisión, los datos (ahora uno por héroe) y la interfaz; la captura, el OCR
+y la API en vivo no se tocan. **Sin probar todavía en una partida real** (ver «Qué falta»).
+Informe del trabajo: `informes/lab/deadlock-coach-2026-12-06/`; relevo: `RELEVO-deadlock-coach-2026-12-06.md`.
+
+Lo que Diego reportó jugando el 2026-12-06 y cómo quedó:
+
+- **Tarjeta ≠ tile verde.** El camino fijo y el ranking eran dos sistemas, y `Estabilizador`
+  retenía solo la tarjeta 10 s. Ahora hay UN puntaje por ítem, UNA elección y UNA secuencia
+  futura de la que salen la tarjeta, el tile `ahora`, los pasos siguientes y el plan.
+  Medido en `master` con el banco multi-héroe: 495 de 8 800 estados con tarjeta ≠ tile.
+- **Línea de ítems ya comprados.** El camino solo trae pasos futuros (86 de 8 800 estados
+  traían un `tienes`/poseído).
+- **Atascado en Healing Booster y botas.** El camino proponía «el primer paso que falte» sin
+  mirar su valor; ahora se elige por puntaje (WPA por héroe y ventana, popularidad por fase,
+  net worth típico, eficiencia de slot, counters) menos el tiempo de espera. Recomendaciones de
+  ≤1 600 teniendo ≥3 200 de oro real: 25.7 % → 16.2 %. Un componente se descarta si su padre
+  ya se paga (Duration Extender + Superior Duration eran dos órdenes para una).
+- **Siempre un ítem.** Si los filtros no dejan nada, se relajan por niveles (popularidad,
+  ventanas de tiempo, apertura); solo falla sin conocimiento del héroe.
+- **Todos los héroes.** `data/conocimiento/<id>.json` para los 44 jugables (ítems, flujo,
+  matchups, WPA por ventana; `herramientas/construir_heroes.py`), apertura medida en la
+  población (WPA 0-600 s) y hitos/fases/ritmo por héroe. El héroe se reconoce por nombre, id o
+  nombre interno del juego (`models/heroes/atlas/` del console.log) y el motor usa SUS datos.
+  Antes cualquier héroe recibía los ítems, el flujo y la apertura de Abrams.
+- **UI a cualquier ancho (320 px en adelante).** Jerarquía: tarjeta, próximos pasos (3/4/5
+  según el ancho), riesgo (≤6 muertes, ≥0.40 participación), inventario y la peor amenaza;
+  lo demás tras «Más». Nombre visible «Deadlock Coach». Panel web con el mismo criterio.
+- **Determinismo.** La decisión ya no depende de `PYTHONHASHSEED` (master variaba 71-73
+  violaciones entre corridas).
+
+Medido con el banco (8 800 estados reales de 44 héroes, ranked 51-76), política heredada con los
+mismos datos contra la v2:
+
+| | heredada | v2 |
+|---|---|---|
+| violaciones de invariantes (tarjeta=tile, poseído, oro...) | 2 012 | 0 |
+| rareza (<5 % de popularidad) | 19.0 % | 2.9 % |
+| ≤1 600 con ≥3 200 de oro | 25.7 % | 16.2 % |
+| parpadeo a 60 s con el mismo inventario | 11.0 % | 9.2 % |
+| acuerdo con la compra real de quien ganó (≤180 s) | 13.8 % | 18.0 % |
+| ms por decisión | 3.8 | 7.0 |
+
+El acuerdo con las compras reales es una medida de parecido, no de calidad, y su diferencia entre
+ganadas y perdidas (+1.2 pp, IC95 −0.7/+3.1) no se distingue de cero. Los pesos se ajustaron con
+`herramientas/banco/ajustar_pesos.py` (logit condicional sobre lo que compró quien ganó, mitad de
+las partidas) y se validaron en la otra mitad (17.5 → 18.8 %). Ver «Qué falta» para los límites.
+
+Qué falta / límites honestos:
+- **No se jugó una partida con esta versión.** Pruebas: suite completa, humo del servidor/panel,
+  banco de 44 héroes, capturas del panel a 320-1600 px.
+- Solo Abrams tiene `pares` y `counters` por ítem×enemigo; los demás héroes usan las heurísticas
+  de composición (`situacionales.py`, escritas para ~20 héroes).
+- La evidencia del laboratorio (AIPW) es solo de Abrams y solo se muestra con él.
+- El WPA es observacional y experimental (la API avisa que puede cambiar); las muestras son de
+  ≈10 días: regenerar tras cada parche (`herramientas/construir_heroes.py --todos`, ≈10 min).
+- Banco de 44 héroes por héroe: ≈50 estados por franja de tiempo, corto para conclusiones por héroe.
+- Deshacer: en `config/coach.yaml` `motor: {politica: camino}` vuelve a la política heredada sin
+  tocar código; o `git revert -m 1` del merge; rama de respaldo
+  `respaldo/pre-deadlock-coach-2026-12-06`.
+
+## v1.1.0 — 2026-12-05
+
+**Fase 2 de la revisión de ítems + nota y aperturas con datos de la franja.** Cambia el
+motor (solo el filtro del refuerzo), los datos de `items` del conocimiento y herramientas
+de consulta; la captura, el OCR y la API en vivo no se tocan. Sin probar en una partida
+real todavía (ver «Qué falta»). Informe: `informes/lab/FASE2-2026-12-05.md`.
+
+- **Conocimiento por franja.** `items`, regresión, `partidas_base` y `winrate_base` salen de
+  `item-stats` filtrado a ranked 51-76 desde el parche del 26-nov (56 512 partidas de
+  Abrams) en vez de todos los rangos y el 6-nov. Counters, pares y flujo siguen de noviembre
+  (millones de partidas; el motor exige `n >= 3000` por celda). Ningún ítem se pierde: los
+  poco medidos conservan su fila de noviembre (`fuente: "nov-2026-11-06"`). El encogimiento
+  se estima por empírico-Bayes (K=520; el K=4000 heredado suponía 1.9 M de partidas).
+  `herramientas/regenerar_conocimiento.py` lo rehace con puertas; la base de noviembre queda
+  inmutable en `data/conocimiento.base-2026-11-06.json`.
+- **El refuerzo cuenta lo que se conserva.** El umbral de popularidad usa
+  `n·(1 − tasa_venta)`: Superior Cooldown lo compra el 5.1 % pero solo lo conserva el 3.0 %.
+- **Nota: «Almas vs tu franja».** `abrams-coach nota` añade tus almas a los minutos 9/15/20/25/30
+  contra percentiles de la franja (16 265 partidas de 25+ min) y qué hizo el Golden Goose Egg.
+- **`abrams-coach aperturas`.** Primer ítem de la franja contra tu historial, y el huevo
+  (almas vs peleas).
+- **UI honesta con datos viejos.** Edad legible («hace 26 h»), chips de amenaza/ventaja
+  apagados sin datos de ahora, título «Última compra leída · no es de ahora», letra mínima
+  de la tarjeta.
+- Medido sobre 2 158 estados: recomendaciones raras 11.0 % → 9.3 % (tramo tardío 9.4 % → 5.4 %);
+  el mismo ítem que v1.0.9 en el 95 % de 3 390 estados (99 % en minutos 10-25, 88 % tardío).
+  Suite: 585 pasan, 15 omitidas (Gtk sin pantalla y datos locales).
+- Deshacer: `git revert` de los commits `datos:`/`conocimiento por franja` (vuelve noviembre) o
+  `cp data/conocimiento.base-2026-11-06.json data/conocimiento.json`.
+
+## v1.0.9 — 2026-12-05
+
+**Revisión del algoritmo de ítems con datos del lake.** Solo cambia el motor de decisión
+(`coach/motor.py`); la UI, la captura, el OCR, la API en vivo y los datos de conocimiento
+no se tocan.
+
+- **El counter mide matchup.** El `delta` de `conocimiento.json['counters']` era sobre todo el
+  lift global del ítem (81 % de su varianza, r = 0.999 por ítem) y la línea base de cada
+  enemigo (contra el héroe 66 todos los ítems salían +7.5 pp). Ahora se usa la interacción
+  ítem×enemigo (ajuste aditivo de ítem y de enemigo): de 2.64 pp mediano a 0.33 pp, que es
+  lo que hay de señal real.
+- **El refuerzo tardío no propone lo que casi nadie lleva.** Con el camino agotado, la pieza
+  salía del ranking y el 67-71 % era un ítem que lleva menos del 5 % de los Abrams (Scourge,
+  163 de 339 veces). `refuerzo_pick_min = 0.05`; con 0 vuelve el comportamiento anterior.
+- Medido en 2 158 estados con `herramientas/lab/plausibilidad_poblacional.py`: recomendaciones
+  raras 27.0 % → 11.0 % (tramo tardío 35.7 % → 9.4 %). Suite en verde.
+- Límites: plausibilidad no es calidad, el banco de evaluación sigue siendo el historial de
+  Diego y el filtro usa la popularidad de noviembre. Informe y fase 2:
+  `informes/lab/REVISION-ITEMS-2026-12-05.md`.
+
+## v1.0.8 — 2026-11-20
+
+**Tres partidas seguidas sin panel.** El coach se quedó en «esperando al juego» toda la
+partida: el `console.log` del juego llevaba **30 horas congelado** (dentro de Steam se
+cambió la línea de lanzamiento a gamescope y se perdió `-condebug`), y el coach lo creía.
+
+Qué pasaba, en orden:
+
+1. `log_juego` no miraba la antigüedad del archivo. El último `Source2Shutdown` del 18 a
+   las 21:37 hacía que `cerrado()` dijera **True para siempre**, y `match_id()` devolvía la
+   partida 139985779 de hacía 30 h. De ahí el «esperando al juego» con la partida en curso.
+2. El HUD sí leía el id bueno (140621129) pero manda el texto del log: se descartaba en
+   cada vuelta (`hud_discrepa`, 23 veces por partida).
+3. Ese id de hacía 30 h no estaba en `/matches/live/urls` → `hud_rechazado`.
+4. La cuenta no salía en `/matches/active` (es un top 150, la partida no entraba) → nada.
+
+Medido: **11-19 03:00 → 11-20 04:32, cero enganches**. Telemetría de la última sesión:
+23 × `hud_discrepa`, 23 × `hud_rechazado`, 23 × `descubrir: null`.
+
+### Lo que cambia
+
+- `log_juego`: un log con más de **15 minutos** sin escribirse no dice nada — ni fase, ni
+  match, ni cierre (`VIEJO_S`). Antes de esto, un archivo congelado envenenaba al coach
+  entero. `disponible()` también lo mira.
+- `api_vivo`: si el id (del log o del HUD) no está anunciado en la lista de
+  retransmisiones, **ya no se tira**. Se devuelve como `hud-sin-tv` y el coach entra en
+  modo pantalla: reloj, oro, inventario y recomendaciones del HUD, que es lo que hay
+  cuando Valve no retransmite la partida.
+- `live_api.marcar_sin_tv`: una partida sin retransmisión anunciada no gasta la consulta
+  de pago del TV (`live/url`, 1 de las 6 por hora) ni la del escaparate. Se recuerda 5
+  minutos y luego se reintenta, porque el escaparate se refresca.
+- `live_api`: faltaba `from coach import ... identidad` y `_lineas()` usaba
+  `identidad.cabeceras` → **NameError** en el SSE desde el 9-nov. El camino principal
+  (`Escucha`) no pasa por ahí, por eso nadie lo vio; `abrams-coach api` sí.
+
+### Aparte, para que vuelva el log
+
+La línea de lanzamiento de Deadlock en Steam quedó:
+
+    gamemoderun gamescope -W 2560 -H 1440 -f --adaptive-sync -- %command% -novid -nojoy +fps_max 75
+
+Hay que devolverle `-condebug` (el coach lo usa para fase, menú y cierre):
+
+    gamemoderun gamescope -W 2560 -H 1440 -f --adaptive-sync -- %command% -novid -nojoy -condebug +fps_max 75
+
+Sin él el coach funciona igual por HUD; con él sabe además cuándo estás en el menú y
+cuándo cerraste el juego.
+
+## v1.0.7 — 2026-11-20
+
+**Botón de escritorio y salida automática.** Hasta ahora `esperar` se lanzaba a mano en
+una terminal y se quedaba vivo esperando la siguiente partida, con la consola abierta
+toda la noche.
+
+- `abrams-coach esperar --una-vez`: una sola sesión. Al cerrar Deadlock cierra el coach,
+  archiva, lanza la nota y **sale**. Sin el flag sigue igual que antes (espera la
+  próxima partida).
+- `herramientas/boton-esperar.sh` + lanzador `Abrams Coach (esperar)`
+  (`~/.local/share/applications/` y el escritorio): abre una consola con `esperar
+  --una-vez`. Si el vigilante sale al instante (ya había otro corriendo, o falla),
+  la ventana se queda abierta con el motivo y las últimas líneas del log; antes se
+  cerraba en un parpadeo sin dejar leer nada.
+- El overlay sigue **apagado por defecto**: el botón no lo enciende.
+
+## v1.0.6 — 2026-11-19
+
+**Lo que motivó esto:** `deadlock-api` cambió el límite de `/v1/matches/metadata` de
+peticiones a **bytes leídos de la base** (10 GB/h y 1 GB/min por IP, 150 GB/h por key) y
+pasa el costo en `X-CH-Read-Bytes`. El ingestor del laboratorio estaba escrito para el
+régimen viejo y, medido, gastaba **28x el presupuesto nuevo**: 240 peticiones/hora de
+1.18 GB cada una.
+
+### Medición (con el header real, no con suposiciones)
+
+| Petición | Lee de la base | Descarga |
+|---|---|---|
+| `hero_ids=6` + parche, `limit=250` | 1,183 MB | 13.5 MB |
+| la misma sin `include_player_items` | 1,171 MB | 68 KB |
+| ventana de `match_id`, `limit=250` | 7.2 MB | 12.7 MB |
+| una partida por id | 0.041 MB | 1.05 MB |
+
+Los items **no** eran el gasto: lo era el filtro por héroe, que obliga a barrer
+`match_player` entero. La ventana por `match_id` solo toca su partición: **164x más
+barata** y trae las mismas 250 partidas. Corrida real: **46 KB leídos por partida
+guardada** contra 4.73 MB del patrón viejo.
+
+### `coach/presupuesto.py` (nuevo)
+
+Balde persistido con las dos ventanas (minuto y hora), reserva antes de llamar y asiento
+con el `X-CH-Read-Bytes` real. `Retry-After` se obedece en sus dos formas. Mismo diseño
+que `coach/cuota.py`: nunca lanza, escritura atómica, todo pisable por entorno.
+
+### `herramientas/lab/ingesta_api.py`
+
+Pagina por ventanas de `match_id` y filtra héroe y parche **en casa**. El cursor avanza a
+la última partida vista cuando la ventana viene truncada, así no se pierde ninguna. Un
+404 ahora significa «ventana sin partidas», no un fallo. `--esperar`, `--desde`,
+`--ventana` y `--todos-los-heroes` son nuevas; el esquema de la base no cambió.
+
+Dos fallos que solo aparecieron corriendo contra la API real: `start_time` viene como
+**texto** (`2026-11-19 14:12:48`), no como unix — tratarlo como número descartaba todas
+las partidas en silencio; y una ventana vacía responde **404**.
+
+### `herramientas/lab/ingesta_parches.py`
+
+Ya pedía por `match_ids` (el patrón barato), pero sin contador. Ahora reserva y asienta
+igual, y devuelve el presupuesto si la llamada falla.
+
 ## v1.0.5 — 2026-11-18 (noche)
 
 **Lo que motivó esto:** una auditoría del coste del coach con la máquina en reposo, después

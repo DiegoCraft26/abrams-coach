@@ -7,7 +7,7 @@ import math
 
 from gi.repository import Gtk
 
-from .base import etiqueta, fmt_num
+from .base import envolver_libre, etiqueta, fmt_num
 
 
 class TrendChart(Gtk.Box):
@@ -22,6 +22,9 @@ class TrendChart(Gtk.Box):
         self.lbl_rango = etiqueta("", "t11 tenue num")
         self.lbl_rango.set_hexpand(True)
         self.lbl_rango.set_xalign(1)
+        # Con las tres etiquetas en una fila el mínimo era 340 px: ahora bajan de línea.
+        for lbl in (self.lbl_mio, self.lbl_suyo, self.lbl_rango):
+            envolver_libre(lbl, 28)
         cab.append(self.lbl_mio)
         cab.append(self.lbl_suyo)
         cab.append(self.lbl_rango)

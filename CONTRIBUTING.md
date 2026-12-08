@@ -1,4 +1,4 @@
-# Contribuir a Abrams Coach
+# Contribuir a Deadlock Coach
 
 Gracias por tomarte el tiempo. El proyecto es pequeño y las reglas son cortas.
 

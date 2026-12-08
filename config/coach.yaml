@@ -2,6 +2,9 @@
 # Los valores fuera de rango se corrigen al default al cargar.
 
 motor:
+  # Política de compra: "v2" (una decisión coherente, siempre un ítem, por héroe) o "camino"
+  # (la heredada, para volver atrás sin tocar código). Pesos de la v2: motor.pesos_v2.
+  politica: v2
   # Pesos del scoring (lift residual + matchup + fase + precio + flujo + cadena + tiempo + venta).
   w_lift: 1.0
   w_counter: 0.75

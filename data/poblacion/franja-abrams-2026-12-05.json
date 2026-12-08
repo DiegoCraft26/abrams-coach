@@ -1,0 +1,225 @@
+{
+ "fuente": "data lake de deadlock-api (MCP deadlock, tabla match_player), consultas del 2026-12-05 ~14:00 America/Monterrey",
+ "filtro": "hero_id=6 (Abrams) · match_mode=Ranked · average_badge 51-76 (Mystic-Emissary) · duration_s>=1500 (percentiles) o >=1200 (aperturas) · no not_scored · ventana: últimos 3 días",
+ "nota_sesgo": "Los percentiles de almas salen de partidas de 25+ min (las cortas por rendición no llegan a los minutos 25/30). Las aperturas son observacionales: quien compra un ítem primero no es una muestra aleatoria.",
+ "percentiles_almas": {
+  "n_partidas": 16265,
+  "cortes": [
+   10,
+   25,
+   50,
+   75,
+   90
+  ],
+  "minuto_9": [
+   5330,
+   5727,
+   6250,
+   6869,
+   7548.6
+  ],
+  "minuto_15": [
+   10865,
+   11591,
+   12497,
+   13648,
+   14874.6
+  ],
+  "minuto_20": [
+   15894.4,
+   16885,
+   18206,
+   19789,
+   21631.6
+  ],
+  "minuto_25": [
+   21683,
+   23068,
+   24779,
+   26907,
+   29193.2
+  ],
+  "minuto_30": [
+   27709,
+   29489.75,
+   31759,
+   34358.25,
+   37183
+  ],
+  "muertes": [
+   3,
+   5,
+   7,
+   9,
+   11
+  ],
+  "kills_asistencias_por_min": [
+   0.256,
+   0.371,
+   0.518,
+   0.674,
+   0.817
+  ]
+ },
+ "huevo": {
+  "item_id": 2462046703,
+  "nombre": "Golden Goose Egg",
+  "costo": 800,
+  "efecto": "80 almas/min mientras vives; al eclosionar da almas y mejoras permanentes; -12 % de daño mientras lo llevas",
+  "poblacion_franja": {
+   "ventana": "últimos 6 días, 2 consultas de 3 días",
+   "n_huevo_temprano": 221,
+   "n_sin_huevo": 34775,
+   "wr_huevo_temprano": 0.462,
+   "wr_sin_huevo": 0.527,
+   "almas_min15": {
+    "huevo": "≈+470 a +620 vs sin huevo",
+    "detalle": "13347 vs 12724 (n=86); 13186 vs 12713 (n=135)"
+   },
+   "almas_min30": {
+    "detalle": "34107 vs 32167 (n=86); 32997 vs 32107 (n=135)"
+   },
+   "ka_min15": {
+    "huevo": "3.8-4.1",
+    "sin_huevo": "5.7"
+   }
+  },
+  "primer_item_antes_de_100s": {
+   "huevo": {
+    "n": 84,
+    "wr": 0.429,
+    "nw15": 13413,
+    "nw20": 19579,
+    "ka15": 4.11
+   },
+   "restorative_shot": {
+    "n": 8568,
+    "wr": 0.528,
+    "nw15": 12783,
+    "ka15": 5.74
+   }
+  },
+  "historial_de_diego": {
+   "fuente": "data/replay_cache.json (626 partidas de Abrams)",
+   "n_huevo_temprano": 259,
+   "n_sin_huevo": 331,
+   "wr": {
+    "huevo": 0.49,
+    "sin": 0.495
+   },
+   "nw9": {
+    "huevo": 6083,
+    "sin": 6685
+   },
+   "nw15": {
+    "huevo": 12556,
+    "sin": 12635
+   },
+   "nw20": {
+    "huevo": 18172,
+    "sin": 18104
+   },
+   "nw30": {
+    "huevo": 31491,
+    "sin": 30877
+   },
+   "almas_por_min_final": {
+    "huevo": 1192,
+    "sin": 1172
+   }
+  }
+ },
+ "primer_item_antes_de_100s": [
+  {
+   "item_id": 3862866912,
+   "nombre": "Restorative Shot",
+   "n": 8568,
+   "wr": 0.528,
+   "nw15": 12783,
+   "ka15": 5.74,
+   "d15": 2.71
+  },
+  {
+   "item_id": 2829638276,
+   "nombre": "Extra Regen",
+   "n": 1875,
+   "wr": 0.497,
+   "nw15": 12650,
+   "ka15": 5.57,
+   "d15": 2.76
+  },
+  {
+   "item_id": 1009965641,
+   "nombre": "Monster Rounds",
+   "n": 1560,
+   "wr": 0.529,
+   "nw15": 12728,
+   "ka15": 5.42,
+   "d15": 2.78
+  },
+  {
+   "item_id": 1437614329,
+   "nombre": "Melee Lifesteal",
+   "n": 1073,
+   "wr": 0.528,
+   "nw15": 12667,
+   "ka15": 5.87,
+   "d15": 3.15
+  },
+  {
+   "item_id": 1342610602,
+   "nombre": "Close Quarters",
+   "n": 1023,
+   "wr": 0.543,
+   "nw15": 12703,
+   "ka15": 5.57,
+   "d15": 2.71
+  },
+  {
+   "item_id": 4204808176,
+   "nombre": "Rebuttal",
+   "n": 211,
+   "wr": 0.545,
+   "nw15": 12968,
+   "ka15": 7.28,
+   "d15": 3.67
+  },
+  {
+   "item_id": 465043967,
+   "nombre": "Spirit Strike",
+   "n": 199,
+   "wr": 0.487,
+   "nw15": 12513,
+   "ka15": 5.48,
+   "d15": 2.7
+  },
+  {
+   "item_id": 3633614685,
+   "nombre": "Extra Health",
+   "n": 86,
+   "wr": 0.453,
+   "nw15": 12540,
+   "ka15": 4.94,
+   "d15": 2.65
+  },
+  {
+   "item_id": 2462046703,
+   "nombre": "Golden Goose Egg",
+   "n": 84,
+   "wr": 0.429,
+   "nw15": 13413,
+   "ka15": 4.11,
+   "d15": 2.76
+  },
+  {
+   "item_id": 2922054143,
+   "nombre": "Rusted Barrel",
+   "n": 70,
+   "wr": 0.571,
+   "nw15": 12652,
+   "ka15": 5.7,
+   "d15": 3.03
+  }
+ ],
+ "nota_aperturas": "Restorative Shot es el primer ítem en 8568 de 14749 partidas (58 %) de las que compraron un ítem de tienda en los primeros 100 s. Con 1-2 ítems por debajo de 100 s las diferencias de WR entre Restorative/Monster/Melee Lifesteal/Close Quarters caen dentro del ruido (±1-1.5 pp). Extra Regen (-3 pp, n=1875, ~2.5σ) y Spirit Strike (-4 pp, n=199, ~1σ) quedan por debajo; el huevo trae más almas pero menos peleas. Con tres ítems a los 240 s el WR sube a 59 % pero eso selecciona partidas que ya iban ganando (más oro temprano)."
+}

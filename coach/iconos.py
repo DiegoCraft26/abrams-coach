@@ -8,9 +8,10 @@ Uso manual:
     python3 coach/iconos.py
 """
 try:  # también se corre como script suelto (`python3 coach/iconos.py`)
-    from . import identidad
+    from . import identidad, rutas
 except ImportError:  # sin paquete: el script está en coach/
     import identidad
+    import rutas
 import json
 import os
 import threading
@@ -19,7 +20,9 @@ import urllib.request
 
 DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(DIR, "data")
-SALIDA = os.path.join(DATA, "iconos")
+# Arte de Valve: no viaja en el paquete; se baja al primer arranque a la carpeta del
+# usuario (en el repo, la misma `data/iconos/` de siempre).
+SALIDA = os.path.join(str(rutas.raiz_usuario()), "data", "iconos")
 TAM = 48  # lado de la plantilla normalizada
 
 _hilo = None

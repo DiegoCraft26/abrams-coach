@@ -274,11 +274,11 @@ def leer_reloj(lum, bk=None, escala=10):
     fina a 11 px), así que cada zona usa lo que está medido que funciona.
     """
     import re
-    import shutil
     import subprocess
     import tempfile
 
-    if shutil.which("tesseract") is None:
+    from .fuentes import hud_rapido
+    if not hud_rapido.tesseract_disponible():
         return None, 0.0
     alto, ancho = lum.shape
     x, y, w, h = REGION_RELOJ
@@ -306,7 +306,7 @@ def leer_reloj(lum, bk=None, escala=10):
     ruta = os.path.join(tempfile.gettempdir(), "abrams_reloj.png")
     Image.fromarray(relleno, mode="L").save(ruta)
     try:
-        r = subprocess.run(["tesseract", ruta, "stdout", "--psm", "7",
+        r = subprocess.run([hud_rapido.tesseract_bin(), ruta, "stdout", "--psm", "7",
                             "-c", "tessedit_char_whitelist=0123456789:"],
                            capture_output=True, text=True, timeout=10)
     except (subprocess.SubprocessError, OSError):
@@ -390,11 +390,11 @@ def leer_almas_tesseract(lum, y0, y1, cajas, psm=11):
 
     Devuelve la lista de 12 enteros, o None si no salieron exactamente 12 líneas.
     """
-    import shutil
     import subprocess
     import tempfile
 
-    if shutil.which("tesseract") is None or len(cajas) != 12:
+    from .fuentes import hud_rapido
+    if not hud_rapido.tesseract_disponible() or len(cajas) != 12:
         return None
 
     recortes = [recorte_columna(lum, y0, y1, caja) for caja in cajas]
@@ -424,7 +424,7 @@ def leer_almas_tesseract(lum, y0, y1, cajas, psm=11):
     ruta = os.path.join(tempfile.gettempdir(), "abrams_tira_almas.png")
     Image.fromarray(lienzo, "L").save(ruta)
     try:
-        r = subprocess.run(["tesseract", ruta, "stdout", "--psm", str(psm),
+        r = subprocess.run([hud_rapido.tesseract_bin(), ruta, "stdout", "--psm", str(psm),
                             "-c", "tessedit_char_whitelist=0123456789"],
                            capture_output=True, text=True, timeout=30)
     except (subprocess.SubprocessError, OSError):

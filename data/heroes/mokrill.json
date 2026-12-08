@@ -1,0 +1,77 @@
+{
+  "id": 18,
+  "nombre": "Mo & Krill",
+  "clave": "mokrill",
+  "apertura": {
+    "items": [
+      "1998374645",
+      "754480263",
+      "3399065363"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 29525 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "1998374645",
+        "nombre": "Mystic Burst",
+        "costo": 800,
+        "n": 27021,
+        "compra_s": 107,
+        "wpa": 0.477,
+        "se": 0.38,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "754480263",
+        "nombre": "Mystic Expansion",
+        "costo": 800,
+        "n": 7895,
+        "compra_s": 123,
+        "wpa": 1.758,
+        "se": 0.633,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      },
+      {
+        "id": "3399065363",
+        "nombre": "Sprint Boots",
+        "costo": 800,
+        "n": 5308,
+        "compra_s": 217,
+        "wpa": 1.414,
+        "se": 0.473,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7310
+    ],
+    [
+      1500,
+      25490
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      7810
+    ],
+    [
+      "MID",
+      13610
+    ],
+    [
+      "LATE",
+      22730
+    ]
+  ],
+  "ritmo_esperado_por_min": 1020,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 29525 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

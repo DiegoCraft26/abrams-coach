@@ -7,6 +7,7 @@ import glob
 import json
 import os
 import subprocess
+import sys
 import time
 
 _RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,6 +76,82 @@ def _buscar_en_proc():
     return False
 
 
+_NOMBRES_WIN = ("deadlock.exe", "project8.exe")
+
+
+def _nombres_ctypes_windows():
+    """Nombres (minúsculas) de los procesos en ejecución vía Toolhelp32, o None.
+
+    Solo enumera con `CreateToolhelp32Snapshot` / `Process32FirstW` / `Process32NextW`:
+    no abre ningún handle al proceso del juego (ni `PROCESS_VM_READ` ni nada), así que
+    no lee su memoria. Es lo mismo que hace el Administrador de tareas para la lista.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t),
+                    ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", ctypes.c_wchar * 260)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    k32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    k32.Process32FirstW.restype = wintypes.BOOL
+    k32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    k32.Process32NextW.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle.restype = wintypes.BOOL
+
+    TH32CS_SNAPPROCESS = 0x2
+    invalido = ctypes.c_void_p(-1).value
+    instantanea = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if instantanea is None or instantanea == invalido:
+        return None
+    nombres = []
+    try:
+        entrada = PROCESSENTRY32W()
+        entrada.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        ok = k32.Process32FirstW(instantanea, ctypes.byref(entrada))
+        while ok:
+            nombres.append(entrada.szExeFile.lower())
+            ok = k32.Process32NextW(instantanea, ctypes.byref(entrada))
+    finally:
+        k32.CloseHandle(instantanea)
+    return nombres
+
+
+def _buscar_en_windows():
+    """True/False si corre deadlock.exe o project8.exe en Windows, o None si no se sabe.
+
+    Primero ctypes (sin subprocesos); si falla, `tasklist /FI "IMAGENAME eq ..."`.
+    Fuera de Windows devuelve None.
+    """
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        nombres = _nombres_ctypes_windows()
+        if nombres is not None:
+            return any(n in _NOMBRES_WIN for n in nombres)
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
+        for imagen in _NOMBRES_WIN:
+            salida = subprocess.run(
+                ["tasklist", "/FI", f"IMAGENAME eq {imagen}", "/NH"],
+                capture_output=True, text=True, timeout=5).stdout.lower()
+            if imagen in salida:
+                return True
+        return False
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
 def juego_abierto(usar_cache=True):
     """¿Está corriendo Deadlock? Si no, no tiene sentido capturar pantalla.
 
@@ -85,6 +162,12 @@ def juego_abierto(usar_cache=True):
     ahora = time.time()
     if usar_cache and ahora - _JUEGO["ts"] < VIDA_JUEGO_S:
         return _JUEGO["abierto"]
+    if sys.platform.startswith("win"):
+        resultado = _buscar_en_windows()
+        if resultado is None:
+            resultado = True          # no se pudo mirar: no se apaga la captura a ciegas
+        _JUEGO.update({"ts": ahora, "abierto": resultado})
+        return resultado
     resultado = _buscar_en_proc()
     if resultado is None:
         try:

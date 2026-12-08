@@ -4,7 +4,7 @@ Nada de números decorativos: si la latencia no se midió, se dice "—".
 """
 import re
 
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from .base import etiqueta
 
@@ -46,11 +46,13 @@ class StatusBar(Gtk.Box):
         self.append(self.lbl_confianza)
 
         self.lbl_fuente = etiqueta("fuente —", "pie")
+        self.lbl_fuente.set_ellipsize(Pango.EllipsizeMode.END)
         self.append(self.lbl_fuente)
 
         # Latencia por eslabón: cuánto tarda la captura, cuánto la lectura de pantalla y
         # cuánto va el TV de Valve por detrás. Sin esto no se puede saber qué está lento.
         self.lbl_latencia = etiqueta("", "pie")
+        self.lbl_latencia.set_ellipsize(Pango.EllipsizeMode.END)
         self.append(self.lbl_latencia)
 
         relleno = Gtk.Box()
@@ -59,7 +61,28 @@ class StatusBar(Gtk.Box):
 
         self.lbl_aviso = etiqueta("", "pie aviso")
         self.lbl_aviso.set_xalign(1)
+        self.lbl_aviso.set_wrap(True)
+        self.lbl_aviso.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.lbl_aviso.set_max_width_chars(40)
         self.append(self.lbl_aviso)
+        self.compacto = False
+
+    def set_compacto(self, compacto):
+        """Ventana angosta: solo la fuente y el aviso; motor, confianza y latencias pasan
+        al tooltip de la barra (se consultan, no se leen entre peleas)."""
+        self.compacto = bool(compacto)
+        for lbl in (self.lbl_motor, self.lbl_confianza, self.lbl_latencia):
+            lbl.set_visible(not self.compacto)
+        self.set_spacing(6 if self.compacto else 10)
+        self._tooltip()
+
+    def _tooltip(self):
+        if not self.compacto:
+            self.set_tooltip_text(None)
+            return
+        partes = [self.lbl_motor.get_label(), self.lbl_confianza.get_label(),
+                  self.lbl_latencia.get_label()]
+        self.set_tooltip_text(" · ".join(p for p in partes if p) or None)
 
     def actualizar(self, d):
         d = d or {}
@@ -82,6 +105,7 @@ class StatusBar(Gtk.Box):
             # Decir "TV 76 s atrás" era una cifra que no se podía sostener.
             piezas.append(f"desfase reloj TV {la['broadcast_s']:+.0f} s")
         self.lbl_latencia.set_label(" · ".join(piezas))
+        self._tooltip()
         if d.get("lectura_dudosa"):
             self.lbl_aviso.set_label("lectura dudosa: mantengo la última buena")
         elif d.get("estable") is False:

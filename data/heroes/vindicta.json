@@ -1,0 +1,77 @@
+{
+  "id": 3,
+  "nombre": "Vindicta",
+  "clave": "vindicta",
+  "apertura": {
+    "items": [
+      "3077079169",
+      "1998374645",
+      "968099481"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 55425 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "3077079169",
+        "nombre": "High-Velocity Rounds",
+        "costo": 800,
+        "n": 44753,
+        "compra_s": 88,
+        "wpa": 1.048,
+        "se": 0.303,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      },
+      {
+        "id": "1998374645",
+        "nombre": "Mystic Burst",
+        "costo": 800,
+        "n": 11330,
+        "compra_s": 187,
+        "wpa": -0.247,
+        "se": 0.524,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "968099481",
+        "nombre": "Extra Spirit",
+        "costo": 800,
+        "n": 19383,
+        "compra_s": 238,
+        "wpa": -0.153,
+        "se": 0.331,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7370
+    ],
+    [
+      1500,
+      24640
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      7870
+    ],
+    [
+      "MID",
+      13470
+    ],
+    [
+      "LATE",
+      22040
+    ]
+  ],
+  "ritmo_esperado_por_min": 990,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 55425 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

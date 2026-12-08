@@ -1,6 +1,6 @@
 """Puente: carga datos y expone analizar(estado_dict)."""
 import os, time
-from . import catalogo, motor
+from . import catalogo, conocimiento_heroe, motor
 from .estado import Estado, validar
 
 # Rango de almas de una partida real. Fuera de esto el dato es una mala lectura, y
@@ -71,15 +71,27 @@ def _es_vivo(d):
 
 
 class Motor:
-    def __init__(self, cfg=None):
+    def __init__(self, cfg=None, conocimiento=None):
         self.cat = catalogo.cargar()
-        import json
-        ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "conocimiento.json")
-        self.conoc = json.load(open(ruta))
+        # Conocimiento de Abrams por defecto (lo que leen las herramientas y las pruebas);
+        # en partida se elige por el héroe del estado (`conocimiento_para`). `conocimiento`
+        # lo fija para todos los héroes (pruebas y comparaciones con datos anteriores).
+        self._fijo = conocimiento
+        self.conoc = conocimiento or conocimiento_heroe.cargar(conocimiento_heroe.HERO_ABRAMS)
         self.cfg = dict(motor.CFG_DEFECTO)
         if cfg:
             self.cfg.update(cfg)
         self.ultimo_ms = 0.0
+        # Memoria del bucle: el objetivo vigente, para que el panel no salte entre dos
+        # compras casi empatadas (histéresis dentro del motor, no sobre la tarjeta sola).
+        self.memoria = {}
+        self._hero_memoria = None
+
+    def conocimiento_para(self, heroe):
+        """Conocimiento del héroe del estado; Abrams si no se reconoce o no hay héroe."""
+        if self._fijo is not None or not heroe:
+            return self.conoc
+        return conocimiento_heroe.cargar(heroe)
 
     def estado_desde(self, d):
         return Estado.desde_dict(sanear_almas(d))
@@ -92,7 +104,17 @@ class Motor:
         if problemas:
             e.notas = list(e.notas) + problemas
             e.confianza = min(e.confianza, 0.5)
-        r = motor.recomendar(e, self.conoc, self.cat, self.cfg, vivo=_es_vivo(d))
+        # El héroe llega como lo anuncia la fuente (nombre, nombre interno del juego, id):
+        # se normaliza una vez para que conocimiento, apertura e hitos sean los de ese héroe.
+        canonico = conocimiento_heroe.nombre_canonico(e.yo.heroe)
+        if canonico:
+            e.yo.heroe = canonico
+        conoc = self.conocimiento_para(e.yo.heroe)
+        if self._hero_memoria != conoc.get("hero_id"):
+            self.memoria.clear()
+            self._hero_memoria = conoc.get("hero_id")
+        r = motor.recomendar(e, conoc, self.cat, self.cfg, vivo=_es_vivo(d),
+                             memoria=self.memoria)
         r["ms"] = round((time.perf_counter() - t0) * 1000, 2)
         r["notas"] = e.notas
         r["heroe"] = e.yo.heroe

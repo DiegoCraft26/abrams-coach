@@ -10,7 +10,9 @@ escalan según el tamaño real del cuadro. Nada de magia: si el HUD cambia, se r
 """
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +30,75 @@ CAJAS_DEFECTO = {
     "match": (4050, 1330, 4480, 1440),
 }
 REFERENCIA = (4480, 1440)
+
+# Las mismas cajas, pero relativas al MONITOR del juego (2560×1440 con origen en 0,0): son
+# las de arriba menos el desplazamiento de DP-2 (x − 1920). Sirven cuando el cuadro es un
+# monitor suelto (1080p, 1440p, 4K) y no el escritorio dual de 4480×1440: dividir por
+# 4480×1440 en una pantalla de 1920×1080 desplazaba todas las cajas a la derecha, fuera
+# del HUD.
+CAJAS_MONITOR = {
+    "reloj": (1230, 8, 1345, 52),
+    "banda_oro": (560, 900, 860, 1100),
+    "oro": (620, 958, 800, 1012),
+    "match": (2130, 1330, 2560, 1440),
+}
+REFERENCIA_MONITOR = (2560, 1440)
+# Por encima de esta relación ancho/alto el cuadro es un escritorio de varios monitores
+# (4480×1440 = 3,11). Un monitor suelto, incluso 21:9 (2,4), queda por debajo.
+RELACION_ESCRITORIO_DUAL = 2.5
+RELACION_MONITOR_MIN = 1.2
+
+_DEFECTO_A_MONITOR = {tuple(CAJAS_DEFECTO[k]): CAJAS_MONITOR[k] for k in CAJAS_DEFECTO}
+
+_TESSERACT_WINDOWS = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+    r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+)
+
+
+def _candidatos_tesseract_windows():
+    rutas = list(_TESSERACT_WINDOWS)
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        rutas.append(os.path.join(local, "Programs", "Tesseract-OCR", "tesseract.exe"))
+    return rutas
+
+
+def tesseract_bin():
+    """Ejecutable de tesseract: `TESSERACT_CMD`, el PATH o, en Windows, su instalador.
+
+    Si no aparece en ningún sitio devuelve `"tesseract"` para que el error de siempre
+    («no se encontró el comando») sea el que salga, no uno nuevo. Para saber si existe de
+    verdad, `tesseract_disponible()`.
+    """
+    env = os.environ.get("TESSERACT_CMD")
+    if env:
+        return env
+    encontrado = shutil.which("tesseract")
+    if encontrado:
+        return encontrado
+    if sys.platform.startswith("win"):
+        for ruta in _candidatos_tesseract_windows():
+            if os.path.isfile(ruta):
+                return ruta
+    return "tesseract"
+
+
+def tesseract_disponible():
+    """True si `tesseract_bin()` apunta a algo que existe."""
+    ruta = tesseract_bin()
+    return bool(os.path.isfile(ruta) or shutil.which(ruta))
+
+
+def _es_monitor_unico(tamano):
+    """True si el cuadro es un monitor suelto (~16:9 o 16:10) y no un escritorio dual."""
+    try:
+        ancho, alto = float(tamano[0]), float(tamano[1])
+    except (TypeError, ValueError, IndexError):
+        return False
+    if alto <= 0:
+        return False
+    return RELACION_MONITOR_MIN <= ancho / alto < RELACION_ESCRITORIO_DUAL
 
 
 class MarcoPerezoso:
@@ -68,8 +139,9 @@ class MarcoPerezoso:
                     self.capturas += 1
             if self._cuadro is not None:
                 # Las cajas vienen en coordenadas del escritorio; el cuadro es el
-                # monitor, así que hay que descontar su origen.
-                ox, oy = self._origen
+                # monitor, así que hay que descontar su origen. Si el marco ya es un
+                # monitor suelto, las cajas se escalan relativas a él (ver `_escalar`).
+                ox, oy = (0, 0) if _es_monitor_unico(self.size) else self._origen
                 return self._cuadro.crop((caja[0] - ox, caja[1] - oy,
                                           caja[2] - ox, caja[3] - oy))
             # Si el monitor entero no se pudo, se cae a pedir la caja suelta.
@@ -87,7 +159,10 @@ class MarcoPerezoso:
 def _capturar_caja(caja):
     """PIL de esa caja del escritorio por KWin, o None."""
     try:
-        from . import captura_kwin
+        if sys.platform.startswith("win"):
+            from . import captura_windows as captura_kwin       # misma interfaz
+        else:
+            from . import captura_kwin
         x0, y0, x1, y1 = (int(v) for v in caja)
         return captura_kwin.capturar(x0, y0, max(1, x1 - x0), max(1, y1 - y0))
     except Exception:                                     # noqa: BLE001
@@ -97,9 +172,16 @@ def _capturar_caja(caja):
 def _capturar_monitor(caja=None):
     """(PIL del monitor del juego, (x0, y0)), o (None, (0, 0))."""
     try:
-        from . import captura_bajo_demanda as cbd, captura_kwin
+        from . import captura_bajo_demanda as cbd
+        if sys.platform.startswith("win"):
+            from . import captura_windows as captura_kwin       # misma interfaz
+        else:
+            from . import captura_kwin
         caja = caja or cbd.caja_juego()
         if not caja:
+            if sys.platform.startswith("win"):
+                im = captura_kwin.capturar_escritorio()
+                return (im, (0, 0)) if im is not None else (None, (0, 0))
             return None, (0, 0)
         im = captura_kwin.capturar(caja[0], caja[1], caja[2], caja[3])
         return (im, (caja[0], caja[1])) if im is not None else (None, (0, 0))
@@ -108,7 +190,20 @@ def _capturar_monitor(caja=None):
 
 
 def _escalar(caja, tamano):
-    """Reescala una caja de la referencia al tamaño real del cuadro."""
+    """Reescala una caja de la referencia al tamaño real del cuadro.
+
+    Cuadro de escritorio dual (4480×1440, relación > 2,5) o caja propia de
+    `config/coach.yaml`: se divide por la referencia del escritorio, como siempre. Cuadro
+    de un solo monitor (1920×1080, 2560×1440, 3840×2160…) con una caja por defecto: se
+    usa su versión relativa al monitor (`CAJAS_MONITOR`, 2560×1440).
+    """
+    if _es_monitor_unico(tamano):
+        relativa = _DEFECTO_A_MONITOR.get(tuple(caja))
+        if relativa is not None:
+            fx = tamano[0] / REFERENCIA_MONITOR[0]
+            fy = tamano[1] / REFERENCIA_MONITOR[1]
+            return (int(relativa[0] * fx), int(relativa[1] * fy),
+                    int(relativa[2] * fx), int(relativa[3] * fy))
     fx = tamano[0] / REFERENCIA[0]
     fy = tamano[1] / REFERENCIA[1]
     return (int(caja[0] * fx), int(caja[1] * fy), int(caja[2] * fx), int(caja[3] * fy))
@@ -165,7 +260,7 @@ def _ocr(imagen, caja, escala=6, whitelist="0123456789:", psm="7", umbral=140):
     try:
         recorte.save(ruta)
         salida = subprocess.run(
-            ["tesseract", ruta, "stdout", "--psm", psm,
+            [tesseract_bin(), ruta, "stdout", "--psm", psm,
              "-c", f"tessedit_char_whitelist={whitelist}"],
             capture_output=True, text=True, timeout=10).stdout
     finally:

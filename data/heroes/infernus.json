@@ -1,0 +1,77 @@
+{
+  "id": 1,
+  "nombre": "Infernus",
+  "clave": "infernus",
+  "apertura": {
+    "items": [
+      "968099481",
+      "668299740",
+      "2829638276"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 71543 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "968099481",
+        "nombre": "Extra Spirit",
+        "costo": 800,
+        "n": 54756,
+        "compra_s": 134,
+        "wpa": 0.271,
+        "se": 0.263,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "668299740",
+        "nombre": "Rapid Rounds",
+        "costo": 800,
+        "n": 40332,
+        "compra_s": 153,
+        "wpa": -0.194,
+        "se": 0.279,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "2829638276",
+        "nombre": "Extra Regen",
+        "costo": 800,
+        "n": 10548,
+        "compra_s": 155,
+        "wpa": 0.188,
+        "se": 0.558,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7540
+    ],
+    [
+      1500,
+      26520
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      8070
+    ],
+    [
+      "MID",
+      14250
+    ],
+    [
+      "LATE",
+      23690
+    ]
+  ],
+  "ritmo_esperado_por_min": 1060,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 71543 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

@@ -32,8 +32,8 @@ def cargar(ruta=RUTA):
     except (OSError, ValueError):
         pass
     # un archivo corrupto no debe abrir una ventana de 0 px
-    datos["ancho"] = max(640, min(1920, int(datos.get("ancho") or 960)))
-    datos["alto"] = max(480, min(2160, int(datos.get("alto") or 1080)))
+    datos["ancho"] = max(320, min(1920, int(datos.get("ancho") or 960)))
+    datos["alto"] = max(300, min(2160, int(datos.get("alto") or 1080)))
     return datos
 
 

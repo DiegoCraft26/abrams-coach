@@ -1,0 +1,2 @@
+# El banco completo pesa ~16 MB: no se versiona. Se regenera (ver LEEME.md).
+*.jsonl.gz

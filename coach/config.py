@@ -9,6 +9,23 @@ _RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _RUTA_DEFAULT = os.path.join(_RAIZ, "config", "coach.yaml")
 
 
+def _ruta_defecto():
+    """Para leer: en el repo, `config/coach.yaml`; congelado, la copia editable del usuario
+    (`%LOCALAPPDATA%\\DeadlockCoach\\config`) si existe, y si no la que trae el programa."""
+    from coach import rutas
+    if not rutas.es_congelado():
+        return _RUTA_DEFAULT
+    return str(rutas.ruta_config("coach.yaml"))
+
+
+def _ruta_guardado():
+    """Para escribir: nunca dentro de la carpeta del programa (puede ser de solo lectura)."""
+    from coach import rutas
+    if not rutas.es_congelado():
+        return _RUTA_DEFAULT
+    return str(rutas.ruta_usuario("config", "coach.yaml"))
+
+
 # ------------------------------------------------------------------ defaults
 try:
     from . import motor as _motor_mod
@@ -267,7 +284,7 @@ def _validar_flags(flags, avisos):
 
 def cargar(ruta=None):
     if ruta is None:
-        ruta = _RUTA_DEFAULT
+        ruta = _ruta_defecto()
 
     avisos = []
     datos = {}
@@ -352,7 +369,7 @@ def cargar(ruta=None):
 
 def guardar(cfg, ruta):
     if ruta is None:
-        ruta = _RUTA_DEFAULT
+        ruta = _ruta_guardado()
     os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
     datos = {
         "motor": getattr(cfg, "motor", {}),

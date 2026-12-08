@@ -76,3 +76,56 @@ def test_el_inventario_solo_sale_cuando_hay_venta():
 def test_el_pie_no_se_convierte_en_diario():
     """Dos notas como mucho: el pie es contexto, no un registro."""
     assert "slice(0, 2)" in PAGINA
+
+
+# --- ancho y jerarquía (2026-12-06) ---------------------------------------------
+def test_el_titulo_dice_deadlock_coach():
+    assert "<title>Deadlock Coach</title>" in PAGINA
+    assert "Abrams Coach" not in PAGINA
+
+
+def test_el_camino_se_adapta_al_ancho_como_el_nativo():
+    """5 tiles en ancho, 4 bajo 640 y 3 bajo 480; sin scroll horizontal."""
+    import re
+    assert 'id="camino"' in PAGINA and "pintar_camino" in PAGINA
+    assert re.search(r"@media \(max-width:640px\)\{ \.camino \.paso:nth-child\(n\+5\)", PAGINA)
+    assert re.search(r"@media \(max-width:480px\)\{[^@]*\.camino \.paso:nth-child\(n\+4\)",
+                     PAGINA)
+    assert ".camino .paso.ahora { border-color:var(--ok)" in PAGINA
+    assert ".camino .paso.tienes { opacity:.5" in PAGINA
+
+
+def test_ningun_texto_largo_fuerza_scroll_horizontal():
+    assert "overflow-wrap:anywhere" in PAGINA
+    assert ".chip.peligro, .chip.riesgo { white-space:normal" in PAGINA
+    assert "main > *, .rec > div { min-width:0 }" in PAGINA
+
+
+def test_a_480_el_nombre_pasa_a_la_rampa_chica():
+    assert ".rec .nombre{ font-size:var(--t-lg) }" in PAGINA
+
+
+def test_sin_camino_o_sin_datos_vivos_la_seccion_no_sale():
+    assert "const hay = vivo && pasos.length > 0;" in PAGINA
+    assert '$("caja-camino").classList.add("sin-camino")' in PAGINA
+
+
+def test_el_script_del_panel_es_javascript_valido():
+    """Un `"\\n"` sin escapar dentro del HTML (cadena de Python) partía el literal de JS y
+    dejaba el panel web en blanco (v1.2.0). Se comprueba con node si está disponible."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    node = shutil.which("node") or os.path.expanduser(
+        "~/.local/opt/node-v24.22.2-linux-x64/bin/node")
+    if not os.path.exists(node):
+        import pytest
+        pytest.skip("node no disponible")
+    from coach.ui.web import PAGINA
+    js = re.search(r"<script[^>]*>(.*?)</script>", PAGINA, re.S).group(1)
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+        f.write(js)
+    r = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
+    os.unlink(f.name)
+    assert r.returncode == 0, r.stderr[:400]

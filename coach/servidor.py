@@ -5,12 +5,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 from coach import estado_guardado
+from coach import rutas
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
 # El panel web se retiró el 2026-11-07: hay una sola interfaz, la nativa (GTK4). El
 # servidor queda como API local para el panel y para scripts.
-AVISO_RAIZ = ("Abrams Coach: el panel web está en /panel (cualquier navegador).\n"
+AVISO_RAIZ = ("Deadlock Coach: el panel web está en /panel (cualquier navegador).\n"
               "Tarjeta mínima 420x160: /tarjeta   ·   Estado: /api/estado   ·   "
               "Diagnóstico: /api/revisar\n")
 
@@ -55,7 +56,7 @@ def objetivo_sesion(ruta=None):
     El progreso necesita el historial; aquí solo se publica qué se está persiguiendo para
     que el panel y el overlay lo enseñen antes de la partida. Si el archivo no está, None.
     """
-    ruta = ruta or os.path.join(os.path.dirname(AQUI), "salida", "plan_actual.json")
+    ruta = ruta or os.path.join(str(rutas.raiz_usuario()), "salida", "plan_actual.json")
     try:
         with open(ruta, encoding="utf-8") as f:
             doc = json.load(f)
@@ -77,7 +78,7 @@ def objetivo_sesion(ruta=None):
 def ultima_nota(ruta=None, limite_s=86400):
     """Texto de la última nota post-partida, si existe y no es de hace más de un día."""
     import time
-    ruta = ruta or os.path.join(os.path.dirname(AQUI), "salida", "ultima_nota.txt")
+    ruta = ruta or os.path.join(str(rutas.raiz_usuario()), "salida", "ultima_nota.txt")
     try:
         edad = time.time() - os.path.getmtime(ruta)
         if edad > limite_s:
@@ -373,7 +374,7 @@ class Manejador(BaseHTTPRequestHandler):
             if not iid.isdigit():
                 self._enviar(404, {"error": "id inválido"})
                 return
-            base = os.path.join(os.path.dirname(AQUI), "data", "iconos", "items")
+            base = os.path.join(str(rutas.raiz_usuario()), "data", "iconos", "items")
             for ext, tipo in ((".webp", "image/webp"), (".png", "image/png")):
                 ruta_icono = os.path.join(base, iid + ext)
                 if os.path.exists(ruta_icono):
@@ -388,7 +389,7 @@ class Manejador(BaseHTTPRequestHandler):
             if not nombre or "/" in nombre or ".." in nombre:
                 self._enviar(404, {"error": "nombre inválido"})
                 return
-            base = os.path.join(os.path.dirname(AQUI), "data", "iconos", "heroes")
+            base = os.path.join(str(rutas.raiz_usuario()), "data", "iconos", "heroes")
             for ext, tipo in ((".webp", "image/webp"), (".png", "image/png")):
                 ruta_icono = os.path.join(base, nombre + ext)
                 if os.path.exists(ruta_icono):

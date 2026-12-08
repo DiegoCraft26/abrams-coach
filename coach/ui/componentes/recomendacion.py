@@ -8,10 +8,10 @@ un párrafo. Las alternativas ahora son iconos, no frases.
 Cuando toca vender, la tarjeta lo dice con nombre y slot: «VENDER · vende Bullet
 Lifesteal (arma) · entra Bullet Armor».
 """
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from ..iconos import pixbuf as _pixbuf
-from .base import elipse, etiqueta, fmt_num, vaciar
+from .base import envolver_libre, etiqueta, fmt_num, vaciar
 
 CLASES_ACCION = ("accion", "accion-espera", "accion-nada")
 ACCIONES = {
@@ -30,25 +30,39 @@ def _clase_accion(widget, variante):
     widget.add_css_class("accion")
     if variante:
         widget.add_css_class(variante)
+def _sin_faltan(razones):
+    """Quita «faltan 280 almas; a tu ritmo son 15 s» de las razones: ya está en la línea
+    del precio y repetirlo gastaba la única línea de razón. Lo que sigue al « · » se queda."""
+    limpias = []
+    for r in razones:
+        if str(r).startswith("faltan"):
+            r = r.split(" · ", 1)[1] if " · " in r else ""
+        if r and r not in limpias:
+            limpias.append(r)
+    return limpias
+
+
 RAZON_CHARS = 58
+LADO_ICONO = 88
+LADO_ICONO_COMPACTO = 56
 
 
 class RecommendationCard(Gtk.Box):
-    ANCHO_MAX = 640
-
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
         self.add_css_class("tarjeta-alta")
         self.add_css_class("accion-card")
-        self.set_hexpand(False)
-        # Sin halign START la tarjeta se estiraba a todo el ancho de la columna.
-        self.set_halign(Gtk.Align.START)
-        self.set_size_request(self.ANCHO_MAX, -1)
+        # Sin ancho mínimo propio: el tope de 640 lo pone `Limite` en la ventana. Antes
+        # `set_size_request(640)` era un MÍNIMO y la tarjeta se recortaba bajo 640 px.
+        self.set_hexpand(True)
+        self.set_halign(Gtk.Align.FILL)
+        self.compacto = False
+        self._ultimo = None
 
         caja_icono = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        caja_icono.set_valign(Gtk.Align.CENTER)
+        caja_icono.set_valign(Gtk.Align.START)
         self.img = Gtk.Image()
-        self.img.set_pixel_size(88)
+        self.img.set_pixel_size(LADO_ICONO)
         caja_icono.append(self.img)
         self.append(caja_icono)
 
@@ -60,13 +74,14 @@ class RecommendationCard(Gtk.Box):
         self.detalle.append(self.lbl_accion)
 
         self.lbl_nombre = etiqueta("Esperando partida", "nombre-item")
-        # El nombre no puede definir el ancho mínimo: «Bullet Resist Shredder» a 28 px
-        # estiraba la columna y aplastaba la de al lado.
-        elipse(self.lbl_nombre, 22)
+        # El nombre baja de línea (máx. 2-3) en vez de cortarse con «…»: es lo que se
+        # lee entre peleas. Sin ancho mínimo propio, así no estira la columna.
+        envolver_libre(self.lbl_nombre, 22)
         self.detalle.append(self.lbl_nombre)
 
         # Precio / faltan / ETA / qué vender, en una sola línea.
         self.lbl_precio = etiqueta("", "precio-item num")
+        envolver_libre(self.lbl_precio, 40)
         self.detalle.append(self.lbl_precio)
 
         self.barra = Gtk.ProgressBar()
@@ -76,13 +91,18 @@ class RecommendationCard(Gtk.Box):
 
         # Una razón. El resto y el contexto táctico viven en el tooltip.
         self.lbl_razon = etiqueta("", "razon")
-        elipse(self.lbl_razon, RAZON_CHARS)
+        envolver_libre(self.lbl_razon, RAZON_CHARS)
+        # Dos líneas como máximo: el motor a veces manda varias razones encadenadas y
+        # una de 5 líneas empujaba el camino fuera de pantalla. Todas van al tooltip.
+        self.lbl_razon.set_lines(2)
+        self.lbl_razon.set_ellipsize(Pango.EllipsizeMode.END)
         self.detalle.append(self.lbl_razon)
 
         # Evidencia medida del motor v2: efecto, intervalo y muestra. Es una línea de
         # 12 px que solo aparece cuando el laboratorio tiene el dato; sin intervalo no
         # se pinta (un punto sin intervalo es una afirmación que no se sostiene).
         self.lbl_evidencia = etiqueta("", "t11 tenue")
+        envolver_libre(self.lbl_evidencia, 60)
         self.lbl_evidencia.set_visible(False)
         self.detalle.append(self.lbl_evidencia)
 
@@ -93,19 +113,29 @@ class RecommendationCard(Gtk.Box):
 
         # Objetivos: una sola línea cuando el ritmo de almas va corto. Si no, invisible.
         self.lbl_objetivo = etiqueta("", "chip chip-evitar")
+        envolver_libre(self.lbl_objetivo, 30)
         self.lbl_objetivo.set_halign(Gtk.Align.START)
         self.lbl_objetivo.set_visible(False)
         self.detalle.append(self.lbl_objetivo)
 
         self.append(self.detalle)
 
-    def limitar(self, ancho):
-        """640 en columnas anchas; sin tope cuando la ventana es angosta."""
-        self.set_size_request(int(ancho) if ancho else -1, -1)
+    def set_compacto(self, compacto):
+        """Ventana angosta: icono más chico y evidencia en versión corta (la completa va
+        al tooltip). Las clases CSS de ancho las pone la ventana."""
+        compacto = bool(compacto)
+        if compacto == self.compacto:
+            return
+        self.compacto = compacto
+        self.set_spacing(10 if compacto else 16)
+        self.img.set_pixel_size(LADO_ICONO_COMPACTO if compacto else LADO_ICONO)
+        if self._ultimo is not None:
+            self.actualizar(self._ultimo)
 
     # ------------------------------------------------------------------
     def actualizar(self, d):
         d = d or {}
+        self._ultimo = d
         recos = d.get("recomendaciones") or []
         # La apertura se mira ANTES de `listo`: ahora publica listo=false (para que la
         # cabecera no diga «en vivo»), pero su tarjeta tiene texto propio y no el
@@ -123,7 +153,8 @@ class RecommendationCard(Gtk.Box):
 
         r = recos[0]
         self.img.set_visible(True)
-        desde_disco = _pixbuf(r.get("id"), "items", 88)
+        desde_disco = _pixbuf(r.get("id"), "items",
+                              LADO_ICONO_COMPACTO if self.compacto else LADO_ICONO)
         if not desde_disco:
             self.img.set_from_icon_name("image-missing")
         else:
@@ -168,6 +199,8 @@ class RecommendationCard(Gtk.Box):
                               f"{venta['se_vende']} reales")
         elif dec.get("motivo") and dec["motivo"] not in razones:
             razones.insert(0, dec["motivo"])
+        if accion == "AHORRAR":
+            razones = _sin_faltan(razones)
         self.lbl_razon.set_label(razones[0] if razones else "sin razones medidas")
         self.lbl_razon.set_tooltip_text("\n".join(razones[:4]) or None)
 
@@ -211,13 +244,16 @@ class RecommendationCard(Gtk.Box):
         evalue = ev.get("evalue")
         if evalue:
             texto += f" · E {evalue:.2f}"
+        completo = texto
+        if self.compacto:
+            texto = f"{juicio}{efecto:+.1f} pp · {int(n):,} partidas"
         self.lbl_evidencia.set_label(texto)
         self.lbl_evidencia.set_visible(True)
-        self.lbl_evidencia.set_tooltip_text(
-            "Asociación condicional, no causalidad. Si hay un confusor de fuerza "
-            f"{float(evalue):.2f} o más (por ejemplo la habilidad del jugador, que no "
-            "está en la base), explica el efecto entero." if evalue else
-            "Asociación condicional medida sobre partidas reales; no implica causalidad.")
+        nota = ("Asociación condicional, no causalidad. Si hay un confusor de fuerza "
+                f"{float(evalue):.2f} o más (por ejemplo la habilidad del jugador, que no "
+                "está en la base), explica el efecto entero." if evalue else
+                "Asociación condicional medida sobre partidas reales; no implica causalidad.")
+        self.lbl_evidencia.set_tooltip_text(f"{completo}\n{nota}" if self.compacto else nota)
 
     def _desempate(self, d):
         """Una línea cuando el laboratorio prefiere otra compra empatada.

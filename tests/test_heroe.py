@@ -52,7 +52,11 @@ def main():
     for clave, nombre in (("haze", "Haze"), ("ratking", "Rat King"), ("graves", "Graves")):
         hx = heroe.cargar(clave)
         check(f"carga {clave}", hx.nombre == nombre, hx.nombre)
-        check(f"{clave} trae apertura", len(hx.apertura) == 5, str(len(hx.apertura)))
+        # La apertura combina la medida en la población (API, WPA 0-600 s) con la guía
+        # propia del archivo, sin repetir: al menos las 5 de la guía.
+        guia = set((hx.datos.get("apertura") or {}).get("items") or [])
+        check(f"{clave} trae apertura", len(hx.apertura) >= 5 and guia <= set(hx.apertura),
+              str(len(hx.apertura)))
 
     print("datos del motor")
     m = Motor()

@@ -14,7 +14,6 @@ Lo que se fija aquí, sin red:
 Está en `unittest` (stdlib) a propósito: en esta máquina no hay `pip` ni `pytest`, y
 estas pruebas tienen que poder correr. `pytest` las recoge igual.
 """
-import json
 import os
 import sys
 import tempfile

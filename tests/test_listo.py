@@ -35,6 +35,11 @@ def test_siempre_avisa_lo_que_no_se_puede_comprobar():
 def test_evaluar_trae_los_ocho_controles():
     r = listo.evaluar()
     nombres = [f["nombre"] for f in r["filas"]]
-    assert nombres == ["cuenta", "red", "clave API", "captura", "overlay", "puerto",
-                       "disco", "silencio", "objetivo"]
+    if sys.platform.startswith("win"):
+        esperados = ["cuenta", "red", "clave API", "captura", "overlay", "puerto",
+                     "disco", "tesseract", "console.log", "silencio", "objetivo"]
+    else:
+        esperados = ["cuenta", "red", "clave API", "captura", "overlay", "puerto",
+                     "disco", "silencio", "objetivo"]
+    assert nombres == esperados
     assert isinstance(r["listo"], bool)

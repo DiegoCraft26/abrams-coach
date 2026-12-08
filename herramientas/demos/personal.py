@@ -38,11 +38,16 @@ from collections import defaultdict
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-CUENTA = RAIZ / ".cuenta"
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+from coach import rutas  # noqa: E402
+
+CUENTA = rutas.ruta_usuario(".cuenta")
 ITEMS = RAIZ / "data" / "items.json"
-LAB = RAIZ / "datos" / "lab.db"
-CACHE_META = RAIZ / "salida" / "cache_meta"
-CACHE_DEMO = RAIZ / "salida" / "demos_cache"
+LAB = rutas.ruta_usuario("datos", "lab.db")
+CACHE_META = rutas.ruta_usuario("salida", "cache_meta")
+CACHE_DEMO = rutas.ruta_usuario("salida", "demos_cache")
 IDS = Path("/tmp/mis_con_demo.json")
 TPS = 64
 HEROE_ABRAMS = 6

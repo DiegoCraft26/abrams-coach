@@ -106,6 +106,7 @@ salida/plan_actual.json
 
 # Paquetes construidos con herramientas/empaquetar.sh
 dist/
+build/
 
 # Corpus histórico por parche (167 MB, se regenera con ingesta_parches.py)
 datos/historico.db

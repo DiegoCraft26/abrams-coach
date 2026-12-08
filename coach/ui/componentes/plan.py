@@ -1,8 +1,9 @@
-"""BuildPlan: el camino de build como tira de 5 tiles.
+"""BuildPlan: el camino de build como tira de hasta 5 tiles (3 en ventanas angostas).
 
 Cada tile es un paso real del camino que arma `coach.decision.camino` (apertura → core →
-spike): icono, nombre, precio y etapa. El estado pinta el borde: `tienes`, `ahora` o
-`después`. Si el motor no manda camino (versión vieja o sin datos), cae al plan de dos
+spike): icono, nombre, precio y etapa. Solo el tile `ahora` va en verde; `tienes` (si
+alguna versión del motor lo manda) se atenúa y `después` es neutro. La tira reparte el
+ancho en partes iguales: nunca se sale de la ventana. Si el motor no manda camino (versión vieja o sin datos), cae al plan de dos
 compras del grafo.
 
 Encima de la tira va el **perfil** vigente ("build corto", "counter de Haze"...). No es
@@ -11,26 +12,47 @@ decoración: es la razón por la que el camino de esta partida no es el de la an
 from gi.repository import Gtk, Pango
 
 from ..iconos import pixbuf
-from .base import elipse, etiqueta, vaciar
+from .base import envolver_libre, etiqueta, vaciar
 
 
 class BuildPlan(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.lbl_perfil = etiqueta("", "perfil-camino")
-        # Sin tope de ancho, el motivo del perfil estiraba la columna y aplastaba la de
-        # al lado en 1280x720. Se corta con elipsis y el motivo completo va en el tooltip.
-        elipse(self.lbl_perfil, 70)
+        # El motivo del perfil baja de línea (antes se cortaba con «…» y no se leía a 420 px);
+        # el texto completo sigue en el tooltip.
+        envolver_libre(self.lbl_perfil, 70)
         self.lbl_perfil.set_visible(False)
         self.append(self.lbl_perfil)
         # La tira sigue siendo horizontal; el perfil va encima.
-        self.tira = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        self.tira = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.tira.set_homogeneous(True)      # partes iguales: sin tiles de ancho fijo
         self.tira.add_css_class("camino")
         self.append(self.tira)
         self.lbl_vacio = etiqueta("sin camino todavía", "vacio")
         self.tira.append(self.lbl_vacio)
         self._firma = None
         self._ahora = (None, None)
+        self.max_pasos = 5
+
+    def set_max_pasos(self, n):
+        """Cuántos tiles caben: 3 bajo 480 px, 4 bajo 640, 5 en adelante."""
+        n = max(1, int(n))
+        if n != self.max_pasos:
+            self.max_pasos = n
+            self._firma = None
+
+    @staticmethod
+    def seleccionar(camino, n):
+        """Los `n` pasos que se pintan: primero los futuros; un `tienes` solo rellena
+        huecos (atenuado). Con el contrato nuevo del motor nunca llega uno."""
+        camino = [c for c in camino if isinstance(c, dict)]
+        futuros = [c for c in camino if c.get("estado") != "tienes"]
+        propios = [c for c in camino if c.get("estado") == "tienes"]
+        if len(futuros) >= n:
+            return futuros[:n]
+        hueco = n - len(futuros)
+        return (propios[-hueco:] if hueco else []) + futuros
 
     def actualizar(self, d):
         d = d or {}
@@ -38,8 +60,9 @@ class BuildPlan(Gtk.Box):
         plan = d.get("plan") or []
         objetivo = d.get("objetivo")
         perfil = d.get("perfil") or {}
-        firma = (tuple((c.get("id"), c.get("estado"), c.get("contra"))
-                       for c in camino),
+        firma = (self.max_pasos,
+                 tuple((c.get("id"), c.get("estado"), c.get("contra"), c.get("para"),
+                        c.get("costo"), c.get("vende")) for c in camino if isinstance(c, dict)),
                  tuple(p.get("id") for p in plan),
                  (objetivo or {}).get("id"), (objetivo or {}).get("faltan"),
                  perfil.get("etiqueta"), perfil.get("motivo"))
@@ -56,12 +79,9 @@ class BuildPlan(Gtk.Box):
         self._ahora = (str(item_dec.get("id")) if item_dec.get("id") else None,
                        item_dec.get("costo"))
 
-        if camino:
-            for i, paso in enumerate(camino[:5]):
-                if i:
-                    flecha = etiqueta("›", "camino-flecha")
-                    flecha.set_valign(Gtk.Align.CENTER)
-                    self.tira.append(flecha)
+        pasos = self.seleccionar(camino, self.max_pasos) if camino else []
+        if pasos:
+            for paso in pasos:
                 self.tira.append(self._tile(paso))
             return
 
@@ -69,18 +89,20 @@ class BuildPlan(Gtk.Box):
         if not plan and not objetivo:
             self.tira.append(self.lbl_vacio)
             return
-        for i, p in enumerate(plan[:2], 1):
+        for i, p in enumerate(plan[:min(2, self.max_pasos)], 1):
             detalle = (f"{p.get('n', 0):,} veces después" if p.get("n")
                        else f"{p.get('costo', 0):,} almas")
             self.tira.append(self._tile({"nombre": p.get("nombre") or "—",
                                          "id": p.get("id"), "costo": p.get("costo"),
                                          "etapa": detalle, "estado": "despues"}))
-        if objetivo:
+        if objetivo and min(2, len(plan), self.max_pasos) < self.max_pasos:
+            # Sin camino no hay «ahora» que pintar de verde: la acción ya está en la
+            # tarjeta y un segundo ítem verde la contradiría.
             self.tira.append(self._tile({"nombre": objetivo.get("nombre") or "—",
                                          "id": objetivo.get("id"),
                                          "costo": objetivo.get("costo"),
                                          "etapa": f"faltan {objetivo.get('faltan', 0):,}",
-                                         "estado": "ahora"}))
+                                         "estado": "despues"}))
 
     def _pintar_perfil(self, perfil):
         """Una línea que explica por qué este camino no es el del build fijo."""
@@ -105,7 +127,7 @@ class BuildPlan(Gtk.Box):
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         caja.add_css_class("camino-tile")
         caja.add_css_class(f"camino-tile-{estado}")
-        caja.set_size_request(104, -1)
+        caja.set_hexpand(True)
 
         pb = pixbuf(paso.get("id"), "items", 32)
         icono = Gtk.Image.new_from_pixbuf(pb) if pb else Gtk.Image.new_from_icon_name("image-missing")
@@ -115,10 +137,11 @@ class BuildPlan(Gtk.Box):
         caja.append(icono)
 
         nombre = etiqueta(paso.get("nombre") or "—", "camino-nombre")
-        nombre.set_wrap(True)
-        nombre.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        nombre.set_lines(2)
+        envolver_libre(nombre, 14)
+        # Hasta 3 líneas: el nombre completo está en la tarjeta (y en el tooltip).
+        nombre.set_lines(3)
         nombre.set_ellipsize(Pango.EllipsizeMode.END)
+        nombre.set_tooltip_text(paso.get("nombre") or None)
         nombre.set_xalign(0.5)
         nombre.set_justify(Gtk.Justification.CENTER)
         caja.append(nombre)
@@ -129,16 +152,24 @@ class BuildPlan(Gtk.Box):
                 and str(paso.get("id")) == str(ahora_id):
             costo = ahora_costo
         caja.append(etiqueta(f"{costo:,}", "camino-precio", 0.5))
-        etiqueta_estado = {"tienes": "tienes", "ahora": "ahora", "despues": ""}.get(
-            estado, "")
+        etiqueta_estado = {"tienes": "tienes"}.get(estado, "")
         etapa = str(paso.get("etapa") or "")
         # El counter de composición ya no vive en su propia caja: entra en la tira como
         # un paso más y aquí solo se marca para saber por qué está (2026-11-18).
         contra = str(paso.get("contra") or "")
-        pie = " · ".join(x for x in (etapa, "counter" if contra else "", etiqueta_estado)
+        # Si este paso no tiene hueco, el camino ya dice qué pieza sale para meterlo.
+        vende = str(paso.get("vende") or "")
+        pie = " · ".join(x for x in (etapa, "counter" if contra else "", etiqueta_estado,
+                                     f"vende {vende}" if vende else "")
                          if x)
-        if contra:
-            caja.set_tooltip_text(contra)
+        # `para` y `contra` solo se muestran tal como llegan; sin ellos no se inventa nada.
+        para = str(paso.get("para") or "")
+        nota = " · ".join(x for x in (para, contra) if x)
+        if nota:
+            caja.set_tooltip_text(nota)
         if pie:
-            caja.append(etiqueta(pie, "camino-etapa", 0.5))
+            lbl_pie = etiqueta(pie, "camino-etapa", 0.5)
+            envolver_libre(lbl_pie, 14)
+            lbl_pie.set_justify(Gtk.Justification.CENTER)
+            caja.append(lbl_pie)
         return caja

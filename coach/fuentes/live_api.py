@@ -29,7 +29,7 @@ import os
 import threading
 import time
 
-from coach import cuota, en_vivo
+from coach import cuota, en_vivo, identidad
 
 BASE = en_vivo.BASE
 CABECERAS = dict(en_vivo.CABECERAS)
@@ -56,6 +56,13 @@ _lock = threading.Lock()
 _cache_url = {}          # match_id -> (url, ts)
 _sin_cuota = {}          # match_id -> ts del 429: no se vuelve a pedir esa partida
 _cache_lista = {"ts": 0.0, "urls": {}}   # escaparate `/live/urls` cacheado
+# Partidas que la lista de retransmisiones NO anuncia. Resolver su URL cuesta 1 de las 6
+# consultas por hora para descubrir lo mismo que ya se sabe, así que se recuerda un rato
+# y se deja que el coach siga en modo pantalla.
+# (2026-11-20: el id del HUD no estaba en la lista y cada vuelta gastaba la llamada de
+# pago sin que nadie llegara a abrir el stream.)
+SIN_TV_TTL_S = 300.0
+_sin_tv = {}             # match_id -> ts de la marca
 # La caché de URLs vive también en disco. Sin ella, cerrar y abrir el coach durante una
 # partida gastaba otro espectáculo de los 6/hora por cada arranque: seis reaperturas y
 # la partida se quedaba sin broadcast (que es justo lo que Diego pidió no romper nunca).
@@ -263,6 +270,28 @@ def sin_cuota(match_id):
         return int(match_id) in _sin_cuota
 
 
+def marcar_sin_tv(match_id):
+    """Apunta que la lista de retransmisiones no anuncia esa partida.
+
+    `url_broadcast` devuelve None sin gastar la consulta de pago mientras la marca esté
+    fresca. Pasado `SIN_TV_TTL_S` se vuelve a intentar: el escaparate se refresca y una
+    partida puede aparecer en él más tarde.
+    """
+    mid = int(match_id)
+    with _lock:
+        ts = _sin_tv.get(mid)
+        if ts is None or (time.time() - ts) > SIN_TV_TTL_S:
+            _sin_tv[mid] = time.time()
+
+
+def sin_tv(match_id):
+    """True si esa partida está marcada como «sin retransmisión anunciada» y no expiró."""
+    mid = int(match_id)
+    with _lock:
+        ts = _sin_tv.get(mid)
+    return ts is not None and (time.time() - ts) <= SIN_TV_TTL_S
+
+
 def url_broadcast(match_id, forzar=False):
     """URL del TV de Valve para esa partida, o None.
 
@@ -278,6 +307,14 @@ def url_broadcast(match_id, forzar=False):
     if guardado and not forzar and (ahora - guardado[1]) < URL_TTL_S:
         _anotar("urls_de_cache")
         return guardado[0]
+
+    # El descubrimiento ya vio que la lista no anuncia esta partida: pedir la URL igual
+    # costaría 1 de las 6 consultas por hora para nada. Se devuelve None y el coach sigue
+    # en modo pantalla (reloj, oro e inventario del HUD). Va antes del escaparate para no
+    # gastar ni la petición gratuita: ya se sabe la respuesta.
+    if not forzar and sin_tv(mid):
+        _anotar("urls_sin_tv")
+        return None
 
     # Escaparate: si la partida está en `/live/urls`, su URL sale gratis.
     if not forzar:

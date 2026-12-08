@@ -46,12 +46,15 @@ if str(AQUI) not in sys.path:
 
 import consulta  # noqa: E402
 import personal  # noqa: E402
+from coach import rutas  # noqa: E402
 
 API = "https://api.deadlock-api.com"
 AGENTE = "abrams-coach/nota"
-CUENTA = RAIZ / ".cuenta"
+CUENTA = personal.CUENTA
 COHORTE = RAIZ / "informes" / "lab" / "personal-demos.json"
 HEROES = RAIZ / "data" / "heroes.json"
+FRANJA = RAIZ / "data" / "poblacion" / "franja-abrams-2026-12-05.json"
+HUEVO_ID = 2462046703      # Golden Goose Egg
 HEROE_ABRAMS = 6
 PAUSA_API = 0.5          # cortesía entre peticiones; una nota son 1-3 llamadas
 
@@ -455,6 +458,103 @@ def historico(flags: tuple, cohorte: list[dict], match: int, heroe) -> dict:
             "texto": _texto_historico(n_e, v_e, pct_e, grupo_doc, len(resto), sin_esta)}
 
 
+
+# ------------------------------------------------------ almas contra tu franja
+
+_NIVELES_PCT = (10, 25, 50, 75, 90)
+
+
+def cargar_franja(ruta=None) -> dict | None:
+    """Percentiles de almas de Abrams en ranked 51-76 (data lake); None si no está."""
+    try:
+        doc = json.loads(Path(ruta or FRANJA).read_text(encoding="utf-8"))
+        return doc if isinstance(doc.get("percentiles_almas"), dict) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def percentil_de(valor: float, cortes: list) -> str:
+    """Dónde cae `valor` respecto a los cortes p10,p25,p50,p75,p90.
+
+    Interpola entre cortes; fuera de rango dice «<p10» o «>p90», no inventa un percentil.
+    """
+    if valor < cortes[0]:
+        return "<p10"
+    if valor > cortes[-1]:
+        return ">p90"
+    for i in range(len(cortes) - 1):
+        lo, hi = cortes[i], cortes[i + 1]
+        if lo <= valor <= hi:
+            frac = 0.0 if hi == lo else (valor - lo) / (hi - lo)
+            n = _NIVELES_PCT[i] + frac * (_NIVELES_PCT[i + 1] - _NIVELES_PCT[i])
+            return f"p{round(n)}"
+    return ">p90"
+
+
+def almas_vs_franja(match: int, meta_dir, cuenta: int, franja: dict | None = None) -> dict | None:
+    """Tus almas a los minutos 9/15/20/25/30 contra la franja, y qué hizo el huevo.
+
+    Solo Abrams y solo con la metadata en caché: sin `stats` o sin la tabla de la
+    franja devuelve None y la nota queda como estaba. Es descriptivo, no un veredicto:
+    la tabla sale de partidas de 25+ min (sin las palizas cortas, la distribución es más
+    angosta: una partida corta cae con facilidad en «<p10» o «>p90») y de una ventana de
+    3 días. Los minutos sin tick en el metadata se omiten, no se estiman.
+    """
+    franja = franja if franja is not None else cargar_franja()
+    if not franja:
+        return None
+    try:
+        meta = json.loads((Path(meta_dir) / f"{match}.json").read_text(encoding="utf-8"))
+        yo = next(p for p in (meta.get("match_info") or {}).get("players") or []
+                  if int(p.get("account_id") or 0) == int(cuenta))
+    except (OSError, ValueError, AttributeError, StopIteration):
+        return None
+    if int(yo.get("hero_id") or 0) != HEROE_ABRAMS:
+        return None
+    ticks = {}
+    for st in yo.get("stats") or []:
+        if numero(st.get("time_stamp_s")) and numero(st.get("net_worth")):
+            ticks[int(st["time_stamp_s"])] = int(st["net_worth"])
+    pob = franja["percentiles_almas"]
+    minutos = []
+    for m in (9, 15, 20, 25, 30):
+        cortes = pob.get(f"minuto_{m}")
+        if m * 60 in ticks and cortes:
+            v = ticks[m * 60]
+            minutos.append({"min": m, "almas": v, "percentil": percentil_de(v, cortes),
+                            "mediana": cortes[2]})
+    huevo = None
+    for it in yo.get("items") or []:
+        if int(it.get("item_id") or 0) == HUEVO_ID:
+            vendido = int(it.get("sold_time_s") or 0)
+            # con `sold_time_s` el ítem salió del inventario (vendido, eclosionado o fundido
+            # en una pieza mayor): `flags` solo distingue si fue componente de otra compra.
+            huevo = {"compra_s": int(it.get("game_time_s") or 0),
+                     "fuera_s": vendido or None, "fundido": bool(vendido and it.get("flags"))}
+            break
+    if not minutos and huevo is None:
+        return None
+    return {"minutos": minutos, "huevo": huevo, "n_franja": pob.get("n_partidas")}
+
+
+def texto_almas(a: dict | None) -> str:
+    if not a or not (a["minutos"] or a["huevo"]):
+        return ""
+    partes = []
+    if a["minutos"]:
+        partes = [f"min {x['min']} {x['almas']:,} ({x['percentil']})".replace(",", " ")
+                  for x in a["minutos"]]
+    cuerpo = "Almas vs tu franja (ranked 51-76, partidas de 25+ min, " + (
+        f"n={a['n_franja']:,}".replace(",", " ") if a.get("n_franja") else "n=?") + "): "
+    cuerpo += " · ".join(partes) if partes else "sin cortes en el metadata"
+    h = a.get("huevo")
+    if h:
+        cuerpo += f" · huevo {mmss(h['compra_s'])}"
+        cuerpo += f" → fuera al {mmss(h['fuera_s'])}" if h.get("fuera_s") else " → lo conservó"
+        cuerpo += " (fundido)" if h.get("fundido") else ""
+    return cuerpo
+
+
 # ------------------------------------------------------------------ la nota
 
 def evaluar(match: int, fila: dict | None, cohorte: list[dict] | None = None) -> dict:
@@ -524,6 +624,18 @@ def analizar(match: int, *, cuenta: int | None = None, cohorte=None, meta_dir=No
                   else cargar_cohorte())
     doc["metadata"] = medido["metadata"]
     doc["demo"] = medido["demo"]
+    efectiva = cuenta
+    if efectiva is None:
+        try:
+            efectiva = int(CUENTA.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            efectiva = None
+    almas = None
+    if efectiva is not None and doc.get("heroe") == HEROE_ABRAMS:
+        almas = almas_vs_franja(match, meta_dir or personal.CACHE_META, efectiva)
+    if almas:
+        doc["almas"] = almas
+        doc["nota"] = doc["nota"] + "\n" + texto_almas(almas)
     doc["fuente"] = ("demo + metadata de la partida"
                      if "demo" in (medido["fila"] or {}).get("fuente", [])
                      else "solo metadata de la partida")
@@ -596,7 +708,7 @@ def main(argv=None) -> int:
             print(f"(demo no disponible: {doc['demo'].get('detalle', '')})", file=sys.stderr)
 
     if args.guardar:
-        carpeta = Path(RAIZ) / "salida" / "notas"
+        carpeta = rutas.raiz_usuario() / "salida" / "notas"
         carpeta.mkdir(parents=True, exist_ok=True)
         mid = doc.get("match_id")
         if mid:

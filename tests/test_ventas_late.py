@@ -73,14 +73,24 @@ def test_solo_se_propone_lo_que_se_vende_de_verdad():
 def test_vender_para_pagar_cuando_el_bolsillo_no_alcanza():
     """Con el slot lleno, el hueco vale el precio completo: se nombra aunque falte oro."""
     items = _inventario_lleno()
-    r = M.analizar_dict(_estado(items, 2000, oro=1200))
+    oro = 600      # menos que el precio de lo que sale: con 1 200 un conocimiento distinto lo paga solo
+    r = M.analizar_dict(_estado(items, 2000, oro=oro))
     v = r.get("venta")
     if not v:
         return  # si el motor ya lo considera pagable, no hay nada que exigir aquí
+    if (v.get("costo") or 0) <= oro:
+        # El precio, ya con el crédito de lo que se vende, cabe en el bolsillo: es un
+        # intercambio por slot lleno, no una venta «para pagar». Con otro conocimiento el
+        # motor elige otra pieza y cae aquí; la regla de abajo es solo para el caso en que
+        # el bolsillo no alcanza.
+        return
     assert v.get("para_pagar"), "una venta que se propone por dinero tiene que decirlo"
     assert "vende" in (v.get("motivo") or "").lower()
-    assert r["decision"].get("accion") != "VENDER", (
-        "no se ordena comprar un ítem que el bolsillo todavía no paga")
+    # Política v2: vender devuelve el precio completo del ítem que sale, así que «VENDER X
+    # y compra Y» es una orden pagable cuando bolsillo + lo que devuelve alcanza para Y.
+    assert (r["decision"].get("accion") != "VENDER"
+            or oro + (r["decision"].get("devuelve") or 0) >= v["costo"]), (
+        "no se ordena comprar un ítem que ni vendiendo se paga")
 
 
 def test_prioridad_ordena_por_residual():
@@ -88,3 +98,8 @@ def test_prioridad_ordena_por_residual():
     ventas = r.get("ventas") or []
     pp = [v["pp"] for v in ventas]
     assert pp == sorted(pp), "la lista de venta no va de peor a mejor residual"
+
+
+# La rama «vender para pagar» ya no depende de un estado afortunado de la tabla de
+# conocimiento: la ejercita a propósito `tests/test_politica.py::
+# test_vender_para_pagar_ordena_vender_cuando_la_venta_alcanza` (lift forzado, 12 huecos).

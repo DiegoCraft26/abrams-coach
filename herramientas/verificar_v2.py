@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprueba que el Abrams Coach v2 está completo y en pie, sin abrir el juego.
+"""Comprueba que el Deadlock Coach v2 está completo y en pie, sin abrir el juego.
 
     python3 herramientas/verificar_v2.py
 
@@ -154,7 +154,7 @@ def motor_v2():
 
 
 def main():
-    print("Abrams Coach v2 · verificación de piezas\n")
+    print("Deadlock Coach v2 · verificación de piezas\n")
     comprobar("captura por región (KWin)", captura_por_region)
     comprobar("fase del juego (menú/partida)", fase_del_juego)
     comprobar("histórico de composiciones", historico_composiciones)

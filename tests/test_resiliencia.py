@@ -153,7 +153,6 @@ def test_el_motor_recomienda_con_el_artefacto_destrozado(tmp_path, monkeypatch):
 def _ctx_sintetico(nw, costos, m):
     from herramientas.lab import politicas as P
     import numpy as np
-    n = 1
     return P, {
         "M": np.asarray([m], dtype=np.float32),
         "datos": {"nw": np.array([nw]), "match": np.array([1]), "slot": np.array([0]),

@@ -1,4 +1,4 @@
-/* Abrams Coach · tema oscuro.
+/* Deadlock Coach · tema oscuro.
  *
  * Tokens (única fuente de verdad):
  *   superficies   #0A0C10 fondo · #141821 tarjeta · #1B2029 tarjeta alta
@@ -15,6 +15,10 @@ window.coach {
   color: #E8ECF3;
   font-size: 13px;
 }
+
+/* El tema de GTK le pone padding a cada celda de un FlowBox: a 320 px ese relleno
+   (6 px por celda) sacaba la sexta columna del inventario. */
+window.coach flowboxchild { padding: 0; margin: 0; }
 
 /* ---------- tipografía ---------- */
 .t11 { font-size: 11px; }
@@ -160,30 +164,53 @@ window.coach {
   min-height: 6px;
 }
 
-/* ---------- camino de build: 5 tiles ---------- */
+/* ---------- camino de build: 3-5 tiles que se reparten el ancho ---------- */
 .camino { padding: 0; }
 .camino-tile {
   background-color: #141821;
   border: 1px solid #232936;
   border-radius: 10px;
-  padding: 8px;
-  min-width: 96px;
+  padding: 6px;
 }
 .camino-tile-ahora { border-color: #5FD08A; background-color: #16221D; }
-.camino-tile-tienes { border-color: #2B3342; }
+.camino-tile-tienes { border-color: #2B3342; opacity: 0.5; }
 .camino-tile-despues { border-color: #232936; }
 .camino-flecha { color: #8B95A5; font-size: 12px; }
 .camino-nombre { font-size: 12px; color: #E8ECF3; }
 .camino-precio { font-size: 11px; color: #B7C0CE; font-feature-settings: "tnum"; }
 .camino-etapa  { font-size: 11px; color: #8B95A5; }
 
+/* ---------- riesgo: dos reglas con efecto medido ---------- */
+.chip-riesgo {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #2B3342;
+  color: #B7C0CE;
+}
+.riesgo-ok    { color: #B7C0CE; }
+.riesgo-aviso { color: #F2B544; background-color: rgba(242, 181, 68, 0.12);
+                border-color: rgba(242, 181, 68, 0.45); }
+.riesgo-alto  { color: #EF6B6B; background-color: rgba(239, 107, 107, 0.14);
+                border-color: rgba(239, 107, 107, 0.5); }
+
+/* ---------- ventana angosta (< 480 px): misma jerarquía, menos aire ---------- */
+window.coach.xs .nombre-item { font-size: 20px; }
+window.coach.xs .tarjeta-alta { padding: 10px; }
+window.coach.xs .cabecera .reloj,
+window.coach.xs .cabecera .oro { font-size: 15px; }
+window.coach.xs .chip { padding: 2px 8px; font-size: 11px; }
+window.coach.xs .insignia { padding: 2px 8px; font-size: 11px; }
+window.coach.sm .nombre-item { font-size: 24px; }
+
 /* ---------- slots de inventario ---------- */
 .slot {
   background-color: #0A0C10;
   border-radius: 6px;
   border: 1px solid #232936;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 0;
+  min-height: 0;
 }
 .slot-bien { border-color: rgba(95, 208, 138, 0.45); }
 .slot-mal  { border-color: rgba(239, 107, 107, 0.45); }

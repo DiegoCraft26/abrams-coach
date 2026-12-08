@@ -3,7 +3,9 @@
 Se ancla en las bandas doradas que llevan el número de almas de cada jugador, así que
 no depende de coordenadas fijas ni de la resolución.
 """
+import os
 import subprocess
+import tempfile
 import numpy as np
 from PIL import Image
 
@@ -70,9 +72,10 @@ def _ocr_numero(im, caja, escala=6):
     # texto claro sobre fondo dorado: quedarse con lo más brillante
     umbral = arr.mean() + arr.std()*1.1
     b = (arr > umbral).astype(np.uint8)*255
-    ruta = "/tmp/num.png"
+    ruta = os.path.join(tempfile.gettempdir(), "num.png")
     Image.fromarray(b).save(ruta)
-    r = subprocess.run(["tesseract", ruta, "stdout", "--psm", "7",
+    from .fuentes.hud_rapido import tesseract_bin
+    r = subprocess.run([tesseract_bin(), ruta, "stdout", "--psm", "7",
                         "-c", "tessedit_char_whitelist=0123456789"],
                        capture_output=True, text=True)
     texto = r.stdout.strip()

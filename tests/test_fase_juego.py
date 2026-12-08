@@ -134,3 +134,28 @@ def test_marco_perezoso_falla_sin_tumbar_el_hilo():
     with pytest.raises(OSError):
         marco.crop((0, 0, 10, 10))
     assert marco.metricas() == {"capturas": 0, "errores": 1}
+
+
+def test_un_log_congelado_no_dice_nada(log_sintetico):
+    """El 2026-11-20 el log se paró el 18 a las 21:37 y el coach lo creyó 30 horas.
+
+    Con el archivo sin escribir, `cerrado` seguía en True (el último Source2Shutdown) y el
+    panel decía «esperando al juego» con la partida en curso; además el match_id era el de
+    tres partidas antes. Un log de hace 3 horas no describe la partida de ahora.
+    """
+    log_sintetico("GameInProgress", edad_s=3 * 3600, cerrar=True)
+    log_juego.actualizar(force=True)
+    assert log_juego.cerrado() is False          # el cierre de hace 3 h no vale
+    assert log_juego.match_id() is None          # ni el id de la partida vieja
+    assert log_juego.fase() is None
+    assert log_juego.disponible() is False
+    fase, frescura = log_juego.estado_ui()
+    assert fase is None and frescura is not None and frescura > 3600
+
+
+def test_un_log_de_hace_un_minuto_si_vale(log_sintetico):
+    """La regla nueva no puede apagar un log fresco: eso sería romper lo que funcionaba."""
+    log_sintetico("GameInProgress", edad_s=60)
+    log_juego.actualizar(force=True)
+    assert log_juego.disponible() is True
+    assert log_juego.fase() == "GameInProgress"

@@ -2,6 +2,7 @@
 
 Eran los bloques anidados dentro de `bucle_vivo`; el bucle quedó en run.py.
 """
+import sys
 import threading
 import time
 
@@ -38,6 +39,14 @@ def olvidar_reloj_hud():
     _RELOJ_HUD["ts"] = 0.0
 
 
+def _heroe_del_log():
+    try:
+        from coach.fuentes import log_juego
+        return log_juego.heroe()
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
 def estado_desde_vivo(est, cuenta=None):
     """Traduce el estado del cliente en vivo al formato que come el motor."""
     yo = est.get("yo") or {}
@@ -60,7 +69,8 @@ def estado_desde_vivo(est, cuenta=None):
 
     return {
         "t": est.get("t") or 0,
-        "yo": {"heroe": yo.get("heroe"), "almas": yo.get("almas"),
+        # Sin héroe en el broadcast (partida montada por el id del HUD), el console.log lo dice.
+        "yo": {"heroe": yo.get("heroe") or _heroe_del_log(), "almas": yo.get("almas"),
                "oro": yo.get("oro"), "items": yo.get("items") or [],
                "bajas": yo.get("bajas") or 0, "muertes": yo.get("muertes") or 0,
                "asistencias": yo.get("asistencias") or 0},
@@ -148,15 +158,34 @@ def _tamano_escritorio(vida_s=300.0):
     ahora = time.time()
     if ahora - _TAMANO["ts"] < vida_s:
         return _TAMANO["v"]
+    en_windows = sys.platform.startswith("win")
+    refrescado = False
     try:
         from .fuentes import captura_bajo_demanda as cbd
         lista = cbd.salidas()
-        if lista:
+        if lista and en_windows:
+            # En Windows el HUD se lee del monitor del juego (el primario), no del
+            # escritorio entero: las cajas se escalan relativas a ese monitor.
+            from .fuentes import captura_windows
+            primario = captura_windows.elegir_primario(lista)
+            _TAMANO.update({"ts": ahora, "v": (primario[3], primario[4])})
+            refrescado = True
+        elif lista:
             ancho = max(s[1] + s[3] for s in lista)
             alto = max(s[2] + s[4] for s in lista)
             _TAMANO.update({"ts": ahora, "v": (ancho, alto)})
     except Exception:                                         # noqa: BLE001
         pass
+    if en_windows and not refrescado:
+        # `salidas()` falló o vino vacía: no se asume el escritorio dual de 4480×1440 si
+        # la pantalla primaria se puede medir.
+        try:
+            from .fuentes import captura_windows
+            primaria = captura_windows.pantalla_primaria()
+            if primaria:
+                _TAMANO.update({"ts": ahora, "v": tuple(primaria)})
+        except Exception:                                     # noqa: BLE001
+            pass
     return _TAMANO["v"]
 
 

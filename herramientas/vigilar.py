@@ -15,24 +15,40 @@ El overlay NO se abre solo: es opt-in (`--overlay`) desde el 2026-11-18, cuando 
 claro que el panel del segundo monitor basta y la tarjeta encima del HUD no aporta.
 """
 import argparse
-import fcntl
 import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+
+try:                      # POSIX: bloqueo del vigilante con flock
+    import fcntl
+except ImportError:       # Windows
+    fcntl = None
+try:                      # Windows: bloqueo del vigilante con msvcrt.locking
+    import msvcrt
+except ImportError:       # POSIX
+    msvcrt = None
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
-LOG = "/tmp/abrams-vigilar.log"
-PANEL_LOG = "/tmp/abrams-panel.log"
-OVERLAY_LOG = "/tmp/abrams-overlay.log"
+from coach import rutas  # noqa: E402
+
+# En Linux `tempfile.gettempdir()` es /tmp (como siempre); en Windows, %TEMP%.
+_TMP = tempfile.gettempdir()
+LOG = os.path.join(_TMP, "abrams-vigilar.log")
+PANEL_LOG = os.path.join(_TMP, "abrams-panel.log")
+OVERLAY_LOG = os.path.join(_TMP, "abrams-overlay.log")
+PID_PANEL = os.path.join(_TMP, "abrams-panel.pid")
+PID_OVERLAY = os.path.join(_TMP, "abrams-overlay.pid")
+NOTA_LOG = os.path.join(_TMP, "abrams-nota.log")
 PUERTO = 8090
 # Un solo vigilante por máquina. El 2026-11-09 quedó uno viejo corriendo 4 h junto al
 # servicio de systemd y cada uno reabría el panel por su cuenta: la ventana aparecía
 # encima del juego sin que nadie la pidiera.
-BLOQUEO = "/tmp/abrams-vigilar.lock"
+BLOQUEO = os.path.join(_TMP, "abrams-vigilar.lock")
 # Si este archivo existe, el vigilante espera pero NO abre el panel. Es el interruptor
 # de Diego: `touch ~/.abrams-silencio` para que no aparezca nada.
 SILENCIO = os.path.join(os.path.expanduser("~"), ".abrams-silencio")
@@ -42,6 +58,11 @@ MIN_ENTRE_REAPERTURAS_S = 300.0
 PANEL_ROTO_S = 10.0
 # Tras tres intentos así, se deja de reabrir hasta la siguiente partida.
 MAX_PANEL_ROTOS = 3
+
+
+def _es_windows():
+    """Se mira en cada llamada (no al importar) para poder simular Windows en las pruebas."""
+    return sys.platform.startswith("win")
 
 
 def registrar(texto):
@@ -63,11 +84,14 @@ def describir_fin(codigo):
     if codigo is None:
         return "sigue vivo"
     if codigo < 0:
+        # SIGKILL no existe en Windows: el número POSIX (9) sigue siendo «cierre forzado».
+        sigkill = getattr(signal, "SIGKILL", None)
+        sigkill = 9 if sigkill is None else int(sigkill)
         try:
             nombre = signal.Signals(-codigo).name
         except ValueError:
-            nombre = f"señal {-codigo}"
-        aviso = " (falta de memoria o cierre forzado)" if -codigo == signal.SIGKILL else ""
+            nombre = "SIGKILL" if -codigo == sigkill else f"señal {-codigo}"
+        aviso = " (falta de memoria o cierre forzado)" if -codigo == sigkill else ""
         return f"matado por {nombre}{aviso}"
     return f"código {codigo}"
 
@@ -102,11 +126,51 @@ def puerto_libre(puerto=PUERTO):
 def cuenta_guardada():
     """SteamID64 de .cuenta, si existe. Sin cuenta el modo vivo usa el HUD."""
     try:
-        with open(os.path.join(RAIZ, ".cuenta"), encoding="utf-8") as f:
+        with open(rutas.ruta_usuario(".cuenta"), encoding="utf-8") as f:
             valor = f.read().strip()
         return valor if valor.isdigit() else None
     except OSError:
         return None
+
+
+def _pid_vivo_windows(pid):
+    """¿Existe ese pid y sigue corriendo? Solo Windows; no toca otros procesos.
+
+    `os.kill(pid, 0)` en Windows no comprueba nada: termina el proceso. Se usa
+    `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` + `GetExitCodeProcess`, y si ctypes
+    falla, `tasklist /FI "PID eq N"`.
+    """
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.OpenProcess.restype = ctypes.c_void_p
+        k32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+        k32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        manejador = k32.OpenProcess(0x1000, 0, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not manejador:
+            return False
+        try:
+            codigo = ctypes.c_uint32()
+            if not k32.GetExitCodeProcess(manejador, ctypes.byref(codigo)):
+                return False
+            return codigo.value == 259                 # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(manejador)
+    except Exception:                                   # noqa: BLE001
+        pass
+    try:
+        salida = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+                                capture_output=True, text=True, timeout=5).stdout
+        return str(pid) in salida.split()
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def _es_panel(pid):
@@ -116,7 +180,11 @@ def _es_panel(pid):
     recogido. Con eso, el vigilante se creía acompañado para siempre y no volvía a abrir
     el panel: el panel se moría y nadie lo notaba. Se mira el estado en /proc y que la
     línea de órdenes sea la del panel.
+
+    En Windows no hay /proc: el panel es una ventana web y basta con que el pid viva.
     """
+    if _es_windows():
+        return _pid_vivo_windows(pid)
     try:
         with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as f:
             estado = f.read().rsplit(")", 1)[-1].split()[0]
@@ -132,17 +200,29 @@ def tomar_bloqueo(ruta=BLOQUEO):
     """Bloqueo exclusivo del vigilante. None si ya hay otro corriendo.
 
     Se devuelve el archivo abierto (hay que mantenerlo vivo) o None. Sin esto, dos
-    vigilantes conviven y el panel se abre dos veces.
+    vigilantes conviven y el panel se abre dos veces. POSIX: `flock`. Windows:
+    `msvcrt.locking` sobre el primer byte. El archivo se abre sin truncar y solo se
+    reescribe con el pid cuando ya se tiene el bloqueo: truncar uno bloqueado por otro
+    proceso falla en Windows.
     """
     try:
-        archivo = open(ruta, "w", encoding="utf-8")
+        archivo = open(ruta, "a+", encoding="utf-8")
     except OSError:
         return None
     try:
-        fcntl.flock(archivo.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        archivo.seek(0)
+        if _es_windows() and msvcrt is not None:
+            msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
+        elif fcntl is not None:
+            fcntl.flock(archivo.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         archivo.close()
         return None
+    archivo.seek(0)
+    try:
+        archivo.truncate()
+    except OSError:                  # Windows: la región bloqueada no se acorta; da igual
+        pass
     archivo.write(str(os.getpid()))
     archivo.flush()
     return archivo
@@ -156,12 +236,14 @@ def en_silencio(ruta=SILENCIO):
 def panel_vivo():
     """PID del panel si sigue vivo. Sirve para no abrir dos y para reabrirlo si muere."""
     try:
-        with open("/tmp/abrams-panel.pid", encoding="utf-8") as f:
+        with open(PID_PANEL, encoding="utf-8") as f:
             pid = int(f.read().strip())
         if _es_panel(pid):
             return pid
     except (OSError, ValueError):
         pass
+    if _es_windows():                    # sin pgrep: solo cuenta el pid que anotamos
+        return None
     # El PID puede estar viejo si el panel se abrió a mano: se busca por proceso antes
     # de lanzar otro. Así no se acumulan ventanas.
     try:
@@ -173,7 +255,7 @@ def panel_vivo():
             # dar el panel por vivo.
             if not _es_panel(pid):
                 continue
-            with open("/tmp/abrams-panel.pid", "w", encoding="utf-8") as f:
+            with open(PID_PANEL, "w", encoding="utf-8") as f:
                 f.write(str(pid))
             return pid
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -183,6 +265,8 @@ def panel_vivo():
 
 def _es_overlay(pid):
     """True si ese pid es el overlay y sigue vivo (misma trampa de zombis que el panel)."""
+    if _es_windows():
+        return _pid_vivo_windows(pid)
     try:
         with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as f:
             estado = f.read().rsplit(")", 1)[-1].split()[0]
@@ -197,12 +281,14 @@ def _es_overlay(pid):
 def overlay_vivo():
     """PID del overlay si sigue vivo. Uno solo: dos tarjetas encima del HUD es un error."""
     try:
-        with open("/tmp/abrams-overlay.pid", encoding="utf-8") as f:
+        with open(PID_OVERLAY, encoding="utf-8") as f:
             pid = int(f.read().strip())
         if _es_overlay(pid):
             return pid
     except (OSError, ValueError):
         pass
+    if _es_windows():
+        return None
     try:
         salida = subprocess.run(["pgrep", "-f", "[o]verlay.py"],
                                 capture_output=True, text=True, timeout=5).stdout
@@ -210,7 +296,7 @@ def overlay_vivo():
             pid = int(linea)
             if not _es_overlay(pid):
                 continue
-            with open("/tmp/abrams-overlay.pid", "w", encoding="utf-8") as f:
+            with open(PID_OVERLAY, "w", encoding="utf-8") as f:
                 f.write(str(pid))
             return pid
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -219,22 +305,48 @@ def overlay_vivo():
 
 
 def abrir_overlay(procesos, inicios=None):
-    """Abre la tarjeta encima del HUD. Vive mientras viva la partida."""
+    """Abre la tarjeta encima del HUD. Vive mientras viva la partida.
+
+    Linux: `overlay.py` (GTK + layer-shell). Windows: `overlay_windows_cli.py` si existe;
+    si no, se avisa en el registro y no se abre nada (el panel web basta).
+    """
+    guion = os.path.join(RAIZ, "herramientas", "overlay.py")
+    if _es_windows():
+        guion = os.path.join(RAIZ, "herramientas", "overlay_windows_cli.py")
+        if not os.path.exists(guion):
+            registrar("overlay en Windows: falta herramientas/overlay_windows_cli.py; "
+                      "no se abre la tarjeta")
+            return
     try:
         salida = open(OVERLAY_LOG, "a", encoding="utf-8")
     except OSError:
         salida = subprocess.DEVNULL
     procesos.append(subprocess.Popen(
-        [sys.executable, os.path.join(RAIZ, "herramientas", "overlay.py"),
-         "--url", f"http://127.0.0.1:{PUERTO}"],
-        cwd=RAIZ, stdout=salida, stderr=subprocess.STDOUT))
-    with open("/tmp/abrams-overlay.pid", "w", encoding="utf-8") as f:
+        rutas.cmd_interno("_overlay", "--url", f"http://127.0.0.1:{PUERTO}"),
+        cwd=rutas.cwd_hijos(), stdout=salida, stderr=subprocess.STDOUT,
+        creationflags=rutas.banderas_ocultas()))
+    with open(PID_OVERLAY, "w", encoding="utf-8") as f:
         f.write(str(procesos[-1].pid))
     if inicios is not None:
         inicios[procesos[-1].pid] = time.time()
 
 
+def _abrir_panel_web(procesos, inicios=None):
+    """Windows: el panel es la página web del coach en una ventana de Edge/Chrome/Brave."""
+    from coach import cli
+    proceso = cli.abrir_panel_web(f"http://127.0.0.1:{PUERTO}/panel")
+    if proceso is None:                      # `webbrowser.open`: no hay pid que seguir
+        return
+    procesos.append(proceso)
+    with open(PID_PANEL, "w", encoding="utf-8") as f:
+        f.write(str(proceso.pid))
+    if inicios is not None:
+        inicios[proceso.pid] = time.time()
+
+
 def abrir_panel(a, procesos, inicios=None):
+    if _es_windows():
+        return _abrir_panel_web(procesos, inicios)
     # La salida del panel NO va a /dev/null: era la razón de que su muerte no dejara
     # rastro. El mismo archivo que revisa Diego en /tmp/abrams-panel.log.
     try:
@@ -245,7 +357,7 @@ def abrir_panel(a, procesos, inicios=None):
         [sys.executable, os.path.join(RAIZ, "panel_nativo.py"),
          "--url", f"http://127.0.0.1:{PUERTO}"],
         cwd=RAIZ, stdout=salida, stderr=subprocess.STDOUT))
-    with open("/tmp/abrams-panel.pid", "w", encoding="utf-8") as f:
+    with open(PID_PANEL, "w", encoding="utf-8") as f:
         f.write(str(procesos[-1].pid))
     if inicios is not None:
         inicios[procesos[-1].pid] = time.time()
@@ -262,13 +374,30 @@ def lanzar_nota():
     Se lanza aparte a propósito: la consulta de la demo tarda 30 s o más y el vigilante
     no puede quedarse esperando con el juego cerrado. La nota queda en
     `salida/ultima_nota.txt` y, si hay `notify-send`, sale como aviso del escritorio.
+    En Windows se lanza `nota.py` directo con `Popen` (sin bash) y no hay aviso del
+    escritorio: la nota queda en el archivo.
     """
+    if _es_windows():
+        destino = rutas.ruta_usuario("salida", "ultima_nota.txt", crear=True)
+        orden = rutas.cmd_interno("_nota", "--ultima", "--rondas-demo", "3",
+                                  "--espera-demo", "300", "--guardar",
+                                  "--salida", str(destino))
+        try:
+            with open(NOTA_LOG, "w", encoding="utf-8") as log:
+                banderas = (getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                            | getattr(subprocess, "DETACHED_PROCESS", 0)
+                            | rutas.banderas_ocultas())
+                subprocess.Popen(orden, cwd=rutas.cwd_hijos(), stdin=subprocess.DEVNULL, stdout=log,
+                                 stderr=subprocess.STDOUT, creationflags=banderas)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return
     script = (
         f"cd {RAIZ!r} && {sys.executable!r} herramientas/demos/nota.py --ultima "
         "--rondas-demo 3 --espera-demo 300 --guardar --salida salida/ultima_nota.txt "
         ">/tmp/abrams-nota.log 2>&1; "
         "if command -v notify-send >/dev/null 2>&1 && [ -s salida/ultima_nota.txt ]; then "
-        "notify-send -a 'Abrams Coach' -i input-gaming \"$(head -4 salida/ultima_nota.txt)\" "
+        "notify-send -a 'Deadlock Coach' -i input-gaming \"$(head -4 salida/ultima_nota.txt)\" "
         "|| true; fi"
     )
     try:
@@ -279,16 +408,17 @@ def lanzar_nota():
 
 
 def juego_abierto():
-    """True si Deadlock corre. Se mira la lista de argumentos porque `comm` es wine."""
-    try:
-        salida = subprocess.run(["ps", "-eo", "args"], capture_output=True,
-                                text=True, timeout=5).stdout.lower()
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return any(n in salida for n in ("deadlock.exe", "deadlock/game/bin", "project8"))
+    """True si Deadlock corre. Una sola fuente de verdad: `coach.nucleo_demo`.
+
+    Linux mira /proc (la lista de argumentos, porque `comm` es wine); Windows enumera
+    procesos con Toolhelp32. Sin caché: el vigilante pregunta cada pocos segundos.
+    """
+    from coach import nucleo_demo
+    return bool(nucleo_demo.juego_abierto(usar_cache=False))
 
 
 def main():
+    from coach import diagnostico
     ap = argparse.ArgumentParser()
     ap.add_argument("--sin-panel", action="store_true")
     # El overlay está APAGADO por defecto: Diego lo probó en partida el 2026-11-18 y
@@ -298,6 +428,11 @@ def main():
                     help="abre la tarjeta encima del HUD (apagada por defecto)")
     ap.add_argument("--sin-overlay", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--intervalo", type=float, default=5.0)
+    # Para el botón del escritorio: una sola sesión. Al cerrar Deadlock cierra el
+    # coach, archiva y sale, en vez de quedarse esperando la siguiente partida con
+    # la consola abierta toda la noche.
+    ap.add_argument("--una-vez", action="store_true",
+                    help="sale al cerrar Deadlock en vez de esperar otra partida")
     a = ap.parse_args()
 
     bloqueo = tomar_bloqueo()
@@ -325,7 +460,7 @@ def main():
                     reabrir[0] = False
                     registrar(f"el panel murió {fallos_panel[0]} veces al arrancar "
                               f"(la última a los {vivio_s:.1f} s): no lo reabro más. "
-                              "Mira /tmp/abrams-panel-crash.log; "
+                              f"Mira {diagnostico.ruta('panel')}; "
                               "`touch ~/.abrams-silencio` lo apaga del todo")
             else:
                 fallos_panel[0] = 0
@@ -335,8 +470,8 @@ def main():
             registrar("Deadlock abierto: arrancando el coach")
             try:
                 if puerto_libre():
-                    orden = [sys.executable, os.path.join(RAIZ, "run.py"),
-                             "--fuente", "auto", "--puerto", str(PUERTO)]
+                    orden = rutas.cmd_interno("_run", "--fuente", "auto",
+                                              "--puerto", str(PUERTO))
                     cuenta = cuenta_guardada()
                     if cuenta:
                         orden += ["--cuenta", cuenta]
@@ -347,8 +482,8 @@ def main():
                     if heroe:
                         orden += ["--mi-heroe", heroe]
                     procesos.append(subprocess.Popen(
-                        orden, cwd=RAIZ, stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL))
+                        orden, cwd=rutas.cwd_hijos(), stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL, creationflags=rutas.banderas_ocultas()))
                 else:
                     registrar("el coach ya estaba corriendo en :8090")
                 if (not a.sin_panel and not en_silencio() and reabrir[0]
@@ -383,13 +518,18 @@ def main():
             time.sleep(3)
             try:
                 salida = subprocess.run(
-                    [sys.executable, os.path.join(RAIZ, "herramientas", "archivar.py")],
-                    cwd=RAIZ, capture_output=True, text=True, timeout=120)
+                    rutas.cmd_interno("_archivar"), cwd=rutas.cwd_hijos(),
+                    capture_output=True, text=True, timeout=120,
+                    creationflags=rutas.banderas_ocultas())
                 for linea in (salida.stdout or "").strip().splitlines()[-4:]:
                     registrar("  " + linea)
             except (OSError, subprocess.SubprocessError) as exc:
                 registrar(f"  el archivado falló: {exc}")
             lanzar_nota()
+            if a.una_vez:
+                registrar("una sola pasada (--una-vez): salgo; la nota sigue en "
+                          "salida/ultima_nota.txt")
+                return 0
         time.sleep(max(2.0, a.intervalo))
 
 

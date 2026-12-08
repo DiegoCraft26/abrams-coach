@@ -69,3 +69,99 @@ def test_la_captura_se_importa_sin_kwin():
     p = _con_gi_roto("from coach.fuentes import captura; print('ok')")
     assert p.returncode == 0, p.stderr[-1200:]
     assert "ok" in p.stdout
+
+
+# ---------------------------------------------------------------------------- política
+PROHIBIDAS = ("ReadProcessMemory", "WriteProcessMemory", "CreateRemoteThread",
+              "SetWindowsHookEx", "SendInput", "NtReadVirtualMemory", "ptrace",
+              "xdotool", "uinput")
+
+
+def _ids_de_docstrings(arbol):
+    """id() de los nodos Constant que son docstrings (módulo, clase o función)."""
+    import ast
+    ids = set()
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, (ast.Module, ast.ClassDef, ast.FunctionDef,
+                             ast.AsyncFunctionDef)):
+            cuerpo = nodo.body
+            if (cuerpo and isinstance(cuerpo[0], ast.Expr)
+                    and isinstance(cuerpo[0].value, ast.Constant)
+                    and isinstance(cuerpo[0].value.value, str)):
+                ids.add(id(cuerpo[0].value))
+    return ids
+
+
+def usos_prohibidos(texto, nombres=PROHIBIDAS):
+    """Referencias operativas a las APIs vetadas en ese código fuente.
+
+    Con `ast`: nombres, atributos (`user32.SendInput`), imports y cadenas que sean
+    EXACTAMENTE el nombre (`getattr(k32, "ReadProcessMemory")`, `["xdotool", ...]`).
+    Ignora comentarios (no existen en el árbol) y docstrings. Los nombres se comparan sin
+    distinguir mayúsculas y sin el sufijo A/W de Win32 (`SendInputW`).
+    """
+    import ast
+    import re
+    objetivo = {n.lower() for n in nombres}
+
+    def vetado(nombre):
+        base = str(nombre).lower()
+        return base in objetivo or re.sub(r"[aw]$", "", base) in objetivo
+
+    arbol = ast.parse(texto)
+    docstrings = _ids_de_docstrings(arbol)
+    hallazgos = []
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Name) and vetado(nodo.id):
+            hallazgos.append((nodo.lineno, nodo.id))
+        elif isinstance(nodo, ast.Attribute) and vetado(nodo.attr):
+            hallazgos.append((nodo.lineno, nodo.attr))
+        elif isinstance(nodo, (ast.Import, ast.ImportFrom)):
+            for alias in nodo.names:
+                for parte in (alias.name.split(".") + [alias.asname or ""]):
+                    if parte and vetado(parte):
+                        hallazgos.append((nodo.lineno, parte))
+        elif (isinstance(nodo, ast.Constant) and isinstance(nodo.value, str)
+                and id(nodo) not in docstrings):
+            for trozo in re.split(r"[\s/\\\"',;:=()\[\]]+", nodo.value):
+                if trozo and vetado(trozo):
+                    hallazgos.append((nodo.lineno, trozo))
+    return hallazgos
+
+
+def _archivos_de_codigo():
+    archivos = []
+    for carpeta in ("coach", "herramientas"):
+        archivos += sorted(p for p in (RAIZ / carpeta).rglob("*.py")
+                           if "__pycache__" not in p.parts)
+    for suelto in ("run.py", "deadlock_coach.py", "panel_nativo.py"):
+        if (RAIZ / suelto).exists():
+            archivos.append(RAIZ / suelto)
+    return archivos
+
+
+def test_politica_sin_apis_prohibidas():
+    """POLITICA.md hecha candado: ni leer memoria, ni inyectar, ni sintetizar entrada.
+
+    Escanea con `ast` (no con grep): los comentarios y docstrings que EXPLICAN lo que no
+    se hace no cuentan; una llamada, un atributo, un import o una cadena con el nombre sí.
+    """
+    culpables = []
+    for p in _archivos_de_codigo():
+        for linea, nombre in usos_prohibidos(p.read_text(encoding="utf-8", errors="ignore")):
+            culpables.append(f"{p.relative_to(RAIZ).as_posix()}:{linea} {nombre}")
+    assert culpables == [], culpables
+
+
+def test_el_candado_de_politica_detecta_lo_que_debe():
+    """El candado no es decorativo: caza cada forma en que se colaría una API vetada."""
+    assert usos_prohibidos("ctypes.windll.user32.SendInput(1, x, 40)")
+    assert usos_prohibidos("from ctypes import windll\nwindll.kernel32.ReadProcessMemory(h)")
+    assert usos_prohibidos("fn = getattr(k32, 'WriteProcessMemory')")
+    assert usos_prohibidos("subprocess.run(['xdotool', 'key', 'a'])")
+    assert usos_prohibidos("import ptrace")
+    assert usos_prohibidos("SetWindowsHookExW(13, cb, 0, 0)")
+    # Lo que explica la política sin usarla no cuenta.
+    assert not usos_prohibidos('"""No usa ReadProcessMemory ni SendInput."""\nx = 1')
+    assert not usos_prohibidos("# nada de xdotool ni ptrace\nx = 1")
+    assert not usos_prohibidos("def f():\n    '''sin CreateRemoteThread'''\n    return 1")

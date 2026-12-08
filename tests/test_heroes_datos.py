@@ -27,7 +27,9 @@ def test_los_cuatro_heroes_cargan_con_su_apertura():
     for clave, nombre in ESPERADOS.items():
         h = heroe.cargar(clave)
         assert h.nombre == nombre, clave
-        assert len(h.apertura) == 5, clave
+        # medida poblacional + guía del archivo, sin repetir (política v2)
+        guia = set((h.datos.get("apertura") or {}).get("items") or [])
+        assert len(h.apertura) >= 5 and guia <= set(h.apertura), clave
 
 
 def test_el_heroe_sin_archivo_cae_a_abrams():
@@ -42,10 +44,14 @@ def test_la_apertura_derivada_dice_de_donde_sale():
     assert h.datos["apertura"]["fecha"]
 
 
-def test_hitos_y_fases_usan_el_respaldo_si_faltan():
+def test_hitos_y_fases_de_haze_son_medidos_y_lo_dicen():
+    """Antes del 2026-12-06 Haze no tenía hitos ni fases (respaldo de Abrams, sin inventar).
+    `herramientas/construir_heroes.py` los midió con la curva de almas de la API y deja la
+    fuente escrita; la apertura de `lab.db` se conserva y la medida va aparte en `medido`."""
     import json
     crudo = json.loads((RAIZ / "data" / "heroes" / "haze.json").read_text(encoding="utf-8"))
-    assert "hitos_almas" not in crudo and "fases" not in crudo   # no se inventaron
+    assert "player-performance-curve" in crudo["hitos_almas_fuente"]
+    assert crudo["medido"]["apertura"]["items"] and len(crudo["apertura"]["items"]) == 5
     h = heroe.cargar("haze")
     assert h.fases[0][0] == "EARLY"
-    assert len(h.hitos) == 2                                     # respaldo de Abrams
+    assert len(h.hitos) == 2 and h.hitos != heroe.cargar("abrams").hitos

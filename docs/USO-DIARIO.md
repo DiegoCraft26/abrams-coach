@@ -53,6 +53,10 @@ Si no hay partidas de la temporada, lo dice y no inventa un plan.
   exista `~/.abrams-silencio` (apaga todas las ventanas).
 - Arrancar todo: `abrams-coach esperar` deja al vigilante listo y abre coach y panel cuando
   detecta Deadlock. El overlay encima del HUD está apagado: `esperar --overlay` lo enciende.
+- Sin terminal, con un clic: el lanzador **Deadlock Coach (esperar)** (menú de aplicaciones y
+  escritorio) abre una consola con `esperar --una-vez`. Al cerrar Deadlock archiva, deja la
+  nota y la ventana se cierra sola. Si la abres dos veces, la segunda avisa que ya hay un
+  vigilante y espera a que pulses Enter.
 
 Lo que el panel **no** hace: decir «te alcanza» ni estimar cuánto falta. Las almas llegan con
 retraso; fingir precisión de oro costaba credibilidad.

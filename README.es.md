@@ -1,14 +1,14 @@
 <div align="center">
 
-# Abrams Coach
+# Deadlock Coach
 
 **Coach de segundo monitor para Deadlock.** Lee tu HUD de la pantalla, decide qué comprar ahora y te dice al terminar qué regla te costó la partida.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![versión](https://img.shields.io/badge/versi%C3%B3n-1.0.2-blue)](CHANGELOG.md)
+[![versión](https://img.shields.io/badge/versi%C3%B3n-1.3.0-blue)](CHANGELOG.md)
 [![licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
-[![plataforma](https://img.shields.io/badge/plataforma-KDE%20Plasma%206%20%C2%B7%20Wayland-informational)](#plataforma)
+[![plataforma](https://img.shields.io/badge/plataforma-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#plataforma)
 
 [English](README.md) · [Docs](docs/) · [Hoja de ruta](ROADMAP.md) · [Cambios](CHANGELOG.md)
 
@@ -27,6 +27,21 @@
 - **Vive en un segundo monitor o en el navegador** (`http://127.0.0.1:8090/panel`), y al cerrarla no deja nada corriendo.
 
 ## Arranque rápido
+
+### Windows (preview)
+
+- **Instalador (`.exe`, recomendado, sin admin):** baja `DeadlockCoach-Setup-x64.exe` de la [última release](https://github.com/DiegoCraft26/abrams-coach/releases/latest) y ábrelo. Se instala en `%LOCALAPPDATA%\DeadlockCoach\app` y nunca pide administrador.
+- **PowerShell (una línea):**
+
+  ```powershell
+  irm https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/windows/instalar.ps1 | iex
+  ```
+
+- **`.zip` portable:** baja `deadlock-coach-windows-x64.zip` de la misma release y verifícalo con `SHA256SUMS.txt`.
+
+Tras instalar: `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
+
+### Linux (KDE)
 
 ```bash
 git clone https://github.com/DiegoCraft26/abrams-coach.git
@@ -98,7 +113,7 @@ Todas las peticiones llevan un único `User-Agent` con enlace de contacto, para 
 | KDE Plasma 6 + Wayland | **probado** (entorno de desarrollo) |
 | KDE Plasma + X11 | sin probar; la captura usa KWin por D-Bus y debería funcionar |
 | GNOME / otro escritorio | **no funciona**: no hay KWin ni `org.kde.KWin.ScreenShot2` |
-| Windows | overlay y captura corren bajo Wine (10 comprobaciones, GDI a 27,7 ms); nativo todavía no |
+| Windows (preview) | el instalador `.exe`, el `.zip` portable y el instalador PowerShell se construyen y prueban de punta a punta en `windows-latest` (sin Python en el PATH); el overlay Win32 y la captura se probaron bajo Wine. **Falta medir** DXGI, pantalla completa exclusiva y la calibración del HUD en un Windows físico con Deadlock ([guión de prueba](docs/PRUEBA-WINDOWS.md)) |
 
 El requisito de KDE es real, no una preferencia: la captura va por `org.kde.KWin.ScreenShot2` (~40 ms por cuadro, sin tirones) y `spectacle` de respaldo.
 
@@ -169,7 +184,7 @@ curl -s http://127.0.0.1:8090/api/version    # con la app corriendo
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | cómo encajan las piezas |
 | [`docs/USO-DIARIO.md`](docs/USO-DIARIO.md) | el ciclo diario |
 | [`docs/DATOS-DEL-JUEGO.md`](docs/DATOS-DEL-JUEGO.md) | qué expone el juego y qué no |
-| [`docs/WINDOWS.md`](docs/WINDOWS.md) | el camino de Wine |
+| [`docs/WINDOWS.md`](docs/WINDOWS.md) · [`docs/PRUEBA-WINDOWS.md`](docs/PRUEBA-WINDOWS.md) | el port a Windows: estado y guión del primer día |
 | [`ROADMAP.md`](ROADMAP.md) | lo que viene y lo que no |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | cómo correr las pruebas |
 

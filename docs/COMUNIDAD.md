@@ -6,7 +6,7 @@ primer día.
 
 ## Qué es, en un párrafo
 
-> Abrams Coach es un panel que te dice **qué comprar ahora y qué viene después** en Deadlock,
+> Deadlock Coach es un panel que te dice **qué comprar ahora y qué viene después** en Deadlock,
 > y después de cada partida te devuelve tres números: cuándo llegó tu primer ítem de 3 200,
 > cuántas veces moriste y cuánto participaste en peleas. Funciona en un segundo monitor o
 > como una tarjeta encima del HUD. No lee memoria del juego, no inyecta nada y no toca tu

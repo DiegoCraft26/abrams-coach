@@ -5,6 +5,7 @@ import os
 from .decision import camino as camino_mod
 from .decision import amenazas as amenazas_mod
 from .decision import explicador, heroe as heroes, patrones, perfil as perfil_mod
+from .decision import politica as politica_mod
 from .decision import situacionales
 from .decision import ventas as ventas_mod
 from .estado import Estado
@@ -79,7 +80,14 @@ CFG_DEFECTO = {
     "empate_margen": 0.5,        # puntos por debajo de los cuales dos ítems son un empate
     "ctx_lift_cierre": 0.10,     # cuánto baja el peso del residual en el cierre (ver ganancias)
     "w_bonus_categoria": 0.40,   # empujón suave si el ítem cae cerca del bonus de 4,800
+    "refuerzo_pick_min": 0.05,   # con el camino agotado no se propone lo que <5 % lleva
     "forzar_items": list(_FORZAR),  # solo para A/B (ver camino.CFG_CAMINO)
+    # --- política de compra (2026-12-06) ---
+    # "v2": una decisión, un objetivo, siempre un ítem (coach/decision/politica.py).
+    # "camino": la política heredada (camino fijo + ranking). Volver atrás = cambiar esta
+    # línea en config/coach.yaml (motor.politica), sin tocar código.
+    "politica": "v2",
+    "pesos_v2": {},                 # sobreescribe PESOS de politica.py (A/B y ajuste)
 }
 
 
@@ -201,15 +209,67 @@ def motivo_ganancia(gan):
     return "coeficiente ajustado ×{:.2f}: {}".format(gan["lift"], " y ".join(partes))
 
 
+_INTER = {"clave": None, "datos": {}}
+
+
+def interaccion_counters(conoc):
+    """{héroe_enemigo: {ítem: delta de matchup}} sin el efecto del ítem ni el del enemigo.
+
+    El `delta` crudo de `conoc["counters"]` es winrate(ítem | enemigo) − winrate(Abrams |
+    enemigo). Medido el 2026-12-05 sobre las 4 426 celdas: el 81 % de su varianza es el lift
+    global del ítem (r = 0.999 al promediar por ítem) y otra parte es la línea base de cada
+    enemigo (contra el héroe 66 *todos* los ítems salen +7.5 pp). Eso no es «este ítem
+    funciona contra este héroe»: es que quien llega a comprar un T4 ya iba ganando. Como
+    `lift_residual` ya entra al score, el counter lo contaba dos veces.
+
+    Se ajusta efecto de ítem + efecto de enemigo por mínimos cuadrados ponderados (celdas
+    con n ≥ 3 000, ítems vistos contra ≥ 20 héroes) y queda la interacción pura. Con ella
+    el término baja de ~2.6 pp mediano a ~0.3 pp, que es lo que hay de señal real
+    (desvío 0.67 pp contra 0.43 pp de ruido muestral). Ítems sin datos suficientes valen 0.
+    """
+    clave = id(conoc.get("counters"))
+    if _INTER["clave"] == clave:
+        return _INTER["datos"]
+    celdas, n_de = {}, {}
+    for eid, por_item in (conoc.get("counters") or {}).items():
+        for iid, v in por_item.items():
+            if v.get("delta") is not None and (v.get("n") or 0) >= 3000:
+                celdas.setdefault(iid, {})[eid] = float(v["delta"])
+                n_de.setdefault(iid, {})[eid] = float(v["n"])
+    items = [i for i, e in celdas.items() if len(e) >= 20]
+    enemigos = sorted({e for i in items for e in celdas[i]})
+    m_i = {i: 0.0 for i in items}
+    m_e = {e: 0.0 for e in enemigos}
+    for _ in range(60):
+        for i in items:
+            den = sum(n_de[i].values())
+            m_i[i] = sum(n_de[i][e] * (celdas[i][e] - m_e[e]) for e in celdas[i]) / den
+        for e in enemigos:
+            pares = [(i, n_de[i][e]) for i in items if e in celdas[i]]
+            den = sum(n for _, n in pares)
+            m_e[e] = (sum(n * (celdas[i][e] - m_i[i]) for i, n in pares) / den) if den else 0.0
+    datos = {}
+    for eid, por_item in (conoc.get("counters") or {}).items():
+        fila = {}
+        for iid, v in por_item.items():
+            if iid in m_i and v.get("delta") is not None:
+                fila[iid] = float(v["delta"]) - m_i[iid] - m_e.get(eid, 0.0)
+        datos[eid] = fila
+    _INTER.update({"clave": clave, "datos": datos})
+    return datos
+
+
 def _bonus_counter(item_id, enemigos_heroes, conoc, cfg, indice=None):
     total, cuenta = 0.0, 0
     indice = indice or {}
+    inter = interaccion_counters(conoc)
     for h in enemigos_heroes:
-        hid = indice.get(str(h).lower().replace(" ", "_").replace("-", "_"), str(h))
-        d = conoc["counters"].get(str(hid), {}).get(str(item_id))
-        if d and d.get("delta") is not None:
+        hid = str(indice.get(str(h).lower().replace(" ", "_").replace("-", "_"), str(h)))
+        d = conoc["counters"].get(hid, {}).get(str(item_id))
+        efecto = inter.get(hid, {}).get(str(item_id))
+        if d and efecto is not None:
             peso = min(1.0, (d.get("n") or 0) / 5000.0)   # poca muestra, poco peso
-            delta = max(-0.04, min(0.04, d["delta"]))     # techo: evita que un matchup ruidoso domine
+            delta = max(-0.04, min(0.04, efecto))         # techo: evita que un matchup ruidoso domine
             total += delta * peso
             cuenta += 1
     return (total / cuenta) if cuenta else 0.0
@@ -713,19 +773,11 @@ def riesgo_de(estado: Estado, vivo=True):
     }
 
 
-def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
-    cfg = cfg or CFG_DEFECTO
-    # El héroe sale del estado. Si no hay datos suyos en data/heroes/, se usan los de
-    # Abrams: la app nunca se queda sin decidir.
-    h = heroes.cargar(estado.yo.heroe or "abrams")
-    econ = economia(estado)
-    tactico = estado_tactico(estado, econ, cfg)
-    # Amenazas primero: quién del otro equipo está por encima condiciona la compra, y
-    # tanto el ranking como el camino necesitan ese dato antes de puntuar nada.
-    amenazas = amenazas_mod.evaluar(estado)
-    t_ef = (int(max(0.0, float(estado.t))) // 10) * 10.0
-    perfil = perfil_mod.calcular(estado, econ, amenazas, t_ef=t_ef,
-                                 poseidos={str(i) for i in estado.yo.items})
+def _decision_legacy(estado, conoc, cat, cfg, h, amenazas, perfil):
+    """El camino fijo + ranking de siempre (`politica: "camino"`). Solo para comparar.
+
+    Devuelve `(decision, top, filas, venta, tasa_medida)`.
+    """
     # 10 candidatos: el panel filtra por oro y así puede ofrecer algo comprable
     # en vez de enseñar siempre un tier 4 que no alcanza.
     top, filas = candidatos(estado, conoc, cat, cfg, limite=10, heroe=h,
@@ -759,12 +811,24 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
         if estado.t >= 1800:
             minimo = 3200
         caro_ok = estado.t >= 900
+        # Popularidad mínima. Medido el 2026-12-05 sobre 2 000 estados de ≥10 min: este
+        # `refuerzo` era el 39 % del tramo tardío y el 67 % de lo que recomendaba lo lleva
+        # menos del 5 % de los Abrams (Scourge 163 de 339 veces). Su `lift_residual` es el
+        # más alto de la tabla justo porque solo lo compran partidas que ya ganan largo.
+        base_n = float(conoc.get("partidas_base") or 0)
+        pick_min = cfg.get("refuerzo_pick_min", 0.0)
 
         def _vale(x):
             lista = x.get("costo_lista") or x.get("costo") or 0
             if (x.get("costo") or 0) < minimo:
                 return False
             if lista >= 6400 and not caro_ok:
+                return False
+            # Popularidad que se CONSERVA: lo que se compra y se vende (o se funde en otra
+            # pieza) no llega al inventario final. Superior Cooldown: 5.1 % lo compra, 3.0 %
+            # lo conserva (41 % lo vende o lo funde); el juez del data lake cuenta lo final.
+            tasa_v = (conoc["items"].get(str(x["id"]), {}).get("tasa_venta") or 0)
+            if base_n and (x.get("n") or 0) * (1 - tasa_v) / base_n < pick_min:
                 return False
             return True
 
@@ -792,11 +856,58 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
                 "perfil_motivo": perfil.get("motivo"), "perfil_contra": perfil.get("rival"),
                 "target": str(f["id"]), "target_nombre": f["nombre"],
             }
+    return decision, top, filas, venta, tasa_medida
+
+
+def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
+    cfg = cfg or CFG_DEFECTO
+    # El héroe sale del estado. Si no hay datos suyos en data/heroes/, se usan los de
+    # Abrams: la app nunca se queda sin decidir.
+    h = heroes.cargar(estado.yo.heroe or "abrams")
+    econ = economia(estado)
+    tactico = estado_tactico(estado, econ, cfg)
+    # Amenazas primero: quién del otro equipo está por encima condiciona la compra, y
+    # tanto el ranking como el camino necesitan ese dato antes de puntuar nada.
+    amenazas = amenazas_mod.evaluar(estado)
+    t_ef = (int(max(0.0, float(estado.t))) // 10) * 10.0
+    perfil = perfil_mod.calcular(estado, econ, amenazas, t_ef=t_ef,
+                                 poseidos={str(i) for i in estado.yo.items})
+    v2 = (cfg.get("politica") or "v2") == "v2"
+    if v2:
+        tasa_medida = tasa_almas_historial(getattr(estado, "historial", None))
+        decision, filas, extra_v2 = politica_mod.decidir(
+            estado, conoc, cat, cfg, h, amenazas["lista"], perfil, tasa_medida, memoria)
+        if tasa_medida:
+            decision["tasa_s"] = round(tasa_medida, 2)
+        top = [f for f in filas if f["alcanzable"]][:10]
+        venta = extra_v2.get("venta")
+    else:
+        decision, top, filas, venta, tasa_medida = _decision_legacy(
+            estado, conoc, cat, cfg, h, amenazas, perfil)
+    poseidos = {str(i) for i in estado.yo.items}
+    almas = estado.yo.almas or 0
     # Prioridad de venta: qué de lo que llevas sale primero. Se calcula con el camino ya
     # resuelto porque el nivel «ahora» depende de si el build se agotó. Esto es lo que
     # faltaba en late: el panel decía «build completo» y no nombraba nada que soltar.
     ventas = ventas_mod.prioridad(estado, conoc, cfg,
-                                  camino_agotado=not (decision.get("camino") or []))
+                                  camino_agotado=not (decision.get("camino") or []),
+                                  valor=(extra_v2.get("valor_propio") if v2 else None),
+                                  excluir=(extra_v2.get("protegidos_camino") if v2 else ()))
+    if v2:
+        # Política v2: primero lo que el propio camino pide soltar (qué sale para cada paso
+        # sin hueco, con «para»), y después, de los slots que el camino no toca, el más
+        # flojo de la lista de siempre. Nunca se propone vender lo que el camino mejora o
+        # compra, y «ahora» no pasa de dos marcas.
+        del_camino = [dict(v) for v in (extra_v2.get("ventas_camino") or [])]
+        slots_camino = {v["slot"] for v in del_camino}
+        ventas = del_camino + [v for v in ventas if v["slot"] not in slots_camino]
+        marcadas = 0
+        for v in ventas:
+            if v["nivel"] == "ahora":
+                marcadas += 1
+                if marcadas > ventas_mod.MAX_AHORA:
+                    v["nivel"] = "luego"
+        ventas = ventas[:6]
     if not decision.get("item") and ventas:
         p = ventas[0]
         decision = {**decision, "modo": "completo",
@@ -846,7 +957,9 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
                 "se_vende": f"{tasa:.0f}% de las partidas",
                 "motivo": motivo}
 
-    if decision.get("item"):
+    # En la política v2 la venta ya viene resuelta (qué soltar, con su precio, y la acción
+    # VENDER si toca): el camino heredado la volvía a decidir con otra regla.
+    if decision.get("item") and not v2:
         iid_dec = str(decision["item"]["id"])
         bolsillo_dec = decision.get("bolsillo") or 0
         costo_dec = (decision.get("item") or {}).get("costo") or 0
@@ -936,7 +1049,8 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
             filas = [fila] + filas
         fila = dict(fila)
         fila.update({"accion": decision["accion"], "modo": decision.get("modo"),
-                     "eta_s": decision.get("eta_s"), "faltan": decision.get("faltan")})
+                     "eta_s": decision.get("eta_s"), "faltan": decision.get("faltan"),
+                     "devuelve": decision.get("devuelve") or 0})
         if decision.get("motivo"):
             fila["razones"] = [decision["motivo"]] + [
                 r for r in (fila.get("razones") or []) if r != decision["motivo"]]
@@ -982,7 +1096,13 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
     poseidos = {str(i) for i in estado.yo.items}
     ya_superados = componentes_de(poseidos)
     plan = []
-    for s in (siguiente.get(top[0]["id"], []) if top else []):
+    if v2:
+        # Los siguientes pasos salen de la misma secuencia que el camino del panel.
+        for f in (extra_v2.get("plan") or [])[:2]:
+            plan.append({"id": f["id"], "nombre": f["nombre"], "n": f.get("n") or 0,
+                         "costo": f["costo"], "ahorro": f.get("ahorro") or 0,
+                         "icono": f"/icono/{f['id']}"})
+    for s in ([] if v2 else (siguiente.get(top[0]["id"], []) if top else [])):
         iid = str(s["id"])
         info = conoc["items"].get(iid)
         if not info or iid in poseidos or iid in ya_superados:
@@ -1098,6 +1218,10 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
     valor_modelo = None
     try:
         from . import valor as valor_mod
+        # La evidencia del laboratorio (AIPW sobre partidas de Abrams, noviembre) es solo de
+        # Abrams: con otro héroe enseñaría el efecto de un ítem en un personaje que no es el suyo.
+        if getattr(h, "datos", {}).get("clave") != "abrams":
+            raise LookupError("evidencia del laboratorio: solo Abrams")
         valor_modelo = valor_mod.resumen()
         if top:
             evidencia = valor_mod.evidencia(top[0]["id"])
@@ -1114,6 +1238,17 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True):
     except Exception:                                      # noqa: BLE001
         # Un artefacto ilegible no puede tumbar una recomendación: el motor sigue.
         evidencia, desacuerdo, valor_modelo, desempate = None, None, None, None
+
+    if memoria is not None:
+        # Memoria entre llamadas del mismo bucle: el objetivo vigente se queda un poco de
+        # ventaja para que el panel no salte entre dos ítems casi empatados.
+        objetivo_vigente = (decision.get("objetivo") or decision.get("item") or {}).get("id")
+        if memoria.get("t") is not None and estado.t < memoria["t"] - 60:
+            memoria.clear()                      # otra partida: se olvida lo anterior
+        memoria["t"] = estado.t
+        memoria["objetivo"] = objetivo_vigente
+        memoria["hero"] = getattr(h, "datos", {}).get("clave")
+        memoria["items"] = sorted(poseidos)
 
     return {
         "t": estado.t,

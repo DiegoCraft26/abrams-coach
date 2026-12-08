@@ -131,7 +131,7 @@ def main():
         return 0 if datos["sano"] else 1
 
     srv, pro = datos["servicio"], datos["procesos"]
-    print(f"Abrams Coach · estabilidad a las {datos['cuando']}")
+    print(f"Deadlock Coach · estabilidad a las {datos['cuando']}")
     print(f"  servicio   {'activo desde ' + srv['desde'] if srv['activo'] else 'parado'}"
           f" · {srv['reinicios_hoy']} reinicios hoy")
     print(f"  coach      {'corriendo hace ' + (pro['coach_uptime'] or '?') if pro['coach'] else 'no corre'}"

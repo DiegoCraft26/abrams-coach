@@ -1,0 +1,993 @@
+{
+ "aliados": [
+  {
+   "almas": 2970,
+   "asistencias": 0,
+   "bajas": 0,
+   "heroe": "kelvin",
+   "muertes": 0
+  },
+  {
+   "almas": 2640,
+   "asistencias": 0,
+   "bajas": 0,
+   "heroe": "dynamo",
+   "muertes": 0
+  }
+ ],
+ "almas": 3300,
+ "almas_12": [
+  3300,
+  2970,
+  2640,
+  2805,
+  2970,
+  3135,
+  3300,
+  3465,
+  null,
+  null,
+  null,
+  null
+ ],
+ "amenazas": {
+  "alerta": null,
+  "cuenta": {
+   "alto": 1,
+   "critico": 0
+  },
+  "lista": [
+   {
+    "almas": 3465,
+    "asistencias": 0,
+    "bajas": 0,
+    "delta": 495.0,
+    "delta_pct": 0.16666666666666666,
+    "evitar_solo": false,
+    "heroe": "wraith",
+    "motivo": "wraith: 495.0 almas más que la media de tu equipo (+17%)",
+    "muertes": 0,
+    "nivel": "alto"
+   },
+   {
+    "almas": 3300,
+    "asistencias": 0,
+    "bajas": 0,
+    "delta": 330.0,
+    "delta_pct": 0.1111111111111111,
+    "evitar_solo": false,
+    "heroe": "bebop",
+    "motivo": "bebop: 330.0 almas más que la media de tu equipo (+11%)",
+    "muertes": 0,
+    "nivel": "parejo"
+   },
+   {
+    "almas": 3135,
+    "asistencias": 0,
+    "bajas": 0,
+    "delta": 165.0,
+    "delta_pct": 0.05555555555555555,
+    "evitar_solo": false,
+    "heroe": "seven",
+    "motivo": "seven: 165.0 almas más que la media de tu equipo (+6%)",
+    "muertes": 0,
+    "nivel": "parejo"
+   },
+   {
+    "almas": 2970,
+    "asistencias": 0,
+    "bajas": 0,
+    "delta": 0.0,
+    "delta_pct": 0.0,
+    "evitar_solo": false,
+    "heroe": "lash",
+    "motivo": "lash: +0% sobre tu equipo",
+    "muertes": 0,
+    "nivel": "parejo"
+   },
+   {
+    "almas": 2805,
+    "asistencias": 0,
+    "bajas": 0,
+    "delta": -165.0,
+    "delta_pct": -0.05555555555555555,
+    "evitar_solo": false,
+    "heroe": "haze",
+    "motivo": "haze: -6% sobre tu equipo",
+    "muertes": 0,
+    "nivel": "parejo"
+   }
+  ],
+  "media_equipo": 2970,
+  "peor": {
+   "almas": 3465,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta": 495.0,
+   "delta_pct": 0.16666666666666666,
+   "evitar_solo": false,
+   "heroe": "wraith",
+   "motivo": "wraith: 495.0 almas más que la media de tu equipo (+17%)",
+   "muertes": 0,
+   "nivel": "alto"
+  },
+  "referencia": "media de tu equipo"
+ },
+ "bolsillo": 1320,
+ "camino": [
+  {
+   "contra": "silencia movimiento e ítems de movilidad: 3 enemigo(s) lo justifican (investigación, fuente: https://denypick.com/items/, 2026-11-07); wraith va +16% en almas sobre tu equipo y es a quien hay que frenar",
+   "costo": 1600,
+   "estado": "ahora",
+   "etapa": "core",
+   "icono": "/icono/1813726886",
+   "id": "1813726886",
+   "nombre": "Slowing Hex",
+   "slot": "spirit"
+  },
+  {
+   "contra": null,
+   "costo": 1600,
+   "estado": "despues",
+   "etapa": "core",
+   "icono": "/icono/2971868509",
+   "id": "2971868509",
+   "nombre": "Bullet Resist Shredder",
+   "slot": "spirit"
+  },
+  {
+   "contra": null,
+   "costo": 3200,
+   "estado": "despues",
+   "etapa": "core",
+   "icono": "/icono/1252627263",
+   "id": "1252627263",
+   "nombre": "Lifestrike",
+   "slot": "vitality"
+  },
+  {
+   "contra": null,
+   "costo": 3200,
+   "estado": "despues",
+   "etapa": "core",
+   "icono": "/icono/2481177645",
+   "id": "2481177645",
+   "nombre": "Hunter's Aura",
+   "slot": "weapon"
+  },
+  {
+   "contra": null,
+   "costo": 3200,
+   "estado": "despues",
+   "etapa": "core",
+   "icono": "/icono/2717651715",
+   "id": "2717651715",
+   "nombre": "Superior Duration",
+   "slot": "spirit"
+  }
+ ],
+ "categorias": {
+  "spirit": {
+   "bonus": false,
+   "falta": 4800,
+   "gastado": 0,
+   "umbral": 4800
+  },
+  "vitality": {
+   "bonus": false,
+   "falta": 4800,
+   "gastado": 0,
+   "umbral": 4800
+  },
+  "weapon": {
+   "bonus": false,
+   "falta": 800,
+   "gastado": 4000,
+   "umbral": 4800
+  }
+ },
+ "confianza": 0.9,
+ "contexto_fase": "fase de build EARLY (por almas, no por minuto) · 4,300 almas por debajo del build",
+ "contra_composicion": [
+  {
+   "coef": 1.58,
+   "coef_global": 1.66,
+   "contra_quien": [
+    "seven",
+    "lash",
+    "haze"
+   ],
+   "costo": 6400,
+   "cuando": "burst mágico fuerte",
+   "enemigos_que_lo_justifican": 3,
+   "fecha_fuente": "2026-11-07",
+   "fuente": "https://denypick.com/items/",
+   "id": "1955841979",
+   "motivo_ajuste": "coeficiente ajustado ×0.95: vas 5% arriba en almas y 3 enemigo(s) con esa amenaza",
+   "nombre": "Spellbreaker",
+   "para": "-65% daño spirit tras umbral",
+   "peso_amenaza": 1.0,
+   "peso_contexto": 0.95,
+   "urgente": false
+  },
+  {
+   "coef": 0.12,
+   "coef_global": 0.13,
+   "contra_quien": [
+    "wraith",
+    "lash",
+    "haze"
+   ],
+   "costo": 1600,
+   "cuando": "enemigos que huyen a tiros",
+   "enemigos_que_lo_justifican": 3,
+   "fecha_fuente": "2026-11-07",
+   "fuente": "https://denypick.com/items/",
+   "id": "393974127",
+   "motivo_ajuste": "coeficiente ajustado ×0.95: vas 5% arriba en almas y 3 enemigo(s) con esa amenaza",
+   "nombre": "Slowing Bullets",
+   "para": "slow con balas",
+   "peso_amenaza": 1.25,
+   "peso_contexto": 0.95,
+   "urgente": false
+  }
+ ],
+ "decision": {
+  "accion": "AHORRAR",
+  "alternativas": [],
+  "bolsillo": 1320,
+  "camino": [
+   {
+    "contra": "silencia movimiento e ítems de movilidad: 3 enemigo(s) lo justifican (investigación, fuente: https://denypick.com/items/, 2026-11-07); wraith va +16% en almas sobre tu equipo y es a quien hay que frenar",
+    "costo": 1600,
+    "estado": "ahora",
+    "etapa": "core",
+    "icono": "/icono/1813726886",
+    "id": "1813726886",
+    "nombre": "Slowing Hex",
+    "slot": "spirit"
+   },
+   {
+    "contra": null,
+    "costo": 1600,
+    "estado": "despues",
+    "etapa": "core",
+    "icono": "/icono/2971868509",
+    "id": "2971868509",
+    "nombre": "Bullet Resist Shredder",
+    "slot": "spirit"
+   },
+   {
+    "contra": null,
+    "costo": 3200,
+    "estado": "despues",
+    "etapa": "core",
+    "icono": "/icono/1252627263",
+    "id": "1252627263",
+    "nombre": "Lifestrike",
+    "slot": "vitality"
+   },
+   {
+    "contra": null,
+    "costo": 3200,
+    "estado": "despues",
+    "etapa": "core",
+    "icono": "/icono/2481177645",
+    "id": "2481177645",
+    "nombre": "Hunter's Aura",
+    "slot": "weapon"
+   },
+   {
+    "contra": null,
+    "costo": 3200,
+    "estado": "despues",
+    "etapa": "core",
+    "icono": "/icono/2717651715",
+    "id": "2717651715",
+    "nombre": "Superior Duration",
+    "slot": "spirit"
+   }
+  ],
+  "eta_s": 15,
+  "faltan": 280,
+  "item": {
+   "ahorro": 0,
+   "costo": 1600,
+   "costo_lista": 1600,
+   "icono": "/icono/1813726886",
+   "id": "1813726886",
+   "nombre": "Slowing Hex"
+  },
+  "modo": "ahorro",
+  "motivo": "faltan 280 almas; a tu ritmo son 15 s · silencia movimiento e ítems de movilidad: 3 enemigo(s) lo justifican (investigación, fuente: https://denypick.com/items/, 2026-11-07); wraith va +16% en almas sobre tu equipo y es a quien hay que frenar",
+  "objetivo": {
+   "ahorro": 0,
+   "costo": 1600,
+   "costo_lista": 1600,
+   "icono": "/icono/1813726886",
+   "id": "1813726886",
+   "nombre": "Slowing Hex"
+  },
+  "perfil": "build base",
+  "perfil_contra": null,
+  "perfil_modo": "base",
+  "perfil_motivo": "sin desviación: la partida va pareja",
+  "target": "1813726886",
+  "target_nombre": "Slowing Hex"
+ },
+ "desempate": null,
+ "economia": {
+  "delta": 165.0,
+  "delta_pct": 0.05263157894736842,
+  "media_enemiga": 3135.0,
+  "mias": 3300
+ },
+ "enemigos": [
+  {
+   "almas": 2805,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta_pct": -0.056,
+   "evitar_solo": false,
+   "heroe": "haze",
+   "icono": "/icono-heroe/haze",
+   "motivo": "haze: -6% sobre tu equipo",
+   "muertes": 0,
+   "nivel": "parejo"
+  },
+  {
+   "almas": 2970,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta_pct": 0.0,
+   "evitar_solo": false,
+   "heroe": "lash",
+   "icono": "/icono-heroe/lash",
+   "motivo": "lash: +0% sobre tu equipo",
+   "muertes": 0,
+   "nivel": "parejo"
+  },
+  {
+   "almas": 3135,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta_pct": 0.056,
+   "evitar_solo": false,
+   "heroe": "seven",
+   "icono": "/icono-heroe/seven",
+   "motivo": "seven: 165.0 almas más que la media de tu equipo (+6%)",
+   "muertes": 0,
+   "nivel": "parejo"
+  },
+  {
+   "almas": 3300,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta_pct": 0.111,
+   "evitar_solo": false,
+   "heroe": "bebop",
+   "icono": "/icono-heroe/bebop",
+   "motivo": "bebop: 330.0 almas más que la media de tu equipo (+11%)",
+   "muertes": 0,
+   "nivel": "parejo"
+  },
+  {
+   "almas": 3465,
+   "asistencias": 0,
+   "bajas": 0,
+   "delta_pct": 0.167,
+   "evitar_solo": false,
+   "heroe": "wraith",
+   "icono": "/icono-heroe/wraith",
+   "motivo": "wraith: 495.0 almas más que la media de tu equipo (+17%)",
+   "muertes": 0,
+   "nivel": "alto"
+  }
+ ],
+ "estable": true,
+ "estado": {
+  "estado": "EQUILIBRIO",
+  "motivo": "diferencia de almas +5%: ni atrás ni arriba",
+  "objetivo": "sigue el ritmo, no fuerces"
+ },
+ "evidencia": null,
+ "fase_economica": "EARLY",
+ "fuente": "simulado",
+ "heroe": "Abrams",
+ "heroe_datos": "abrams",
+ "historial": [
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  },
+  {
+   "a": 6300,
+   "e": 5985.0,
+   "t": 1200.0
+  },
+  {
+   "a": 9300,
+   "e": 8835.0,
+   "t": 1800.0
+  },
+  {
+   "a": 12295,
+   "e": 11679.8,
+   "t": 2399.0
+  },
+  {
+   "a": 300,
+   "e": 285.0,
+   "t": 0.0
+  },
+  {
+   "a": 3300,
+   "e": 3135.0,
+   "t": 600.0
+  }
+ ],
+ "inventario": [
+  {
+   "icono": "/icono/3862866912",
+   "id": "3862866912",
+   "nombre": "Restorative Shot",
+   "slot": "weapon",
+   "valor": 4.74
+  },
+  {
+   "icono": "/icono/395867183",
+   "id": "395867183",
+   "nombre": "Mystic Shot",
+   "slot": "weapon",
+   "valor": 4.18
+  },
+  {
+   "icono": "/icono/1342610602",
+   "id": "1342610602",
+   "nombre": "Close Quarters",
+   "slot": "weapon",
+   "valor": 3.7
+  },
+  {
+   "icono": "/icono/1009965641",
+   "id": "1009965641",
+   "nombre": "Monster Rounds",
+   "slot": "weapon",
+   "valor": 3.52
+  }
+ ],
+ "lectura_dudosa": false,
+ "notas": [],
+ "objetivo": {
+  "ahorro": 0,
+  "costo": 1600,
+  "faltan": 280,
+  "icono": "/icono/1813726886",
+  "id": "1813726886",
+  "nombre": "Slowing Hex",
+  "residual": -0.01466
+ },
+ "objetivos": {
+  "deficit": 0,
+  "delta_pct": 0.053,
+  "motivo": "",
+  "nota": "",
+  "prioridad": false,
+  "ritmo": 330.0,
+  "ritmo_enemigo": 313.5,
+  "walkers": null
+ },
+ "perfil": {
+  "etiqueta": "build base",
+  "modo": "base",
+  "motivo": "sin desviación: la partida va pareja",
+  "rival": null,
+  "tope": 4800
+ },
+ "plan": [
+  {
+   "ahorro": 0,
+   "costo": 6400,
+   "icono": "/icono/800008313",
+   "id": "800008313",
+   "n": 9748,
+   "nombre": "Crushing Fists"
+  },
+  {
+   "ahorro": 0,
+   "costo": 3200,
+   "icono": "/icono/2717651715",
+   "id": "2717651715",
+   "n": 8476,
+   "nombre": "Superior Duration"
+  }
+ ],
+ "rancio": false,
+ "recomendaciones": [
+  {
+   "absorbe": [],
+   "accion": "AHORRAR",
+   "ahorro": 0,
+   "alcanzable": true,
+   "coef_pp": -1.4,
+   "costo": 1600,
+   "costo_lista": 1600,
+   "eta_s": 15,
+   "faltan": 280,
+   "fase": null,
+   "icono": "/icono/1813726886",
+   "id": "1813726886",
+   "min_compra": 48.03,
+   "modo": "ahorro",
+   "n": 4663,
+   "nombre": "Slowing Hex",
+   "peso_lift": 0.953,
+   "razones": [
+    "faltan 280 almas; a tu ritmo son 15 s · silencia movimiento e ítems de movilidad: 3 enemigo(s) lo justifican (investigación, fuente: https://denypick.com/items/, 2026-11-07); wraith va +16% en almas sobre tu equipo y es a quien hay que frenar",
+    "silencia movimiento e ítems de movilidad: 3 enemigo(s) lo justifican (investigación, fuente: https://denypick.com/items/, 2026-11-07); wraith va +16% en almas sobre tu equipo y es a quien hay que frenar",
+    "cabe en lo que falta para el hito de 8,000.0 almas",
+    "fase de build EARLY: faltan 4,700 almas para el siguiente hito",
+    "coeficiente ajustado ×0.95: vas 5% arriba en almas y 3 enemigo(s) con esa amenaza"
+   ],
+   "requiere_venta": false,
+   "residual": -0.01466,
+   "score": -4.8258,
+   "slot": "spirit"
+  },
+  {
+   "absorbe": [],
+   "ahorro": 0,
+   "alcanzable": true,
+   "coef_pp": 1.51,
+   "costo": 800,
+   "costo_lista": 800,
+   "fase": null,
+   "icono": "/icono/4139877411",
+   "id": "4139877411",
+   "min_compra": 23.9,
+   "n": 3540,
+   "nombre": "Extra Stamina",
+   "peso_lift": 0.953,
+   "razones": [
+    "+1.6pp mejor de lo esperado para su minuto de compra",
+    "estás en su ventana de compra (minuto 10 de partida)",
+    "cabe en lo que falta para el hito de 8,000.0 almas",
+    "fase de build EARLY: faltan 4,700 almas para el siguiente hito",
+    "coeficiente ajustado ×0.95: vas 5% arriba en almas y 3 enemigo(s) con esa amenaza"
+   ],
+   "requiere_venta": false,
+   "residual": 0.01588,
+   "score": 2.7504,
+   "slot": "vitality"
+  },
+  {
+   "absorbe": [],
+   "ahorro": 0,
+   "alcanzable": true,
+   "coef_pp": 3.26,
+   "costo": 800,
+   "costo_lista": 800,
+   "fase": null,
+   "icono": "/icono/1437614329",
+   "id": "1437614329",
+   "min_compra": 15.08,
+   "n": 45494,
+   "nombre": "Melee Lifesteal",
+   "peso_lift": 0.953,
+   "razones": [
+    "+3.4pp mejor de lo esperado para su minuto de compra",
+    "cabe en lo que falta para el hito de 8,000.0 almas",
+    "fase de build EARLY: faltan 4,700 almas para el siguiente hito",
+    "coeficiente ajustado ×0.95: vas 5% arriba en almas y 3 enemigo(s) con esa amenaza"
+   ],
+   "requiere_venta": false,
+   "residual": 0.03425,
+   "score": 2.7263,
+   "slot": "vitality"
+  }
+ ],
+ "riesgo": null,
+ "slots": {
+  "spirit": {
+   "brutos": 0,
+   "libres": 4,
+   "total": 4,
+   "usados": 0
+  },
+  "vitality": {
+   "brutos": 0,
+   "libres": 4,
+   "total": 4,
+   "usados": 0
+  },
+  "weapon": {
+   "brutos": 4,
+   "libres": 0,
+   "total": 4,
+   "usados": 4
+  }
+ },
+ "t": 600.0,
+ "tasa_almas_s": null,
+ "valor_modelo": {
+  "bootstrap": "200 réplicas agrupadas por partida, m̂ y ê reajustados en cada réplica",
+  "generado": "2026-11-18T20:36:35-0600",
+  "items": 21,
+  "medidos": 21,
+  "modo": "MEDIDO",
+  "semilla": 7
+ },
+ "venta": null,
+ "ventas": []
+}

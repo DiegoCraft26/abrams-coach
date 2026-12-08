@@ -21,6 +21,7 @@ import faulthandler
 import os
 import signal
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -30,7 +31,7 @@ _ACTIVO_EN = None
 
 
 def ruta(nombre="panel"):
-    return f"/tmp/abrams-{nombre}-crash.log"
+    return os.path.join(tempfile.gettempdir(), f"abrams-{nombre}-crash.log")
 
 
 def _anotar(texto):
@@ -101,16 +102,21 @@ def activar(nombre="panel", archivo=None):
     # faulthandler cubre SIGSEGV, SIGABRT, SIGBUS, SIGFPE y SIGILL, y escribe fuera de
     # Python: es lo único que deja traza cuando el fallo es de GTK o del compositor.
     faulthandler.enable(file=_ARCHIVO, all_threads=True)
-    try:
-        faulthandler.register(signal.SIGUSR1, file=_ARCHIVO, all_threads=True,
-                              chain=False)
-    except (AttributeError, ValueError, OSError):
-        pass
+    sigusr1 = getattr(signal, "SIGUSR1", None)       # no existe en Windows
+    if sigusr1 is not None:
+        try:
+            faulthandler.register(sigusr1, file=_ARCHIVO, all_threads=True,
+                                  chain=False)
+        except (AttributeError, ValueError, OSError):
+            pass
 
     sys.excepthook = _excepcion
     threading.excepthook = _excepcion_hilo
     atexit.register(_salida)
-    for numero in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    for nombre_senal in ("SIGTERM", "SIGINT", "SIGHUP"):
+        numero = getattr(signal, nombre_senal, None)   # SIGHUP no existe en Windows
+        if numero is None:
+            continue
         try:
             signal.signal(numero, _manejador_senal)
         except (ValueError, OSError):

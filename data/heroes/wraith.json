@@ -1,0 +1,77 @@
+{
+  "id": 7,
+  "nombre": "Wraith",
+  "clave": "wraith",
+  "apertura": {
+    "items": [
+      "1009965641",
+      "668299740",
+      "968099481"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 49124 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "1009965641",
+        "nombre": "Monster Rounds",
+        "costo": 800,
+        "n": 42723,
+        "compra_s": 95,
+        "wpa": 1.275,
+        "se": 0.312,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      },
+      {
+        "id": "668299740",
+        "nombre": "Rapid Rounds",
+        "costo": 800,
+        "n": 11857,
+        "compra_s": 192,
+        "wpa": -0.417,
+        "se": 0.39,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "968099481",
+        "nombre": "Extra Spirit",
+        "costo": 800,
+        "n": 4249,
+        "compra_s": 195,
+        "wpa": 0.838,
+        "se": 0.464,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7650
+    ],
+    [
+      1500,
+      28120
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      8210
+    ],
+    [
+      "MID",
+      14850
+    ],
+    [
+      "LATE",
+      25080
+    ]
+  ],
+  "ritmo_esperado_por_min": 1120,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 49124 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

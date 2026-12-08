@@ -1,0 +1,77 @@
+{
+  "id": 87,
+  "nombre": "Nurse Harrow",
+  "clave": "nurseharrow",
+  "apertura": {
+    "items": [
+      "3399065363",
+      "754480263",
+      "4139877411"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 30846 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "3399065363",
+        "nombre": "Sprint Boots",
+        "costo": 800,
+        "n": 4048,
+        "compra_s": 132,
+        "wpa": 0.744,
+        "se": 0.767,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "754480263",
+        "nombre": "Mystic Expansion",
+        "costo": 800,
+        "n": 8480,
+        "compra_s": 134,
+        "wpa": 1.669,
+        "se": 0.586,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      },
+      {
+        "id": "4139877411",
+        "nombre": "Extra Stamina",
+        "costo": 800,
+        "n": 7649,
+        "compra_s": 199,
+        "wpa": 1.202,
+        "se": 0.494,
+        "grade": "better",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      6820
+    ],
+    [
+      1500,
+      23050
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      7280
+    ],
+    [
+      "MID",
+      12510
+    ],
+    [
+      "LATE",
+      20590
+    ]
+  ],
+  "ritmo_esperado_por_min": 920,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 30846 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

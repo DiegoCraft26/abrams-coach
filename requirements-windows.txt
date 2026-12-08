@@ -1,0 +1,16 @@
+# Dependencias para correr o empaquetar Deadlock Coach en Windows.
+#   python -m pip install -r requirements-windows.txt
+-r requirements.txt
+
+# Captura por GDI (siempre disponible: es el respaldo si dxcam no puede).
+mss>=9.0
+
+# Captura por DXGI Desktop Duplication (docs/WINDOWS.md §1). OPCIONAL: necesita GPU con
+# salida real y `comtypes`; en un runner sin pantalla (windows-latest) no puede capturar
+# y su instalación puede fallar con numpy 2 / Python 3.12 según la versión. El paquete
+# se construye igual sin él: `coach/fuentes/captura_windows.py` cae a mss. El workflow
+# lo instala en un paso con `continue-on-error` y deja constancia en el registro.
+dxcam; platform_system == "Windows"
+
+# Para construir el ejecutable (empaquetado/windows/build.py).
+pyinstaller>=6.0

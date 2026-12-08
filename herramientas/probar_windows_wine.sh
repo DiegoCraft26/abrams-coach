@@ -34,9 +34,9 @@ if [ ! -f "$PYDIR/python.exe" ]; then
   unzip -q "$BASE/py.zip" -d "$PYDIR"
 fi
 
-# Dependencias de Python para Windows (mss + Pillow). Si no hay `uv`, se corre solo la
-# parte del overlay: la captura se declarará no disponible, que también es un caso válido.
-if command -v uv >/dev/null 2>&1 && [ ! -d "$PYDIR/mss" ]; then
+# Dependencias de Python para Windows (mss + Pillow). Pillow es obligatorio: la prueba
+# dibuja la tarjeta con él. Sin `uv` no se puede instalar y la prueba fallará al importar.
+if command -v uv >/dev/null 2>&1 && { [ ! -d "$PYDIR/mss" ] || [ ! -d "$PYDIR/PIL" ]; }; then
   echo "instalando mss y Pillow para Windows…"
   uv pip install --quiet --target "$BASE/deps" --no-deps \
     --python-version 3.12 --python-platform windows mss "pillow==11.0.0" 2>/dev/null || true
@@ -44,7 +44,9 @@ if command -v uv >/dev/null 2>&1 && [ ! -d "$PYDIR/mss" ]; then
   [ -d "$BASE/deps/PIL" ] && cp -r "$BASE/deps/PIL" "$PYDIR/"
 fi
 
-cp "$RAIZ/coach/ui/overlay_windows.py" "$RAIZ/coach/fuentes/captura_windows.py" \
+# Módulos sueltos (sin el paquete `coach`): la prueba los importa por su nombre.
+cp "$RAIZ/coach/ui/overlay_windows.py" "$RAIZ/coach/ui/overlay_render.py" \
+   "$RAIZ/coach/fuentes/captura_windows.py" "$RAIZ/coach/nucleo_demo.py" \
    "$RAIZ/herramientas/wine_prueba_windows.py" "$PYDIR/"
 
 export WINEPREFIX="$PREFIJO" WINEDEBUG=-all DISPLAY="${DISPLAY:-:0}" PYTHONIOENCODING=utf-8

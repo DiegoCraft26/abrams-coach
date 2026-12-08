@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Comando único del Abrams Coach.
+# Comando único de Deadlock Coach (antes Abrams Coach): se invoca como `deadlock-coach` o `abrams-coach`.
 #
 #   abrams-coach demo      panel con datos de ejemplo (sin juego)
 #   abrams-coach abrir     abre coach + panel ahora (sin preparar la máquina)
@@ -9,6 +9,7 @@
 #   abrams-coach informe   resumen de la última partida archivada
 #   abrams-coach nota      las tres reglas de la última partida (3200, muertes, participación)
 #   abrams-coach plan      qué atacar hoy según tus últimas ranked
+#   abrams-coach aperturas primer ítem: qué compra la franja, cómo le va, y el huevo
 #   abrams-coach sesion    cómo fue la sesión, desde las notas archivadas
 #   abrams-coach listo     chequeo previo: cuenta, red, captura, overlay, puerto, disco
 #   abrams-coach ayuda     el ciclo de una sesión, en una pantalla
@@ -46,7 +47,7 @@ case "${1:-estado}" in
     sleep 1
     ( sleep 2; "$PY" herramientas/colocar_panel.py >/dev/null 2>&1 || true ) &
     # Igual que `abrir`: la ventana manda y al cerrarla se apaga el coach de ejemplo,
-    # para no dejar la unidad «Abrams Coach» viva en segundo plano.
+    # para no dejar la unidad «Deadlock Coach» viva en segundo plano.
     trap 'kill "$(cat /tmp/abrams-coach.pid 2>/dev/null)" 2>/dev/null; rm -f /tmp/abrams-coach.pid' EXIT INT TERM HUP
     "$PY" panel_nativo.py
     exit 0
@@ -132,6 +133,10 @@ PYMODO
     shift
     exec "$PY" herramientas/demos/plan.py "$@"
     ;;
+  aperturas)
+    shift
+    exec "$PY" herramientas/aperturas.py "$@"
+    ;;
   sesion)
     shift
     exec "$PY" herramientas/demos/sesion.py "$@"
@@ -142,15 +147,18 @@ PYMODO
     ;;
   ayuda|--ayuda|-h|--help)
     cat <<'AYUDA'
-Abrams Coach · el ciclo de una sesión
+Deadlock Coach · el ciclo de una sesión
 
   Antes de encolar
     abrams-coach listo        revisa cuenta, red, captura, overlay, puerto y disco
     abrams-coach plan         qué atacar hoy, con tu referencia de banda y un objetivo
+    abrams-coach aperturas    primer ítem: franja contra tu historial, y el huevo (almas vs peleas)
 
   Durante la partida
     abrams-coach esperar      abre coach y panel solo cuando abres Deadlock
     abrams-coach esperar --overlay   igual, y además la tarjeta encima del HUD
+    abrams-coach esperar --una-vez   una sola sesión: sale al cerrar Deadlock
+                                     (es lo que hace el botón «Deadlock Coach (esperar)»)
 
   Al terminar cada partida
     abrams-coach nota         las reglas de la última partida (sale sola al cerrar el juego)

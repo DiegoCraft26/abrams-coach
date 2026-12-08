@@ -14,6 +14,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from coach.persistencia.db import conectar, migrar, resolver_ruta_db
+from coach import rutas
 from coach.persistencia.repos import (
     Compra,
     Muestra,
@@ -298,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", help="Ruta de la base de datos SQLite")
     parser.add_argument(
         "--salida",
-        default=str(RAIZ / "salida"),
+        default=str(rutas.raiz_usuario() / "salida"),
         help="Carpeta de salida con JSONL (por defecto: <repo>/salida)",
     )
     args = parser.parse_args(argv)

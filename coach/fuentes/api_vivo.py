@@ -138,59 +138,67 @@ def descubrir(cuenta=None, forzar=False, timeout=20.0, con_hud=True):
             # se está jugando. Sin llamar a la API.
             return _guardar(mid, "hud+log",
                             f"el HUD y el console.log coinciden en {int(mid)}")
+        from coach import telemetria
+        # Candidatos en orden de confianza. El console.log va primero porque es texto
+        # del propio juego; el HUD es una lectura de imagen y puede confundir un dígito.
+        # `log_juego` ya descarta un log congelado, así que aquí solo llega texto fresco.
+        candidatos = []
         if mid and id_log and int(mid) != int(id_log):
-            # El HUD se lee de una imagen y a veces devuelve otro número; el
-            # console.log lo escribe el juego. Manda el texto, y la lectura del HUD
-            # queda anotada como rechazo para poder revisarla después.
-            from coach import telemetria
             telemetria.anotar("hud_discrepa", candidato=int(mid), via="log",
                               rechazo=True,
                               detalle=f"el HUD decía {int(mid)}; el console.log dice "
                                       f"{int(id_log)}")
-            mid = id_log
-        if mid is None and id_log:
-            # El console.log lo sabe aunque el HUD no se pueda leer (menú, HUD tapado).
-            mid = id_log
-        if mid:
-            # El id del HUD se lee de una fuente pequeña y a veces se confunde. Si hay
-            # cuenta, se contrasta con la partida que la API le asigna; si no, se
-            # contrasta con la lista de partidas con retransmisión. Un id mal leído
-            # enganchaba una partida inexistente y el panel se quedaba sin datos.
+            candidatos = [int(id_log), int(mid)]
+        elif id_log:
+            candidatos = [int(id_log)]
+        elif mid:
+            candidatos = [int(mid)]
+        if candidatos:
+            # El del HUD se puede confundir al leerlo. Si hay cuenta, se contrasta con
+            # la partida que la API le asigna; si no, con la lista de retransmisiones.
             if cuenta is not None:
                 try:
                     de_cuenta = en_vivo.partida_activa(cuenta, timeout=timeout)
                 except Exception as exc:                       # noqa: BLE001
                     de_cuenta = None
                     en_vivo.DIARIO.error(f"descubrir/hud-validar: {type(exc).__name__}: {exc}")
-                if de_cuenta and int(de_cuenta) != int(mid):
+                if de_cuenta and int(de_cuenta) != candidatos[0]:
                     en_vivo.DIARIO.error(
-                        f"HUD {int(mid)} no coincide con la cuenta {cuenta} "
+                        f"HUD {candidatos[0]} no coincide con la cuenta {cuenta} "
                         f"({int(de_cuenta)}); se usa la cuenta")
                     return _guardar(de_cuenta, "cuenta",
-                                    f"el HUD decía {int(mid)}, pero la cuenta está en "
-                                    f"{int(de_cuenta)}")
+                                    f"el HUD decía {candidatos[0]}, pero la cuenta está "
+                                    f"en {int(de_cuenta)}")
                 if de_cuenta:
-                    return _guardar(mid, "hud",
-                                    f"match id del HUD verificado con la cuenta ({int(mid)})")
+                    return _guardar(de_cuenta, "hud",
+                                    f"match id del HUD verificado con la cuenta "
+                                    f"({int(de_cuenta)})")
             try:
                 con_broadcast = en_vivo.partidas_con_broadcast(timeout=timeout)
             except Exception as exc:                           # noqa: BLE001
                 con_broadcast = set()
                 en_vivo.DIARIO.error(f"descubrir/hud-urls: {type(exc).__name__}: {exc}")
-            if con_broadcast and int(mid) not in con_broadcast:
-                # Abrir el stream de un id que la lista no anuncia gasta una de las
-                # 6 consultas/hora y termina en 429. Se descarta y se sigue con la
-                # cuenta o el listado global.
-                en_vivo.DIARIO.error(
-                    f"HUD {int(mid)} no está en la lista de retransmisiones; "
-                    f"se descarta para no gastar cuota")
-                from coach import telemetria
-                telemetria.anotar("hud_rechazado", candidato=int(mid), via="hud",
-                                  rechazo=True,
-                                  detalle="id del HUD fuera de la lista de "
-                                          "retransmisiones")
-            else:
-                return _guardar(mid, "hud", f"match id del HUD ({int(mid)})")
+            for cand in candidatos:
+                if cand in con_broadcast:
+                    return _guardar(cand, "hud", f"match id del HUD ({cand})")
+            # Ninguno está anunciado. Antes se descartaban y el panel se quedaba en
+            # «esperando al juego» toda la partida (2026-11-20, tres partidas seguidas).
+            # La partida existe aunque Valve no la retransmita: se devuelve el id y el
+            # coach entra en modo pantalla con el reloj, el oro y el inventario del HUD.
+            # Se marca para que `live_api` no gaste una de las 6 consultas por hora
+            # resolviendo una URL que la lista ya dijo que no está.
+            elegido = candidatos[0]
+            if con_broadcast:
+                from coach.fuentes import live_api
+                live_api.marcar_sin_tv(elegido)
+                telemetria.anotar("hud_sin_tv", candidato=elegido, via="hud",
+                                  detalle="sin retransmisión anunciada: modo pantalla")
+                return _guardar(elegido, "hud-sin-tv",
+                                f"la partida {elegido} no tiene retransmisión "
+                                f"anunciada: sigo con la pantalla")
+            return _guardar(elegido, "hud",
+                            f"match id del HUD ({elegido}); la lista de "
+                            f"retransmisiones no respondió")
 
     if cuenta is None:
         return _guardar(None, None, "sin cuenta: solo queda la capa del HUD")

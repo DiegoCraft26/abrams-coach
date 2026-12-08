@@ -1,0 +1,387 @@
+{
+ "generado": "2026-11-11T03:22:35Z",
+ "heroe": 6,
+ "combo": 2,
+ "desde": "2026-09-27",
+ "hasta": null,
+ "min_matches": 300,
+ "dur_min": null,
+ "dur_max": null,
+ "max_networth": 25000,
+ "min_networth": null,
+ "base": 0.5,
+ "tesoros": [
+  {
+   "ids": [
+    "339443430",
+    "465043967"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Spirit Strike"
+   ],
+   "n": 897,
+   "winrate": 0.4013,
+   "lcb": 0.3697,
+   "ventaja_pp": 21.19,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 7200,
+   "fuera_del_build": [
+    "Frenzy"
+   ],
+   "ventaja_vs_base_pp": -13.03
+  },
+  {
+   "ids": [
+    "339443430",
+    "1437614329"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Melee Lifesteal"
+   ],
+   "n": 959,
+   "winrate": 0.3952,
+   "lcb": 0.3647,
+   "ventaja_pp": 20.69,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 7200,
+   "fuera_del_build": [
+    "Frenzy",
+    "Melee Lifesteal"
+   ],
+   "ventaja_vs_base_pp": -13.53
+  },
+  {
+   "ids": [
+    "339443430",
+    "2829638276"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Extra Regen"
+   ],
+   "n": 1042,
+   "winrate": 0.3916,
+   "lcb": 0.3624,
+   "ventaja_pp": 20.46,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 7200,
+   "fuera_del_build": [
+    "Frenzy"
+   ],
+   "ventaja_vs_base_pp": -13.76
+  },
+  {
+   "ids": [
+    "339443430",
+    "1342610602"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Close Quarters"
+   ],
+   "n": 900,
+   "winrate": 0.3844,
+   "lcb": 0.3532,
+   "ventaja_pp": 19.54,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 7200,
+   "fuera_del_build": [
+    "Frenzy"
+   ],
+   "ventaja_vs_base_pp": -14.68
+  },
+  {
+   "ids": [
+    "339443430",
+    "3361075077"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Return Fire"
+   ],
+   "n": 859,
+   "winrate": 0.3935,
+   "lcb": 0.3614,
+   "ventaja_pp": 17.88,
+   "estrato": [
+    2,
+    0
+   ],
+   "coste": 8000,
+   "fuera_del_build": [
+    "Frenzy",
+    "Return Fire"
+   ],
+   "ventaja_vs_base_pp": -13.86
+  },
+  {
+   "ids": [
+    "339443430",
+    "2447176615"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Enduring Speed"
+   ],
+   "n": 719,
+   "winrate": 0.3908,
+   "lcb": 0.3558,
+   "ventaja_pp": 17.32,
+   "estrato": [
+    2,
+    0
+   ],
+   "coste": 8000,
+   "fuera_del_build": [
+    "Frenzy",
+    "Enduring Speed"
+   ],
+   "ventaja_vs_base_pp": -14.42
+  },
+  {
+   "ids": [
+    "339443430",
+    "2095565695"
+   ],
+   "nombres": [
+    "Frenzy",
+    "Point Blank"
+   ],
+   "n": 666,
+   "winrate": 0.3904,
+   "lcb": 0.3541,
+   "ventaja_pp": 17.15,
+   "estrato": [
+    2,
+    0
+   ],
+   "coste": 9600,
+   "fuera_del_build": [
+    "Frenzy",
+    "Point Blank"
+   ],
+   "ventaja_vs_base_pp": -14.59
+  },
+  {
+   "ids": [
+    "26002154",
+    "339443430"
+   ],
+   "nombres": [
+    "Melee Charge",
+    "Frenzy"
+   ],
+   "n": 657,
+   "winrate": 0.3836,
+   "lcb": 0.3472,
+   "ventaja_pp": 16.46,
+   "estrato": [
+    2,
+    0
+   ],
+   "coste": 8000,
+   "fuera_del_build": [
+    "Melee Charge",
+    "Frenzy"
+   ],
+   "ventaja_vs_base_pp": -15.28
+  }
+ ],
+ "trampas": [
+  {
+   "ids": [
+    "1342610602",
+    "2163598980"
+   ],
+   "nombres": [
+    "Close Quarters",
+    "Spirit Resilience"
+   ],
+   "n": 26060,
+   "winrate": 0.1533,
+   "lcb": 0.1489,
+   "ventaja_pp": -0.89,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 4000,
+   "fuera_del_build": [],
+   "ventaja_vs_base_pp": -35.11
+  },
+  {
+   "ids": [
+    "26002154",
+    "2163598980"
+   ],
+   "nombres": [
+    "Melee Charge",
+    "Spirit Resilience"
+   ],
+   "n": 29100,
+   "winrate": 0.1545,
+   "lcb": 0.1504,
+   "ventaja_pp": -0.74,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 4800,
+   "fuera_del_build": [
+    "Melee Charge"
+   ],
+   "ventaja_vs_base_pp": -34.96
+  },
+  {
+   "ids": [
+    "1437614329",
+    "2163598980"
+   ],
+   "nombres": [
+    "Melee Lifesteal",
+    "Spirit Resilience"
+   ],
+   "n": 26843,
+   "winrate": 0.1596,
+   "lcb": 0.1553,
+   "ventaja_pp": -0.25,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 4000,
+   "fuera_del_build": [
+    "Melee Lifesteal"
+   ],
+   "ventaja_vs_base_pp": -34.47
+  },
+  {
+   "ids": [
+    "1342610602",
+    "2951612397"
+   ],
+   "nombres": [
+    "Close Quarters",
+    "Duration Extender"
+   ],
+   "n": 27333,
+   "winrate": 0.1921,
+   "lcb": 0.1874,
+   "ventaja_pp": 0.36,
+   "estrato": [
+    0,
+    0
+   ],
+   "coste": 2400,
+   "fuera_del_build": [
+    "Duration Extender"
+   ],
+   "ventaja_vs_base_pp": -31.26
+  },
+  {
+   "ids": [
+    "98582110",
+    "2951612397"
+   ],
+   "nombres": [
+    "Stalker",
+    "Duration Extender"
+   ],
+   "n": 23071,
+   "winrate": 0.1947,
+   "lcb": 0.1896,
+   "ventaja_pp": 0.58,
+   "estrato": [
+    0,
+    0
+   ],
+   "coste": 3200,
+   "fuera_del_build": [
+    "Stalker",
+    "Duration Extender"
+   ],
+   "ventaja_vs_base_pp": -31.04
+  },
+  {
+   "ids": [
+    "2163598980",
+    "2829638276"
+   ],
+   "nombres": [
+    "Spirit Resilience",
+    "Extra Regen"
+   ],
+   "n": 20754,
+   "winrate": 0.1696,
+   "lcb": 0.1645,
+   "ventaja_pp": 0.67,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 4000,
+   "fuera_del_build": [],
+   "ventaja_vs_base_pp": -33.55
+  },
+  {
+   "ids": [
+    "2717651715",
+    "2829638276"
+   ],
+   "nombres": [
+    "Superior Duration",
+    "Extra Regen"
+   ],
+   "n": 25365,
+   "winrate": 0.1707,
+   "lcb": 0.1661,
+   "ventaja_pp": 0.83,
+   "estrato": [
+    1,
+    0
+   ],
+   "coste": 4000,
+   "fuera_del_build": [],
+   "ventaja_vs_base_pp": -33.39
+  },
+  {
+   "ids": [
+    "98582110",
+    "2566692615"
+   ],
+   "nombres": [
+    "Stalker",
+    "Healing Booster"
+   ],
+   "n": 28516,
+   "winrate": 0.1976,
+   "lcb": 0.193,
+   "ventaja_pp": 0.92,
+   "estrato": [
+    0,
+    0
+   ],
+   "coste": 3200,
+   "fuera_del_build": [
+    "Stalker",
+    "Healing Booster"
+   ],
+   "ventaja_vs_base_pp": -30.7
+  }
+ ],
+ "total": 1960
+}

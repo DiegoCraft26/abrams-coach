@@ -76,7 +76,11 @@ def muestrear(tarea):
         r = motor.analizar_dict(e)
         d = r.get("decision") or {}
         item = d.get("item") or {}
+        # Vender devuelve el precio completo del ítem que sale: lo que se puede pagar es
+        # el bolsillo más eso (política v2; la heredada no lo publica y suma 0).
         bolsillo = d.get("bolsillo")
+        if bolsillo is not None:
+            bolsillo += d.get("devuelve") or 0
         muestras.append({
             "t": t,
             "almas": e["yo"]["almas"],
@@ -137,6 +141,8 @@ def agregar(resultados, cada):
     caros_pronto = 0
     solo_tiempo = 0
     inventario_igual = 0
+    triples_igual = 0
+    reversiones = 0
     cambios_opinion = 0
     por_partida = []
 
@@ -173,6 +179,14 @@ def agregar(resultados, cada):
                 o1, o2 = a["target"] or a["item"], b["target"] or b["item"]
                 if o1 != o2:
                     solo_tiempo += 1
+        # Parpadeo de verdad: A → B → A con el mismo inventario (volver atrás sin que
+        # el jugador haya comprado nada). Cambiar A → B porque hay más almas no lo es.
+        for a, b, c in zip(ms, ms[1:], ms[2:]):
+            if a["items"] == b["items"] == c["items"]:
+                triples_igual += 1
+                oa, ob, oc = (x["target"] or x["item"] for x in (a, b, c))
+                if oa and oa == oc and oa != ob:
+                    reversiones += 1
         opinion = 0
         for a, b in zip(ms, ms[1:]):
             objetivo = b["target"] or b["item"]
@@ -214,6 +228,8 @@ def agregar(resultados, cada):
         "caros_pronto": caros_pronto,
         "flips_solo_tiempo": solo_tiempo,
         "pct_flips_solo_tiempo": round(100 * solo_tiempo / max(1, inventario_igual), 2),
+        "reversiones": reversiones,
+        "pct_reversiones": round(100 * reversiones / max(1, triples_igual), 2),
         "cambios_opinion": cambios_opinion,
         "cambios_por_partida": round(cambios_opinion / max(1, len(resultados)), 2),
         "cobertura_pct": cobertura,

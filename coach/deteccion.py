@@ -1,10 +1,12 @@
 """Reconocimiento de iconos por plantilla, vectorizado con numpy."""
 import os
 import numpy as np
+
+from coach import rutas
 from PIL import Image
 
 DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ICONOS = os.path.join(DIR, "data", "iconos")
+ICONOS = os.path.join(str(rutas.raiz_usuario()), "data", "iconos")
 TAM = 48
 _CACHE = {}
 

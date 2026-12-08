@@ -1,0 +1,77 @@
+{
+  "id": 58,
+  "nombre": "Vyper",
+  "clave": "vyper",
+  "apertura": {
+    "items": [
+      "1009965641",
+      "668299740",
+      "1672893796"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 22758 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "1009965641",
+        "nombre": "Monster Rounds",
+        "costo": 800,
+        "n": 2354,
+        "compra_s": 145,
+        "wpa": 1.377,
+        "se": 0.989,
+        "grade": "unclear",
+        "sin_wpa": false
+      },
+      {
+        "id": "668299740",
+        "nombre": "Rapid Rounds",
+        "costo": 800,
+        "n": 5580,
+        "compra_s": 202,
+        "wpa": 1.512,
+        "se": 0.575,
+        "grade": "better",
+        "sin_wpa": false
+      },
+      {
+        "id": "1672893796",
+        "nombre": "Grit",
+        "costo": 800,
+        "n": 3957,
+        "compra_s": 206,
+        "wpa": 0.754,
+        "se": 0.788,
+        "grade": "unclear",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7620
+    ],
+    [
+      1500,
+      27330
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      8160
+    ],
+    [
+      "MID",
+      14550
+    ],
+    [
+      "LATE",
+      24400
+    ]
+  ],
+  "ritmo_esperado_por_min": 1090,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 22758 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

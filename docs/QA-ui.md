@@ -189,3 +189,63 @@ con datos al límite; `pytest -q` sigue en 27 OK + la FALLA conocida de `test_ui
 capturas del panel vacío pesan 3.5–5.2 KB menos que antes (41–62 KB contra 47–66 KB) justo
 por los dos elementos que ya no se pintan (chip y icono roto); eso no cambia el diagnóstico
 de esa falla: el umbral de 60 KB se puso para capturas con partida.
+
+---
+
+# Pasada 2026-12-06 · ancho y jerarquía («Deadlock Coach»)
+
+Queja de Diego: «cuando lo hago menos ancho no veo toda la info». Medido antes de tocar
+nada, a 420×700: el camino (5 tiles de 104 px) se salía por la derecha y el 5.º quedaba
+cortado; la ventana no bajaba de 640 px (`set_size_request(640, 480)`) y la tarjeta tenía
+un mínimo de 640; los textos acababan en «…»; ocho secciones apiladas obligaban a bajar
+con el scroll para llegar a lo importante.
+
+## Jerarquía de partida (una columna, de arriba abajo)
+
+Es el orden en que se mira entre peleas, en 1-2 s:
+
+1. **Tarjeta de acción**: COMPRAR / AHORRAR / VENDER + icono + nombre (baja de línea, sin
+   «…») + costo, faltan y ETA en una línea + una sola línea de razón (el resto, al tooltip).
+2. **Próximos pasos**: 3 tiles bajo 480 px, 4 bajo 640, 5 desde ahí. El tile `ahora` es el
+   único en verde; un `tienes` (motor viejo) solo rellena un hueco y va atenuado.
+3. **Riesgo**: las dos reglas con efecto medido, «N muertes · meta ≤6» y «participación X ·
+   meta ≥0.40»; ámbar al pasarse, rojo desde 9 muertes. Solo aparece si el motor manda `riesgo`.
+4. **Inventario**: 2 filas de 6 bajo 640 px (el lado se ajusta al ancho), 12 en una fila desde ahí.
+5. **Amenaza**: el peor rival en una línea (no la rejilla de 6), solo si el motor lo marca.
+
+Tras el botón **Más ▾** (solo bajo 1000 px): enemigos, equipo, ventas, compras y tendencia.
+En el pie, bajo 1000 px, motor/confianza/latencias pasan al tooltip y queda la fuente y el
+aviso de lectura dudosa. En la cabecera compacta (<480 px) se quitan patrimonio, delta y la
+marca de amenaza (van al tooltip del oro y a su fila). Desde 1000 px el reparto en 2 y 3
+columnas sigue como antes, más las filas de riesgo y amenaza.
+
+## Cómo se arregló lo estructural
+
+- Ventana mínima 320×300 (antes 640×480); `preferencias.py` ya acepta guardar ≥320×300.
+- `Limite` (`componentes/base.py`): ancho máximo sin mínimo propio, y con un ancho que no
+  depende del alto. Esto último fue un hallazgo: un `Gtk.Box` horizontal mide el ancho de sus
+  columnas «para el alto que tiene»; con textos que bajan de línea, a 1000 px la columna
+  principal pasaba de 640 a 714 px y la lateral quedaba fuera de la ventana. En una columna el
+  cuerpo es un Box vertical; en 2-3 columnas cada una va dentro de un `Limite`.
+- La cabecera es un `FlowBox`: lo que no cabe baja de línea en vez de salirse.
+- Celdas de `FlowBox` sin foco: el foco inicial caía en una y el visor se desplazaba solo.
+- El tema de GTK le pone 6 px de padding a cada celda de un FlowBox; a 320 px eso sacaba la
+  sexta columna del inventario (`window.coach flowboxchild { padding: 0 }`).
+
+## Pruebas y capturas
+
+- `tests/test_ui_ancho.py`: 39 ventanas reales (estados ahorrar, largo, riesgo-alto,
+  comprar, vender, componente, tienes, sin-camino, vacío y sin datos) a 320…1600 px. Mide
+  cada widget visible, con «Más» cerrado y abierto: ninguno se sale de la ventana; a ≥360×640
+  la tarjeta y el primer tile se ven sin scroll; el nombre largo no acaba en «…»; hay 3/4/5
+  tiles según el ancho. Sin pantalla se omite sola; si la pantalla de pruebas es más chica que
+  el ancho pedido, omite ese caso diciéndolo. Bajo `pytest` corre en el Xvfb de `conftest.py`.
+- Un detalle de entorno: con `Gtk.Application(application_id="gg.diego.deadlockcoach.pruebas")`
+  el proceso se cae con segfault en `gtk_window_set_application`; con
+  `gg.diego.abramscoach.pruebas` no. Sin explicación comprobada, por eso se usa este id.
+- Estados de demostración sin servidor: `coach/ui/demo_estados.py`. Capturas:
+  `python3 herramientas/capturar_ui.py --estado riesgo-alto --prefijo estado-riesgo-alto
+  --tamanos 320x640,420x700 --salida capturas` (un proceso por tamaño; con broadway la segunda
+  ventana del mismo proceso salía sin pintar).
+- Broadway recorta las ventanas a 1024 px de ancho: para 1280 y 1600 se usó el Xvfb de
+  `conftest.py`, no broadway.

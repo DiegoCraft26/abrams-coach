@@ -10,7 +10,7 @@ FALTAN=()
 ok()   { printf '  \033[32mok\033[0m   %s\n' "$1"; }
 falta(){ printf '  \033[31mfalta\033[0m %s\n' "$1"; FALTAN+=("$2"); }
 
-echo "Abrams Coach · comprobación del entorno"
+echo "Deadlock Coach · comprobación del entorno"
 
 if command -v python3 >/dev/null; then
   ver=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
@@ -80,14 +80,14 @@ mkdir -p "$HOME/.local/share/applications"
 cat > "$HOME/.local/share/applications/abrams-coach.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Abrams Coach
+Name=Deadlock Coach
 Comment=Panel de decisiones para Deadlock
 Exec=$DESTINO/abrams-coach jugar
 Icon=applications-games
 Terminal=false
 Categories=Game;
 DESKTOP
-echo "  menú   Abrams Coach (atajo global: Ajustes → Atajos → «abrams-coach jugar»)"
+echo "  menú   Deadlock Coach (atajo global: Ajustes → Atajos → «abrams-coach jugar»)"
 echo "         (atajo global: Ajustes → Atajos → comando «abrams-coach jugar»)"
 
 # Arranque automático opcional: al iniciar sesión queda esperando a Deadlock.
@@ -100,7 +100,7 @@ if [ -t 0 ]; then
     mkdir -p "$HOME/.config/systemd/user"
     cat > "$HOME/.config/systemd/user/abrams-coach-esperar.service" <<UNIT
 [Unit]
-Description=Abrams Coach en espera (arranca al abrir Deadlock)
+Description=Deadlock Coach en espera (arranca al abrir Deadlock)
 After=graphical-session.target
 
 [Service]

@@ -23,6 +23,8 @@ import re
 import threading
 import time
 
+from coach import rutas
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RUTA_CATALOGO = os.path.join(RAIZ, "data", "catalogo.json")
 
@@ -271,7 +273,7 @@ def tokens(respuesta: dict) -> int | None:
 
 
 # ---------------------------------------------------------------- tope por partida
-RUTA_USO = os.path.join(RAIZ, "salida", "vision_uso.json")
+RUTA_USO = os.path.join(str(rutas.raiz_usuario()), "salida", "vision_uso.json")
 
 
 def _persistir_uso(datos: dict, ruta: str | None = None):

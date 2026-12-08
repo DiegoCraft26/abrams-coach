@@ -1,14 +1,14 @@
 <div align="center">
 
-# Abrams Coach
+# Deadlock Coach
 
-**A second-monitor coach for Deadlock.** It reads your HUD from the screen, decides what to buy next, and tells you which rule cost you the game.
+**A second-monitor coach for Deadlock — every hero.** It reads your HUD from the screen, decides what to buy next (one coherent recommendation, per hero, from public win-probability data), and tells you which rule cost you the game. Formerly *Abrams Coach*; the `abrams-coach` command still works next to `deadlock-coach`.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-1.0.2-blue)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.0-blue)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
-[![platform](https://img.shields.io/badge/platform-KDE%20Plasma%206%20%C2%B7%20Wayland-informational)](#platforms)
+[![platform](https://img.shields.io/badge/platform-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#platforms)
 
 [Español](README.es.md) · [Docs](docs/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
@@ -27,6 +27,21 @@
 - **Runs on a second monitor or in your browser** (`http://127.0.0.1:8090/panel`), and you can close it without leaving anything behind.
 
 ## Quick start
+
+### Windows (preview)
+
+- **Installer (`.exe`, recommended, no admin):** download `DeadlockCoach-Setup-x64.exe` from the [latest release](https://github.com/DiegoCraft26/abrams-coach/releases/latest) and run it. It installs to `%LOCALAPPDATA%\DeadlockCoach\app` and never asks for administrator rights.
+- **PowerShell (one line):**
+
+  ```powershell
+  irm https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/windows/instalar.ps1 | iex
+  ```
+
+- **Portable `.zip`:** download `deadlock-coach-windows-x64.zip` from the same release and check it against `SHA256SUMS.txt`.
+
+After installing: `deadlock-coach demo`, `deadlock-coach jugar`, `deadlock-coach esperar`, `deadlock-coach listo`.
+
+### Linux (KDE)
 
 ```bash
 git clone https://github.com/DiegoCraft26/abrams-coach.git
@@ -98,7 +113,7 @@ Every request carries one identifying `User-Agent` with a contact link, so their
 | KDE Plasma 6 + Wayland | **tested** (development environment) |
 | KDE Plasma + X11 | untested; capture uses KWin over D-Bus and should work |
 | GNOME / other desktops | **does not work**: no KWin / `org.kde.KWin.ScreenShot2` |
-| Windows | overlay and capture run under Wine (10 checks, GDI capture at 27.7 ms); no native support yet |
+| Windows (preview) | the `.exe` installer, the portable `.zip` and the PowerShell installer are built and tested end to end on `windows-latest` (no Python on the PATH); the Win32 overlay and capture are tested under Wine. **Not measured yet:** DXGI, exclusive fullscreen and HUD calibration on a physical Windows machine with Deadlock ([test script](docs/PRUEBA-WINDOWS.md)) |
 
 The KDE requirement is real: capture goes through `org.kde.KWin.ScreenShot2` (~40 ms per frame, no stutter), with `spectacle` as fallback.
 
@@ -124,7 +139,7 @@ Game art is not distributed: on first run the app fetches ~9 MB of icons from th
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | how the pieces fit |
 | [docs/USO-DIARIO.md](docs/USO-DIARIO.md) | the daily cycle |
 | [docs/DATOS-DEL-JUEGO.md](docs/DATOS-DEL-JUEGO.md) | what the game exposes and what it doesn't |
-| [docs/WINDOWS.md](docs/WINDOWS.md) | the Wine path |
+| [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/PRUEBA-WINDOWS.md](docs/PRUEBA-WINDOWS.md) | the Windows port: status, and the first-day test script |
 | [ROADMAP.md](ROADMAP.md) | what's next, and what is explicitly not |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how to run the tests |
 

@@ -19,8 +19,10 @@ import tempfile
 import threading
 import time
 
+from coach import rutas
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUTA = os.path.join(RAIZ, "salida", "inventario.json")
+RUTA = os.path.join(str(rutas.raiz_usuario()), "salida", "inventario.json")
 
 # Pasado este tiempo el inventario no se usa para decidir: se muestra con su edad.
 VIDA_UTIL_S = 180.0

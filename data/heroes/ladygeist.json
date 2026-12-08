@@ -1,0 +1,77 @@
+{
+  "id": 4,
+  "nombre": "Lady Geist",
+  "clave": "ladygeist",
+  "apertura": {
+    "items": [
+      "1009965641",
+      "2829638276",
+      "754480263"
+    ],
+    "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 52331 partidas, franja 51-76, desde 2026-11-26",
+    "fecha": "2026-12-06",
+    "detalle": [
+      {
+        "id": "1009965641",
+        "nombre": "Monster Rounds",
+        "costo": 800,
+        "n": 18429,
+        "compra_s": 109,
+        "wpa": 1.12,
+        "se": 0.461,
+        "grade": "better",
+        "sin_wpa": false
+      },
+      {
+        "id": "2829638276",
+        "nombre": "Extra Regen",
+        "costo": 800,
+        "n": 32573,
+        "compra_s": 134,
+        "wpa": 0.834,
+        "se": 0.356,
+        "grade": "better",
+        "sin_wpa": false
+      },
+      {
+        "id": "754480263",
+        "nombre": "Mystic Expansion",
+        "costo": 800,
+        "n": 21956,
+        "compra_s": 221,
+        "wpa": 1.266,
+        "se": 0.306,
+        "grade": "clearly_better",
+        "sin_wpa": false
+      }
+    ]
+  },
+  "hitos_almas": [
+    [
+      600,
+      7260
+    ],
+    [
+      1500,
+      26650
+    ]
+  ],
+  "fases": [
+    [
+      "EARLY",
+      7800
+    ],
+    [
+      "MID",
+      14080
+    ],
+    [
+      "LATE",
+      23770
+    ]
+  ],
+  "ritmo_esperado_por_min": 1070,
+  "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 52331 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "notas": "Generado por herramientas/construir_heroes.py; no es una build cerrada: es el pozo temprano medido.",
+  "generado_por": "construir_heroes"
+}

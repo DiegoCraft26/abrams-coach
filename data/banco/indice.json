@@ -1,0 +1,1030 @@
+{
+ "generado": "2026-12-06",
+ "semilla": 7,
+ "por_heroe": 150,
+ "archivos_usados": [
+  "20261205T131000Z-664db73fa234-0.parquet",
+  "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+  "20261205T091000Z-a90fd7a3c066-18.parquet",
+  "20261205T091000Z-a90fd7a3c066-3.parquet",
+  "20261201T220600Z-9e4dbd52b966-1.parquet",
+  "20261205T091000Z-a90fd7a3c066-12.parquet",
+  "20261205T091000Z-a90fd7a3c066-14.parquet",
+  "20261205T091000Z-a90fd7a3c066-11.parquet"
+ ],
+ "paso_s": 60,
+ "heroes": {
+  "1": {
+   "partidas": 150,
+   "ticks": 4310,
+   "ganadas": 66,
+   "perdidas": 84,
+   "badge_medio": 60.29,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0227,
+   "oro_max": 13762,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "2": {
+   "partidas": 150,
+   "ticks": 4241,
+   "ganadas": 82,
+   "perdidas": 68,
+   "badge_medio": 59.69,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0156,
+   "oro_max": 18308,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "3": {
+   "partidas": 150,
+   "ticks": 4287,
+   "ganadas": 81,
+   "perdidas": 69,
+   "badge_medio": 59.47,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0184,
+   "oro_max": 17847,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:7_ticks"
+   ]
+  },
+  "4": {
+   "partidas": 150,
+   "ticks": 4342,
+   "ganadas": 78,
+   "perdidas": 72,
+   "badge_medio": 59.97,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0147,
+   "oro_max": 19761,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:1_ticks"
+   ]
+  },
+  "6": {
+   "partidas": 150,
+   "ticks": 4352,
+   "ganadas": 80,
+   "perdidas": 70,
+   "badge_medio": 61.45,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0136,
+   "oro_max": 15661,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "7": {
+   "partidas": 150,
+   "ticks": 4301,
+   "ganadas": 56,
+   "perdidas": 94,
+   "badge_medio": 60.61,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0193,
+   "oro_max": 14250,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "8": {
+   "partidas": 150,
+   "ticks": 4265,
+   "ganadas": 79,
+   "perdidas": 71,
+   "badge_medio": 60.05,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0164,
+   "oro_max": 12928,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "10": {
+   "partidas": 150,
+   "ticks": 4390,
+   "ganadas": 65,
+   "perdidas": 85,
+   "badge_medio": 60.91,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0191,
+   "oro_max": 14315,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "11": {
+   "partidas": 150,
+   "ticks": 4414,
+   "ganadas": 84,
+   "perdidas": 66,
+   "badge_medio": 58.68,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0143,
+   "oro_max": 14442,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "12": {
+   "partidas": 150,
+   "ticks": 4282,
+   "ganadas": 66,
+   "perdidas": 84,
+   "badge_medio": 60.97,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0159,
+   "oro_max": 13166,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "13": {
+   "partidas": 150,
+   "ticks": 4301,
+   "ganadas": 81,
+   "perdidas": 69,
+   "badge_medio": 60.61,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0188,
+   "oro_max": 15049,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:9_ticks"
+   ]
+  },
+  "14": {
+   "partidas": 150,
+   "ticks": 4347,
+   "ganadas": 75,
+   "perdidas": 75,
+   "badge_medio": 61.16,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0191,
+   "oro_max": 13453,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "15": {
+   "partidas": 150,
+   "ticks": 4445,
+   "ganadas": 71,
+   "perdidas": 79,
+   "badge_medio": 59.49,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0155,
+   "oro_max": 11402,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "16": {
+   "partidas": 150,
+   "ticks": 4447,
+   "ganadas": 74,
+   "perdidas": 76,
+   "badge_medio": 60.64,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0236,
+   "oro_max": 13297,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:5_ticks"
+   ]
+  },
+  "17": {
+   "partidas": 150,
+   "ticks": 4451,
+   "ganadas": 62,
+   "perdidas": 88,
+   "badge_medio": 59.74,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0209,
+   "oro_max": 13262,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "18": {
+   "partidas": 150,
+   "ticks": 4388,
+   "ganadas": 74,
+   "perdidas": 76,
+   "badge_medio": 59.47,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0157,
+   "oro_max": 19889,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "19": {
+   "partidas": 150,
+   "ticks": 4259,
+   "ganadas": 63,
+   "perdidas": 87,
+   "badge_medio": 61.51,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0178,
+   "oro_max": 18898,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "20": {
+   "partidas": 150,
+   "ticks": 4219,
+   "ganadas": 74,
+   "perdidas": 76,
+   "badge_medio": 62.81,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0166,
+   "oro_max": 16015,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "25": {
+   "partidas": 150,
+   "ticks": 4400,
+   "ganadas": 76,
+   "perdidas": 74,
+   "badge_medio": 61.43,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0152,
+   "oro_max": 19880,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:7_ticks"
+   ]
+  },
+  "27": {
+   "partidas": 150,
+   "ticks": 4329,
+   "ganadas": 62,
+   "perdidas": 88,
+   "badge_medio": 59.81,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.021,
+   "oro_max": 12116,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:9_ticks"
+   ]
+  },
+  "31": {
+   "partidas": 150,
+   "ticks": 4448,
+   "ganadas": 80,
+   "perdidas": 70,
+   "badge_medio": 60.15,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0182,
+   "oro_max": 13242,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:6_ticks"
+   ]
+  },
+  "35": {
+   "partidas": 150,
+   "ticks": 4566,
+   "ganadas": 69,
+   "perdidas": 81,
+   "badge_medio": 59.71,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0134,
+   "oro_max": 15489,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:1_ticks"
+   ]
+  },
+  "50": {
+   "partidas": 150,
+   "ticks": 4439,
+   "ganadas": 75,
+   "perdidas": 75,
+   "badge_medio": 60.21,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0142,
+   "oro_max": 14921,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:5_ticks"
+   ]
+  },
+  "52": {
+   "partidas": 150,
+   "ticks": 4366,
+   "ganadas": 54,
+   "perdidas": 96,
+   "badge_medio": 58.92,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0126,
+   "oro_max": 13625,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "58": {
+   "partidas": 150,
+   "ticks": 4230,
+   "ganadas": 79,
+   "perdidas": 71,
+   "badge_medio": 60.35,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0191,
+   "oro_max": 12676,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "60": {
+   "partidas": 150,
+   "ticks": 4510,
+   "ganadas": 56,
+   "perdidas": 94,
+   "badge_medio": 60.71,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0191,
+   "oro_max": 10836,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:5_ticks"
+   ]
+  },
+  "63": {
+   "partidas": 150,
+   "ticks": 4357,
+   "ganadas": 68,
+   "perdidas": 82,
+   "badge_medio": 59.93,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0184,
+   "oro_max": 15657,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:5_ticks"
+   ]
+  },
+  "64": {
+   "partidas": 150,
+   "ticks": 4531,
+   "ganadas": 82,
+   "perdidas": 68,
+   "badge_medio": 61.05,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0247,
+   "oro_max": 16376,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:7_ticks"
+   ]
+  },
+  "65": {
+   "partidas": 150,
+   "ticks": 4329,
+   "ganadas": 69,
+   "perdidas": 81,
+   "badge_medio": 60.43,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.018,
+   "oro_max": 22239,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "66": {
+   "partidas": 150,
+   "ticks": 4399,
+   "ganadas": 61,
+   "perdidas": 89,
+   "badge_medio": 58.89,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0211,
+   "oro_max": 14692,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:6_ticks"
+   ]
+  },
+  "67": {
+   "partidas": 150,
+   "ticks": 4409,
+   "ganadas": 83,
+   "perdidas": 67,
+   "badge_medio": 59.57,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0122,
+   "oro_max": 14663,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "69": {
+   "partidas": 150,
+   "ticks": 4505,
+   "ganadas": 84,
+   "perdidas": 66,
+   "badge_medio": 58.26,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0158,
+   "oro_max": 14217,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:1_ticks"
+   ]
+  },
+  "72": {
+   "partidas": 150,
+   "ticks": 4254,
+   "ganadas": 73,
+   "perdidas": 77,
+   "badge_medio": 60.4,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0188,
+   "oro_max": 18280,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:9_ticks"
+   ]
+  },
+  "76": {
+   "partidas": 150,
+   "ticks": 4312,
+   "ganadas": 85,
+   "perdidas": 65,
+   "badge_medio": 59.67,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0139,
+   "oro_max": 15586,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "77": {
+   "partidas": 150,
+   "ticks": 4331,
+   "ganadas": 73,
+   "perdidas": 77,
+   "badge_medio": 60.29,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0242,
+   "oro_max": 13411,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:8_ticks"
+   ]
+  },
+  "78": {
+   "partidas": 150,
+   "ticks": 4436,
+   "ganadas": 62,
+   "perdidas": 88,
+   "badge_medio": 60.87,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0207,
+   "oro_max": 14305,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "79": {
+   "partidas": 150,
+   "ticks": 4166,
+   "ganadas": 66,
+   "perdidas": 84,
+   "badge_medio": 59.48,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.012,
+   "oro_max": 31463,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "80": {
+   "partidas": 150,
+   "ticks": 4451,
+   "ganadas": 75,
+   "perdidas": 75,
+   "badge_medio": 58.99,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0175,
+   "oro_max": 16430,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "81": {
+   "partidas": 150,
+   "ticks": 4566,
+   "ganadas": 83,
+   "perdidas": 67,
+   "badge_medio": 59.83,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0138,
+   "oro_max": 14551,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:1_ticks"
+   ]
+  },
+  "84": {
+   "partidas": 150,
+   "ticks": 4385,
+   "ganadas": 79,
+   "perdidas": 71,
+   "badge_medio": 59.26,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0189,
+   "oro_max": 13312,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:3_ticks"
+   ]
+  },
+  "85": {
+   "partidas": 150,
+   "ticks": 4496,
+   "ganadas": 79,
+   "perdidas": 71,
+   "badge_medio": 60.81,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0189,
+   "oro_max": 18286,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:7_ticks"
+   ]
+  },
+  "86": {
+   "partidas": 150,
+   "ticks": 4433,
+   "ganadas": 68,
+   "perdidas": 82,
+   "badge_medio": 59.47,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0169,
+   "oro_max": 31228,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:4_ticks"
+   ]
+  },
+  "87": {
+   "partidas": 150,
+   "ticks": 4393,
+   "ganadas": 89,
+   "perdidas": 61,
+   "badge_medio": 59.89,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0121,
+   "oro_max": 13726,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  },
+  "88": {
+   "partidas": 150,
+   "ticks": 4311,
+   "ganadas": 68,
+   "perdidas": 82,
+   "badge_medio": 61.23,
+   "partidas_fuera_franja": 0,
+   "frac_bolsillo_cero": 0.0169,
+   "oro_max": 12426,
+   "horas_usadas": [
+    "20261201T220600Z-9e4dbd52b966-1.parquet",
+    "20261203T191000Z-bc5fd6a05ee3-0.parquet",
+    "20261205T091000Z-a90fd7a3c066-11.parquet",
+    "20261205T091000Z-a90fd7a3c066-12.parquet",
+    "20261205T091000Z-a90fd7a3c066-14.parquet",
+    "20261205T091000Z-a90fd7a3c066-18.parquet",
+    "20261205T091000Z-a90fd7a3c066-3.parquet",
+    "20261205T131000Z-664db73fa234-0.parquet"
+   ],
+   "alertas": [
+    "costos_mayores_que_almas:2_ticks"
+   ]
+  }
+ }
+}

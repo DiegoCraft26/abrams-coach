@@ -35,13 +35,22 @@ def _slot(info):
     return (info or {}).get("slot")
 
 
-def prioridad(estado, conoc, cfg, camino_agotado=False, limite=6):
+def prioridad(estado, conoc, cfg, camino_agotado=False, limite=6, valor=None,
+              excluir=()):
     """Lista de vendibles ordenada: primero el que menos aporta al slot.
 
     No decide compras ni toca el camino; publica `nivel` y `motivo` para que el panel
     pinte el ítem distinto y el jugador sepa qué soltar si necesita el hueco o las almas.
+
+    `valor(item_id)` (política v2) da el puntaje que tendría COMPRAR ese ítem ahora: el
+    mismo que usa el motor para elegir, así la lista y la orden de vender no discrepan.
+    Sin él se usa el lift residual de siempre (política heredada).
+
+    `excluir` (ids) nunca se propone: lo que el camino va a mejorar o a comprar no se
+    vende para «hacer sitio» (se absorbe solo o es lo que viene).
     """
     items = [str(i) for i in (getattr(estado.yo, "items", None) or [])]
+    excluir = {str(x) for x in (excluir or ())}
     t = float(getattr(estado, "t", 0) or 0)
     duracion = max(1.0, float(cfg.get("duracion_tipica_s") or 2400))
     t_rel = (t / duracion) * 100.0
@@ -55,10 +64,12 @@ def prioridad(estado, conoc, cfg, camino_agotado=False, limite=6):
 
     filas = []
     for iid in items:
+        if iid in excluir:
+            continue
         info = conoc["items"].get(iid) or {}
         slot = info.get("slot")
         residual = info.get("lift_residual")
-        if not slot or residual is None:
+        if not slot or (residual is None and valor is None):
             continue
         # Sin slot lleno no hace falta abrir nada: un hueco libre no se «vende».
         if ocupados.get(slot, 0) < 4:
@@ -71,7 +82,8 @@ def prioridad(estado, conoc, cfg, camino_agotado=False, limite=6):
             continue
         filas.append({"id": iid, "nombre": info.get("nombre") or iid, "slot": slot,
                       "slot_nombre": NOMBRE_SLOT.get(slot, slot),
-                      "pp": round(float(residual) * 100.0, 1),
+                      "pp": round(float(valor(iid)) if valor is not None
+                                  else float(residual) * 100.0, 1),
                       "tasa": round(tasa, 3),
                       "costo": int(info.get("costo") or 0)})
 

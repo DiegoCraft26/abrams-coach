@@ -48,6 +48,11 @@ import urllib.parse
 import urllib.request
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if RAIZ not in sys.path:
+    sys.path.insert(0, RAIZ)
+
+from coach import presupuesto          # noqa: E402
+
 PARCHES = os.path.join(RAIZ, "datos", "parch-es")
 CACHE = os.path.join(PARCHES, "cache")
 LOTES = os.path.join(CACHE, "lotes")
@@ -209,21 +214,41 @@ def esperar_ritmo(ruta):
         json.dump({"marcas": marcas[-40:]}, f)
 
 
+def _leidos(cabeceras):
+    """Bytes que la base tuvo que leer para servir esto (`X-CH-Read-Bytes`)."""
+    try:
+        return int(float((cabeceras or {}).get("x-ch-read-bytes") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def pedir(ids, ruta_pausa):
+    """Una llamada con presupuesto de lectura. Desde 2026-11-19 la API cobra bytes.
+
+    Este ingestador ya pedía por `match_ids` (el patrón barato), pero sin contador: la
+    primera noticia de haberse pasado era el 429. Ahora se reserva antes y se asienta
+    con el número real que trae la respuesta.
+    """
     url = BASE + "?" + urllib.parse.urlencode({
         "match_ids": ",".join(str(i) for i in ids),
         "include_info": "true", "include_player_info": "true",
         "include_player_items": "true", "format": "json"})
     for intento in range(MAX_INTENTOS):
+        if not presupuesto.reservar():
+            log("  sin presupuesto de lectura: %s" % presupuesto.resumen())
+            return None, 0
         esperar_ritmo(ruta_pausa)
         try:
             req = urllib.request.Request(url, headers=H)
             with urllib.request.urlopen(req, timeout=300) as r:
+                leidos = _leidos(r.headers)
                 crudo = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     crudo = gzip.decompress(crudo)
+                presupuesto.asentar(leidos)
                 return json.loads(crudo), len(crudo)
         except urllib.error.HTTPError as e:
+            presupuesto.asentar(_leidos(e.headers))
             if e.code == 404:
                 # la API responde 404 cuando NINGUNO de los match_ids está en su índice
                 # de metadata; no es un error transitorio y no se reintenta
@@ -232,6 +257,7 @@ def pedir(ids, ruta_pausa):
             log("  HTTP %s; espero %ss" % (e.code, espera))
             time.sleep(espera)
         except Exception as e:                       # noqa: BLE001
+            presupuesto.devolver()
             log("  fallo (%s/%s): %s" % (intento + 1, MAX_INTENTOS, e))
             time.sleep(4 * (intento + 1))
     return None, 0

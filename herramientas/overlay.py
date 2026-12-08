@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Overlay mínimo del Abrams Coach: dos cosas y nada más.
+"""Overlay mínimo del Deadlock Coach: dos cosas y nada más.
 
 Qué dibuja, de arriba abajo:
 
@@ -44,6 +44,14 @@ import signal
 import sys
 import threading
 import time
+
+# --- Windows: sin GTK ni layer-shell. Se delega ANTES de LD_PRELOAD y de `import gi` -----
+# (en Windows ni `/usr/lib/libgtk4-layer-shell.so` ni `gi` existen: la tarjeta la dibuja
+# PIL y la ventana es Win32; ver overlay_windows_cli.py).
+if __name__ == "__main__" and sys.platform.startswith("win"):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from overlay_windows_cli import main as _main_windows
+    sys.exit(_main_windows())
 
 # --- LD_PRELOAD antes de que exista GTK ------------------------------------------------
 _LIB = "/usr/lib/libgtk4-layer-shell.so"

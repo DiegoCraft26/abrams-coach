@@ -11,7 +11,6 @@ Fija lo que rompe el conjunto de datos si nadie mira:
 
 `unittest` de la stdlib: en la PC no hay pytest ni pip.
 """
-import json
 import sys
 import tempfile
 import unittest

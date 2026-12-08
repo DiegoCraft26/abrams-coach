@@ -5,8 +5,11 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, master, feat/windows]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   pruebas:
@@ -91,22 +94,42 @@ jobs:
           print("archivado idempotente: ok")
           PY
 
-  # El día que exista la versión Windows, el motor tiene que poder importarse allí.
-  # Esta tarea no prueba captura ni UI: prueba la invariante que las hace posibles,
-  # que es lo único que se puede verificar sin una máquina Windows de verdad.
+  # Windows: el motor, la captura, el overlay y las herramientas portables tienen que
+  # importarse y pasar sus pruebas allí. No hay GTK ni KWin en Windows, así que corre la
+  # suite no-GTK. Lo que solo se puede ver en una máquina con el juego (DXGI sobre
+  # pantalla completa, el overlay sobre Deadlock) NO se prueba aquí y está dicho en
+  # docs/WINDOWS.md.
   plataforma:
     runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
-      - name: "Dependencias mínimas (sin GTK: en Windows no existe)"
-        run: python -m pip install --upgrade pip pytest numpy pyyaml pillow
+      - name: "Dependencias (sin GTK: en Windows no existe)"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
 
-      - name: El motor se importa sin gi y lo puro de la captura/overlay se sostiene
+      - name: Compilación completa
+        run: python -m compileall -q coach herramientas tests run.py deadlock_coach.py empaquetado/windows/build.py empaquetado/windows/manifiesto.py
+
+      - name: "Suite no-GTK en Windows"
         run: >
-          python -m pytest -q tests/test_plataforma.py tests/test_captura_backend.py
-          tests/test_overlay_windows.py
+          python -m pytest -q -p no:cacheprovider
+          tests/test_plataforma.py tests/test_windows_port.py
+          tests/test_captura_backend.py tests/test_overlay_windows.py
+          tests/test_motor.py tests/test_politica.py tests/test_invariantes.py
+          tests/test_robustez.py tests/test_servidor.py tests/test_persistencia.py
+          tests/test_backend.py tests/test_vigilar.py tests/test_listo.py
+          tests/test_version.py tests/test_diagnostico.py tests/test_panel_web.py
+          tests/test_tarjeta.py tests/test_empaquetado_windows.py
+
+      - name: El camino en vivo (motor → servidor → panel) sin juego, en Windows
+        run: python herramientas/humo_vivo.py

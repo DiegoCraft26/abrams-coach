@@ -5,7 +5,7 @@ Verde = el ítem rinde más de lo esperado para su minuto de compra; rojo = meno
 from gi.repository import Gtk
 
 from ..iconos import pixbuf
-from .base import etiqueta, vaciar
+from .base import envolver_libre, etiqueta, sin_foco, vaciar
 
 SLOTS = 12
 
@@ -14,6 +14,7 @@ class Inventory(Gtk.Box):
     def __init__(self, lado=44, columnas=12):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.lado = lado
+        self.columnas = columnas
         self.flow = Gtk.FlowBox()
         self.flow.set_selection_mode(Gtk.SelectionMode.NONE)
         # Homogéneo en FALSE y anclado a la izquierda: antes los 12 slots se estiraban
@@ -26,16 +27,18 @@ class Inventory(Gtk.Box):
         self.flow.set_column_spacing(4)
         self.flow.set_row_spacing(4)
         self.lbl_slots = etiqueta("", "t11 apagado")
+        envolver_libre(self.lbl_slots, 60)
         self.append(self.lbl_slots)
         self.append(self.flow)
         self._firma = None
         self._rellenar([])
 
     def set_lado(self, lado, columnas=None):
-        if lado == self.lado and columnas is None:
+        if lado == self.lado and (columnas is None or columnas == self.columnas):
             return
         self.lado = lado
         if columnas:
+            self.columnas = columnas
             self.flow.set_max_children_per_line(columnas)
         self._firma = None
 
@@ -77,6 +80,7 @@ class Inventory(Gtk.Box):
             vacio.add_css_class("slot-vacio")
             vacio.set_size_request(self.lado, self.lado)
             self.flow.append(vacio)
+        sin_foco(self.flow)
 
     def _slot(self, x):
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)

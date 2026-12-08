@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Ventana del Abrams Coach: una sola acción principal y el contexto alrededor.
+"""Ventana del Deadlock Coach: una sola acción principal y el contexto alrededor.
 
 Responsive de verdad, por ancho disponible (no por coordenadas fijas):
 
-  < 1000 px  una columna; tarjeta de acción y camino arriba
+  < 1000 px  una columna; tarjeta de acción y camino arriba. Lo secundario (enemigos,
+             equipo, ventas, compras, tendencia) se pliega tras el botón «Más»
   1000-1359  dos columnas (acción/camino/inventario + enemigos)
   >= 1360    tres columnas (principal, contexto y lateral)
 
@@ -24,6 +25,8 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from . import preferencias
 from .. import identidad
+from .componentes.amenaza import Amenaza, peor_amenaza
+from .componentes.base import Limite
 from .componentes.cabecera import Header
 from .componentes.compras import PurchaseFeed
 from .componentes.enemigos import EnemyGrid
@@ -32,6 +35,7 @@ from .componentes.inventario import Inventory
 from .componentes.pie import StatusBar
 from .componentes.plan import BuildPlan
 from .componentes.recomendacion import RecommendationCard
+from .componentes.riesgo import Riesgo
 from .componentes.tendencia import TrendChart
 from .componentes.ventas import Ventas
 
@@ -41,6 +45,32 @@ from .componentes.ventas import Ventas
 ANCHO_ANGOSTO = 1000
 ANCHO_AMPLIO = 1360
 ALTO_COMPACTO = 720      # por debajo de esto se ocultan las secciones secundarias
+ANCHO_XS = 480           # bajo esto: 3 tiles, cabecera y tarjeta compactas, 6 slots por fila
+ANCHO_SM = 640           # bajo esto: 4 tiles; desde aquí 5 tiles y 12 slots en una fila
+ANCHO_MIN = 320          # ancho mínimo de la ventana: de aquí hacia arriba no se recorta nada
+TOPE_COLUMNA = 640       # una columna no pasa de este ancho (se centra en monitores grandes)
+MARGEN = 12
+
+
+def clase_ancho(ancho):
+    """«xs» (<480), «sm» (<640) o «md»: la clase CSS y el reparto dependen solo de esto."""
+    ancho = int(ancho or 960)
+    return "xs" if ancho < ANCHO_XS else "sm" if ancho < ANCHO_SM else "md"
+
+
+def pasos_por_ancho(ancho):
+    """Tiles del camino que caben sin recortes: 3 / 4 / 5."""
+    return {"xs": 3, "sm": 4, "md": 5}[clase_ancho(ancho)]
+
+
+def slots_por_ancho(ancho):
+    """(lado, columnas) del inventario. Bajo 640 px son 2 filas de 6; el lado se ajusta
+    para que las 6 columnas quepan aun con la barra de scroll vertical."""
+    ancho = int(ancho or 960)
+    if ancho >= ANCHO_SM:
+        return 44, 12
+    util = ancho - 2 * MARGEN - 16 - 24          # márgenes, barra de scroll y 5 huecos
+    return max(30, min(44, util // 6)), 6
 
 
 def _leer_css():
@@ -139,14 +169,14 @@ class Panel(Gtk.ApplicationWindow):
     def __init__(self, app, url="http://127.0.0.1:8090", breakpoint="auto", intervalo=1.0,
                  tamano=None):
         prefs = preferencias.cargar()
-        super().__init__(application=app, title="Abrams Coach")
+        super().__init__(application=app, title="Deadlock Coach")
         self.add_css_class("coach")
         self.url = url
         self.prefs = prefs
         self.forzado = None if breakpoint in (None, "auto") else breakpoint
         ancho, alto = tamano or (prefs["ancho"], prefs["alto"])
         self.set_default_size(int(ancho), int(alto))
-        self.set_size_request(640, 480)
+        self.set_size_request(ANCHO_MIN, 300)
         if prefs.get("maximizado"):
             self.maximize()
 
@@ -155,6 +185,8 @@ class Panel(Gtk.ApplicationWindow):
 
         self._modo = None
         self._firma = None
+        self._clase = None
+        self._mas_abierto = False
         self._construir()
 
         self.connect("close-request", self._al_cerrar)
@@ -163,9 +195,9 @@ class Panel(Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------ construcción
     def _construir(self):
-        self.raiz = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.raiz = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=MARGEN)
         for lado in ("top", "bottom", "start", "end"):
-            getattr(self.raiz, f"set_margin_{lado}")(12)
+            getattr(self.raiz, f"set_margin_{lado}")(MARGEN)
         self.set_child(self.raiz)
 
         self.cabecera = Header()
@@ -182,18 +214,26 @@ class Panel(Gtk.ApplicationWindow):
         self.ventas = Ventas()
         self.equipo = Equipo()
         self.pie = StatusBar()
+        self.riesgo = Riesgo()
+        self.amenaza = Amenaza()
+        self.btn_mas = Gtk.Button(label="Más ▾")
+        self.btn_mas.add_css_class("boton")
+        self.btn_mas.connect("clicked", self._alternar_mas)
 
         # el cuerpo va en un scrolled: si el monitor es 800×600 no se pierde nada
         self.desplazable = Gtk.ScrolledWindow()
         self.desplazable.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.desplazable.set_vexpand(True)
         self.cuerpo = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self.cuerpo.set_vexpand(True)
-        self.cuerpo.set_valign(Gtk.Align.FILL)
-        # El panel se usa en un segundo monitor: el contenido se centra en vez de
-        # quedarse pegado a la izquierda en un 1440p.
-        self.cuerpo.set_halign(Gtk.Align.CENTER)
-        self.desplazable.set_child(self.cuerpo)
+        # Alto = el que pide el contenido, no el del visor. Con valign FILL el Box
+        # horizontal medía el ANCHO de sus columnas «para el alto del visor» y, cuando el
+        # contenido era más alto, los textos con salto de línea pedían más ancho (a 1000 px
+        # la columna principal salía de 640 a 714 y empujaba la lateral fuera de la ventana).
+        self.cuerpo.set_vexpand(False)
+        self.cuerpo.set_valign(Gtk.Align.START)
+        # `Limite` pone el tope de ancho sin imponer un mínimo (antes: set_size_request).
+        self.limite = Limite(self.cuerpo, TOPE_COLUMNA)
+        self.desplazable.set_child(self.limite)
         self.raiz.append(self.desplazable)
 
         self.barra_pie = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -202,8 +242,41 @@ class Panel(Gtk.ApplicationWindow):
         self.raiz.append(self.barra_pie)
 
         self._atajos()
+        self._aplicar_ancho(self._ancho_actual())
         self._aplicar_modo(self.forzado or self._modo_por_ancho(
             self.get_width() or self.prefs["ancho"]))
+
+    def _aplicar_ancho(self, ancho):
+        """Todo lo que depende del ancho y no de las columnas. Devuelve True si cambió."""
+        clase = clase_ancho(ancho)
+        lado, columnas = slots_por_ancho(ancho)
+        firma = (clase, lado, columnas)
+        if firma == getattr(self, "_firma_ancho", None):
+            return False
+        self._firma_ancho = firma
+        for c in ("xs", "sm", "md"):
+            self.remove_css_class(c)
+        self.add_css_class(clase)
+        self._clase = clase
+        compacto = clase == "xs"
+        self.cabecera.set_compacto(compacto)
+        self.recomendacion.set_compacto(compacto)
+        self.enemigos.set_compacto(compacto)
+        self.pie.set_compacto(compacto or int(ancho or 960) < ANCHO_ANGOSTO)
+        self.plan.set_max_pasos(pasos_por_ancho(ancho))
+        self.inventario.set_lado(lado, columnas=columnas)
+        self._firma = None            # repinta con la forma nueva
+        return True
+
+    def _alternar_mas(self, *_):
+        self._mas_abierto = not self._mas_abierto
+        self._pintar_mas()
+
+    def _pintar_mas(self):
+        caja = getattr(self, "mas_caja", None)
+        if caja is not None:
+            caja.set_visible(self._mas_abierto)
+        self.btn_mas.set_label("Menos ▴" if self._mas_abierto else "Más ▾")
 
     def _seccion(self, rotulo, widget, clase_extra=""):
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -218,6 +291,15 @@ class Panel(Gtk.ApplicationWindow):
     def _es_compacto(self):
         alto = self.get_height() or (self.get_default_size()[1] if self.get_default_size() else 0)
         return bool(alto and alto < ALTO_COMPACTO)
+
+    @staticmethod
+    def _fija(columna, ancho):
+        """Columna de ancho propio, independiente del alto (ver `Limite`)."""
+        env = Limite(columna, ancho)
+        env.set_hexpand(False)
+        env.set_vexpand(False)
+        env.set_valign(Gtk.Align.START)
+        return env
 
     def _relleno(self):
         """Empuja el contenido hacia arriba cuando la ventana es más alta que el panel."""
@@ -244,7 +326,7 @@ class Panel(Gtk.ApplicationWindow):
         vaciar(self.cuerpo)
         for comp in (self.recomendacion, self.inventario, self.enemigos,
                      self.compras, self.plan, self.tendencia, self.ventas,
-                     self.equipo):
+                     self.equipo, self.riesgo, self.amenaza, self.btn_mas):
             desacoplar(comp)
 
         principal = self._columna()
@@ -254,27 +336,43 @@ class Panel(Gtk.ApplicationWindow):
         contexto = self._columna()
         lateral = self._columna()
 
-        # Barra de slots: 12 en fila solo cuando hay ancho de verdad (>1100); a
-        # 1280x720 la columna mide ~640 px y 12 celdas partían el inventario en filas
-        # irregulares de 10+2. QA de UI, 2026-11-08.
-        ancho = modo == "amplio"
-        self.inventario.set_lado(36 if modo == "angosto" else 44,
-                                 columnas=12 if ancho else 6)
-
-        # La tarjeta manda, no se estira y no pasa de 640 px en columnas anchas.
+        # Inventario: lado y columnas salen del ANCHO (`slots_por_ancho`), no del modo.
+        # La tarjeta no se estira por encima del tope de `Limite` (640 en una columna).
         self.recomendacion.set_vexpand(False)
-        self.recomendacion.limitar(640 if self._ancho_actual() >= 700 else None)
         # La tendencia NO se estira: con vexpand se comía ~630 px de alto a 1920x1080
         # para dos polilíneas (medido en QA). Alto fijo y el sobrante va a un relleno.
         self.tendencia.set_vexpand(False)
         self.tendencia.set_size_request(-1, 170)
 
+        angosto = modo == "angosto"
+        # El ancho útil lo fija `Limite` (columna principal 640 + las laterales): el
+        # cuerpo lo llena y la principal se queda con lo que sobra. Centrar por ancho
+        # natural dejaba columnas más anchas que la ventana a ~1000 px.
+        self.limite.set_maximo({"angosto": TOPE_COLUMNA,
+                                "medio": TOPE_COLUMNA + 12 + 300,
+                                "amplio": TOPE_COLUMNA + 12 + 300 + 12 + 280}[modo])
+        self.cuerpo.set_halign(Gtk.Align.FILL)
+        # Una columna: el cuerpo es vertical. Un Box HORIZONTAL mide el ancho de sus
+        # columnas «para el alto que tiene» y los textos con salto de línea pedían más
+        # ancho del que había (columna de 640 → 714 y la lateral fuera de la ventana).
+        self.cuerpo.set_orientation(Gtk.Orientation.VERTICAL if angosto
+                                    else Gtk.Orientation.HORIZONTAL)
+        # En 2-3 columnas la ventana mide ≥1000 px, así que fijar la principal en 640 es
+        # seguro (aquí un mínimo no recorta nada) y evita la misma trampa.
+        principal.set_hexpand(angosto)
+        principal.set_size_request(-1 if angosto else TOPE_COLUMNA, -1)
+
         # Cada sección declara QUÉ dato la justifica: si ese dato no existe, la caja
         # no se pinta. Antes el panel enseñaba ocho cajas vacías («sin camino»,
         # «sin compras nuevas»...) que ocupaban la pantalla sin decir nada.
+        # La clave puede ser una función: así las secciones de amenaza y riesgo, que
+        # deciden solas si hay algo que decir, no se fuerzan visibles.
         self._secciones = {
-            "plan": (self._seccion("CAMINO", self.plan), ("plan", "camino")),
+            "plan": (self._seccion("PRÓXIMOS PASOS", self.plan), ("plan", "camino")),
+            "riesgo": (self.riesgo, (lambda d: bool(d.get("riesgo")),)),
             "inventario": (self._seccion("INVENTARIO", self.inventario), ("inventario",)),
+            "amenaza": (self._seccion("AMENAZA", self.amenaza),
+                        (lambda d: peor_amenaza(d) is not None,)),
             "enemigos": (self._seccion("ENEMIGOS", self.enemigos), ("enemigos",)),
             "compras": (self._seccion("COMPRAS", self.compras), ("compras",)),
             "ventas": (self._seccion("VENTAS", self.ventas), ("ventas", "venta")),
@@ -284,57 +382,63 @@ class Panel(Gtk.ApplicationWindow):
             "tendencia": (self._seccion("TENDENCIA DE ALMAS", self.tendencia),
                           ("historial",)),
         }
-        seccion_inv = self._secciones["inventario"][0]
-        seccion_enem = self._secciones["enemigos"][0]
-        seccion_plan = self._secciones["plan"][0]
-        seccion_comp = self._secciones["compras"][0]
-        seccion_venta = self._secciones["ventas"][0]
-        seccion_equipo = self._secciones["equipo"][0]
-        seccion_tend = self._secciones["tendencia"][0]
+        sec = {k: v[0] for k, v in self._secciones.items()}
+        # Las secciones que decide el motor (riesgo, amenaza) nacen ocultas hasta que
+        # llegan datos: sin esto asomaban vacías en el primer fotograma.
+        sec["riesgo"].set_visible(False)
+        sec["amenaza"].set_visible(False)
+        # En ancho angosto las ventas van en lo principal (se ocultan solas sin datos): qué
+        # soltar es una decisión de partida, no contexto.
+        self._mas = (("enemigos", "equipo", "compras", "tendencia") if angosto
+                     else ("enemigos", "equipo", "ventas", "compras", "tendencia"))
 
-        if modo == "angosto":
+        if angosto:
+            # Jerarquía de partida (lo que se mira entre peleas, en 1-2 s): acción →
+            # próximos pasos → riesgo → inventario → peor amenaza. El resto, tras «Más».
             principal.append(self.recomendacion)
-            principal.append(seccion_plan)
-            principal.append(seccion_inv)
-            principal.append(seccion_enem)
-            # Sin el toggle «Más» estas cinco secciones no tenían contenedor y eran
-            # inalcanzables en el ancho por defecto. Se apilan; las que no tengan dato
-            # se ocultan solas en `_secciones_con_dato`.
-            principal.append(seccion_equipo)
-            principal.append(seccion_venta)
-            principal.append(seccion_comp)
-            principal.append(seccion_tend)
+            for k in ("plan", "riesgo", "inventario", "ventas", "amenaza"):
+                principal.append(sec[k])
+            self.mas_caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            for k in self._mas:
+                self.mas_caja.append(sec[k])
+            principal.append(self.btn_mas)
+            principal.append(self.mas_caja)
+            self._pintar_mas()
             self.cuerpo.append(principal)
         elif modo == "medio":
             principal.append(self.recomendacion)
-            principal.append(seccion_plan)
-            principal.append(seccion_inv)
-            principal.append(seccion_tend)
-            contexto.append(seccion_enem)
-            contexto.append(seccion_comp)
-            contexto.append(seccion_venta)
-            contexto.append(seccion_equipo)
+            principal.append(sec["plan"])
+            principal.append(sec["riesgo"])
+            principal.append(sec["inventario"])
+            principal.append(sec["tendencia"])
+            contexto.append(sec["amenaza"])
+            contexto.append(sec["enemigos"])
+            contexto.append(sec["compras"])
+            contexto.append(sec["ventas"])
+            contexto.append(sec["equipo"])
             contexto.set_size_request(300, -1)
             contexto.set_hexpand(False)
-            self.cuerpo.append(principal)
-            self.cuerpo.append(contexto)
+            self.cuerpo.append(self._fija(principal, TOPE_COLUMNA))
+            self.cuerpo.append(self._fija(contexto, 300))
         else:
             principal.append(self.recomendacion)
-            principal.append(seccion_plan)
-            principal.append(seccion_inv)
-            principal.append(seccion_tend)
-            contexto.append(seccion_enem)
-            contexto.append(seccion_equipo)
-            lateral.append(seccion_comp)
-            lateral.append(seccion_venta)
+            principal.append(sec["plan"])
+            principal.append(sec["riesgo"])
+            principal.append(sec["inventario"])
+            principal.append(sec["tendencia"])
+            contexto.append(sec["amenaza"])
+            contexto.append(sec["enemigos"])
+            contexto.append(sec["equipo"])
+            lateral.append(sec["compras"])
+            lateral.append(sec["ventas"])
             lateral.append(self._relleno())
             contexto.set_size_request(300, -1)
             lateral.set_size_request(280, -1)
             contexto.set_hexpand(False)
             lateral.set_hexpand(False)
-            self.cuerpo.append(principal)
-            self.cuerpo.append(contexto)
-            self.cuerpo.append(lateral)
+            self.cuerpo.append(self._fija(principal, TOPE_COLUMNA))
+            self.cuerpo.append(self._fija(contexto, 300))
+            self.cuerpo.append(self._fija(lateral, 280))
 
         self.pie.set_visible(True)
 
@@ -345,8 +449,14 @@ class Panel(Gtk.ApplicationWindow):
             if sin_servidor:
                 seccion.set_visible(False)
                 continue
-            visible = any(datos.get(k) for k in claves)
+            visible = any(k(datos) if callable(k) else datos.get(k) for k in claves)
             seccion.set_visible(bool(visible))
+        # «Más» solo existe si hay algo que desplegar.
+        if getattr(self, "_mas", None) and self.btn_mas.get_parent() is not None:
+            hay = (not sin_servidor) and any(
+                self._secciones[k][0].get_visible() for k in self._mas)
+            self.btn_mas.set_visible(hay)
+            self.mas_caja.set_visible(hay and self._mas_abierto)
 
     def _modo_por_ancho(self, ancho):
         ancho = int(ancho or 960)
@@ -365,6 +475,7 @@ class Panel(Gtk.ApplicationWindow):
         return ancho
 
     def _al_redimensionar(self, *_):
+        self._aplicar_ancho(self._ancho_actual())
         if self.forzado:
             return
         modo = self._modo_por_ancho(self._ancho_actual())
@@ -420,6 +531,7 @@ class Panel(Gtk.ApplicationWindow):
     def _refrescar(self):
         # El ancho definitivo no se conoce hasta que la ventana está mapeada: aquí se
         # corrige el breakpoint si hace falta (antes se quedaba en el de construcción).
+        self._aplicar_ancho(self._ancho_actual())
         if not self.forzado:
             modo = self._modo_por_ancho(self._ancho_actual())
             if modo != self._modo:
@@ -456,6 +568,8 @@ class Panel(Gtk.ApplicationWindow):
             self.inventario.actualizar(datos)
             self.enemigos.actualizar(datos)
             self.compras.actualizar(datos)
+            self.riesgo.actualizar(datos)
+            self.amenaza.actualizar(datos)
             self.plan.actualizar(datos)
             self.tendencia.actualizar(datos)
             self.ventas.actualizar(datos)

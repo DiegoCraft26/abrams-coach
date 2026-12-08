@@ -23,12 +23,14 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = sys.executable or "python3"
+LOG_HUMO = os.path.join(tempfile.gettempdir(), "abrams-humo.log")
 
 
 def puerto_libre() -> int:
@@ -64,7 +66,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     puerto = puerto_libre()
     base = f"http://127.0.0.1:{puerto}"
-    log = open("/tmp/abrams-humo.log", "w", encoding="utf-8")
+    log = open(LOG_HUMO, "w", encoding="utf-8")
     proc = subprocess.Popen([PY, "run.py", "--fuente", "simulado", "--puerto", str(puerto)],
                             cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT)
     fallos = []
@@ -118,7 +120,7 @@ def main(argv=None) -> int:
 
     if a.verboso or fallos:
         try:
-            with open("/tmp/abrams-humo.log", encoding="utf-8") as f:
+            with open(LOG_HUMO, encoding="utf-8") as f:
                 cola = f.read().strip().splitlines()[-12:]
             if cola:
                 print("--- log del coach ---")

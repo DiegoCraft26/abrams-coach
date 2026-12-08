@@ -1,8 +1,32 @@
 """Registro de decisiones para aprendizaje posterior."""
 import json, os, time
+from coach import rutas
 
 DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUTA = os.path.join(DIR, "salida", "decisiones.jsonl")
+RUTA = os.path.join(str(rutas.raiz_usuario()), "salida", "decisiones.jsonl")
+
+_VERSION = {"v": None}
+
+
+def _version_corta():
+    """Versión declarada + huella corta del código (para relevos). Se calcula una vez."""
+    if _VERSION["v"] is None:
+        try:
+            from . import version
+            declarada = version.leer_version() or "?"
+            _VERSION["v"] = f"{declarada}+{version.huella()[:8]}"
+        except Exception:                                  # noqa: BLE001
+            _VERSION["v"] = "?"
+    return _VERSION["v"]
+
+
+def _camino_compacto(resultado):
+    """Lista corta de {id, estado} del camino de compra, para reconstruir una queja."""
+    compacto = []
+    for it in (resultado.get("camino") or [])[:12]:
+        if isinstance(it, dict):
+            compacto.append({"id": it.get("id"), "estado": it.get("estado")})
+    return compacto
 
 
 def anotar(resultado, estado_dict):
@@ -32,8 +56,13 @@ def anotar(resultado, estado_dict):
         # Para poder reconstruir una queja como "me mandó a vender algo que no tenía".
         "items": [str(i) for i in yo.get("items") or []],
         "venta_id": (resultado.get("venta") or {}).get("vender"),
+        # Para el relevo: oro de bolsillo (lo que se podía pagar en ese instante), el
+        # camino con su estado y qué versión del coach decidió.
+        "oro": resultado.get("bolsillo"),
+        "camino": _camino_compacto(resultado),
+        "version": _version_corta(),
     }
-    with open(RUTA, "a") as f:
+    with open(RUTA, "a", encoding="utf-8") as f:
         f.write(json.dumps(fila, ensure_ascii=False) + "\n")
     return fila
 
@@ -41,4 +70,5 @@ def anotar(resultado, estado_dict):
 def leer_todas():
     if not os.path.exists(RUTA):
         return []
-    return [json.loads(l) for l in open(RUTA) if l.strip()]
+    with open(RUTA, encoding="utf-8") as f:
+        return [json.loads(l) for l in f if l.strip()]

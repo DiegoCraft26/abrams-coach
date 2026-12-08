@@ -28,7 +28,11 @@ def _estado(t, almas, items, oro=None, enemigos=None):
 
 
 def main():
-    m = Motor()
+    # Esta suite fija el camino fijo heredado (`politica: "camino"`), que sigue en el repo
+    # para comparar con la política v2 (`tests/test_politica.py`) en el banco.
+    # …y contra el conocimiento heredado (fase 2, 2026-12-05) con el que se escribió.
+    from coach import conocimiento_heroe
+    m = Motor({"politica": "camino"}, conocimiento=conocimiento_heroe.legado())
     h = heroes.cargar("abrams")
     ruta = camino.construir(m.conoc, m.cat, h)
     fallos = 0

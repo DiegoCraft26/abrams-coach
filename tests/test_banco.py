@@ -57,8 +57,14 @@ def main():
           res["caro_sin_ahorrar"])
     check("no recomienda 6400 antes del minuto 16", res["caros_pronto"] == 0,
           res["caros_pronto"])
-    check("no cambia de objetivo solo por el reloj",
-          res["pct_flips_solo_tiempo"] <= 5.0, f'{res["pct_flips_solo_tiempo"]}%')
+    # Con la política v2 el objetivo se vuelve a evaluar cuando el bolsillo crece (con más
+    # almas pasa a un ítem mejor: es lo que se pidió, no un parpadeo), así que lo que se
+    # vigila es el parpadeo de verdad —A → B → A sin comprar nada— y que los cambios no se
+    # disparen. La histéresis del motor (`memoria`) es lo que lo contiene.
+    check("no parpadea (A → B → A con el mismo inventario)",
+          res["pct_reversiones"] <= 2.0, f'{res["pct_reversiones"]}%')
+    check("los cambios por reloj y oro se mantienen acotados",
+          res["pct_flips_solo_tiempo"] <= 20.0, f'{res["pct_flips_solo_tiempo"]}%')
     # La cobertura mide parecido con lo que compran los jugadores, no calidad: un build
     # distinto pero mejor baja este número. Se vigila que no se caiga a cero, no que suba.
     check("cubre alguna compra real (±1 min)", res["cobertura_pct"] >= 3.5,

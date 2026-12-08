@@ -75,7 +75,7 @@ def main():
         print(json.dumps(datos, ensure_ascii=False, indent=1))
         return 0
 
-    print("Abrams Coach · última actividad")
+    print("Deadlock Coach · última actividad")
     print(f"  partida    {datos['match']} · vía {datos['via'] or '—'} · {datos['cuando']}")
     if datos["detalle"]:
         print(f"             {datos['detalle']}")

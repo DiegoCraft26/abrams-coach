@@ -33,13 +33,14 @@ Si cambia la resolución o el monitor, hay que recalibrar.
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 
 from PIL import Image
 
-from .fuentes import captura_kwin
+from .fuentes.hud_rapido import tesseract_bin
 
 # Reloj arriba al centro, almas abajo a la izquierda y MATCH abajo a la derecha, en
 # coordenadas del escritorio completo (4480x1440).
@@ -53,6 +54,19 @@ CAJA_MATCH = (4335, 1390, 4475, 1412)
 
 _LOCK = threading.Lock()
 _LEIDOS = {}        # caja -> (píxeles, texto): no repetir OCR si la pantalla no cambió
+
+
+def _captura():
+    """Módulo de captura por región de esta plataforma, importado cuando se necesita.
+
+    `captura_kwin` (Linux) y `captura_windows` tienen la misma interfaz. Se importan aquí
+    y no arriba para que `coach.hud` cargue en una máquina sin KDE ni GTK.
+    """
+    if sys.platform.startswith("win"):
+        from .fuentes import captura_windows
+        return captura_windows
+    from .fuentes import captura_kwin
+    return captura_kwin
 
 
 def _capturar():
@@ -82,7 +96,7 @@ def _ocr(im, caja, escala, whitelist, psm="7", umbral=100):
     try:
         c.save(ruta)
         salida = subprocess.run(
-            ["tesseract", ruta, "stdout", "--psm", psm,
+            [tesseract_bin(), ruta, "stdout", "--psm", psm,
              "-c", f"tessedit_char_whitelist={whitelist}"],
             capture_output=True, text=True, timeout=10).stdout
     finally:
@@ -104,8 +118,11 @@ class _Cajas:
     def gris(self, caja):
         """Imagen en gris de esa caja, o None si no se puede capturar."""
         if self._cuadro is None and self._ruta is None and not self._fallo:
-            im = captura_kwin.capturar(caja[0], caja[1],
-                                       caja[2] - caja[0], caja[3] - caja[1])
+            try:
+                im = _captura().capturar(caja[0], caja[1],
+                                         caja[2] - caja[0], caja[3] - caja[1])
+            except Exception:                                   # noqa: BLE001
+                im = None
             if im is not None:
                 return im.convert("L")
         if self._cuadro is None and not self._fallo:

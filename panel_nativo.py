@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Panel nativo GTK4 del Abrams Coach.
+"""Panel nativo GTK4 del Deadlock Coach.
 
 Este archivo es solo el punto de entrada: la ventana, los componentes y el tema viven en
 `coach/ui/`. Se mantiene el nombre y los argumentos para no romper `arrancar.sh`,

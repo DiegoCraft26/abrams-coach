@@ -34,13 +34,32 @@ def wilson(w, n, z=1.96):
     m = z*math.sqrt(p*(1-p)/n + z*z/(4*n*n))
     return ((c-m)/d, (c+m)/d)
 
-def construir_flujo(cat, items, MIN_N=20000):
-    """Grafo real de orden de compra: qué se compra en cada fase y qué sigue después."""
-    ruta = os.path.join(DATA, "flujo.json")
-    if not os.path.exists(ruta):
-        return {"fases": {}, "apertura": [], "siguiente": {}}
-    d = json.load(open(ruta))
+# Muestra de referencia de los umbrales del flujo: los 1 945 004 partidas de Abrams (todos
+# los rangos) con las que se fijaron 20 000 / 50 000 / 5 000. Para otra muestra se escalan.
+PARTIDAS_REF_FLUJO = 1_945_004
+
+
+def construir_flujo(cat, items, MIN_N=20000, datos=None, partidas=None, minimo=1):
+    """Grafo real de orden de compra: qué se compra en cada fase y qué sigue después.
+
+    `datos` es la respuesta de `item-flow-stats` (`nodes`/`edges`); sin ella se lee
+    `data/flujo.json` como siempre. Con `partidas` (las del héroe en la franja) los tres
+    umbrales (nodo 20 000, apertura 50 000, arista 5 000, pensados para 1.9 M de partidas)
+    se escalan en proporción, con piso `minimo`: con 20 000 partidas los umbrales fijos
+    dejaban el flujo vacío.
+    """
+    if datos is None:
+        ruta = os.path.join(DATA, "flujo.json")
+        if not os.path.exists(ruta):
+            return {"fases": {}, "apertura": [], "siguiente": {}}
+        datos = json.load(open(ruta))
+    d = datos
     nodos, aristas = d.get("nodes", []), d.get("edges", [])
+    esc = (partidas / PARTIDAS_REF_FLUJO) if partidas else 1.0
+    def umbral(v):
+        return max(minimo, round(v * esc)) if partidas else v
+    MIN_N = umbral(MIN_N)
+    MIN_APERTURA, MIN_ARISTA = umbral(50000), umbral(5000)
 
     fases = {}
     for col in sorted({n["column"] for n in nodos}):
@@ -54,7 +73,7 @@ def construir_flujo(cat, items, MIN_N=20000):
             "almas_compra": round(n.get("avg_net_worth_at_buy") or 0),
         } for n in fila[:24]]
 
-    apertura = [n for n in nodos if n["column"] == 0 and n["matches"] >= 50000
+    apertura = [n for n in nodos if n["column"] == 0 and n["matches"] >= MIN_APERTURA
                 and (n.get("avg_net_worth_at_buy") or 0) < 2500]
     apertura.sort(key=lambda n: -n["adjusted_win_rate"])
     apertura = [{"id": str(n["item_id"]),
@@ -64,7 +83,7 @@ def construir_flujo(cat, items, MIN_N=20000):
 
     por_origen = {}
     for e in aristas:
-        if e["matches"] < 5000:
+        if e["matches"] < MIN_ARISTA:
             continue
         por_origen.setdefault(str(e["from_item_id"]), []).append(
             {"id": str(e["to_item_id"]),
@@ -80,22 +99,22 @@ def construir_flujo(cat, items, MIN_N=20000):
             "fase_intervalo_s": 600}
 
 
-def construir(forzar=False):
-    ruta = os.path.join(DATA, "conocimiento.json")
-    parcial = os.path.join(DATA, "conocimiento.parcial.json")
-    recalcular = "--recalcular" in sys.argv
-    if os.path.exists(ruta) and not forzar and not recalcular:
-        return json.load(open(ruta))
+K_ENCOGIMIENTO = 4000.0   # historico: con 1.9 M de partidas casi no encoge (36 857 compras -> 0.90)
 
-    cat = json.load(open(os.path.join(DATA, "catalogo.json")))
-    hs = json.load(open(os.path.join(DATA, "hero-stats.json")))[0]
-    base = hs["wins"] / hs["matches"]
-    istats = json.load(open(os.path.join(DATA, "item-stats.json")))
 
+def construir_items(istats, cat, base, min_items=MIN_ITEMS, k=K_ENCOGIMIENTO):
+    """Lift residual por ítem a partir de `item-stats` (una población, una ventana).
+
+    Aparte de `construir` para poder regenerar solo esta parte con otra franja o parche
+    (`herramientas/regenerar_conocimiento.py`) sin tocar pares, counters ni flujo.
+    Devuelve `(items, regresion)`.
+    """
     # ---------- 1. ajuste por tiempo de compra ----------
     pts = [(r["avg_buy_time_relative"], r["wins"]/r["matches"] - base)
-           for r in istats if r["matches"] >= MIN_ITEMS and r.get("avg_buy_time_relative")]
+           for r in istats if r["matches"] >= min_items and r.get("avg_buy_time_relative")]
     n = len(pts)
+    if not n:
+        return {}, {"pendiente": 0.0, "intercepto": 0.0, "r2": 0.0, "n": 0}
     mx = sum(p[0] for p in pts)/n; my = sum(p[1] for p in pts)/n
     cov = sum((a-mx)*(b-my) for a, b in pts)/n
     var = sum((a-mx)**2 for a, b in pts)/n
@@ -106,7 +125,7 @@ def construir(forzar=False):
     items = {}
     for r in istats:
         iid = str(r["item_id"]); m = r["matches"]
-        if m < MIN_ITEMS:
+        if m < min_items:
             continue
         wr = r["wins"]/m
         lift = wr - base
@@ -124,13 +143,62 @@ def construir(forzar=False):
             "winrate": round(wr, 5),
             "lift": round(lift, 5),
             # contracción por muestra: con pocas partidas el lift se acerca a cero
-            "lift_residual": round((lift - esperado_lift) * (m / (m + 4000.0)), 5),
+            "lift_residual": round((lift - esperado_lift) * (m / (m + k)), 5),
             "ic95": [round(lo, 5), round(hi, 5)],
             "min_compra": round(t, 2) if t else None,
             "min_venta": round(r.get("avg_sell_time_relative"), 2) if r.get("avg_sell_time_relative") else None,
             "veces_vendido": sold,
             "tasa_venta": round(sold/m, 4) if m else 0,
         }
+    regresion = {"pendiente": round(pend, 6), "intercepto": round(inter, 6),
+                 "r2": round(r2, 4), "n": n}
+    return items, regresion
+
+
+def estimar_k(istats, base, min_items=MIN_ITEMS, varianza=0.25):
+    """Constante de encogimiento por empírico-Bayes: K = sigma² / tau².
+
+    El lift residual observado de un ítem con `m` partidas es verdad (varianza tau² entre
+    ítems) más ruido de muestreo (sigma²/m, sigma² ≈ 0.25 para un winrate cerca de 50 %).
+    El encogimiento óptimo es m/(m+K) con K = sigma²/tau². tau² sale por momentos:
+    varianza ponderada de los residuos menos el ruido medio. Con 56 mil partidas de la
+    franja da K ≈ 520 (tau ≈ 2.2 pp); la K=4000 heredada suponía 1.9 M de partidas y
+    aplastaba el lift de los ítems medidos con pocos miles.
+    """
+    pts = [(r["avg_buy_time_relative"], r["wins"] / r["matches"] - base, r["matches"])
+           for r in istats if r["matches"] >= min_items and r.get("avg_buy_time_relative")]
+    if len(pts) < 10:
+        return K_ENCOGIMIENTO
+    n = len(pts)
+    mx = sum(p[0] for p in pts) / n
+    my = sum(p[1] for p in pts) / n
+    var = sum((a - mx) ** 2 for a, _, _ in pts)
+    pend = sum((a - mx) * (b - my) for a, b, _ in pts) / var if var else 0.0
+    inter = my - pend * mx
+    res = [(b - (inter + pend * a), m) for a, b, m in pts]
+    pesos = sum(m for _, m in res)
+    media = sum(x * m for x, m in res) / pesos
+    obs = sum(m * (x - media) ** 2 for x, m in res) / pesos
+    ruido = sum(m * (varianza / m) for _, m in res) / pesos
+    tau2 = obs - ruido
+    if tau2 <= 1e-6:
+        return K_ENCOGIMIENTO           # sin señal entre ítems: el encogimiento heredado
+    return round(varianza / tau2)
+
+
+def construir(forzar=False):
+    ruta = os.path.join(DATA, "conocimiento.json")
+    parcial = os.path.join(DATA, "conocimiento.parcial.json")
+    recalcular = "--recalcular" in sys.argv
+    if os.path.exists(ruta) and not forzar and not recalcular:
+        return json.load(open(ruta))
+
+    cat = json.load(open(os.path.join(DATA, "catalogo.json")))
+    hs = json.load(open(os.path.join(DATA, "hero-stats.json")))[0]
+    base = hs["wins"] / hs["matches"]
+    istats = json.load(open(os.path.join(DATA, "item-stats.json")))
+
+    items, regresion = construir_items(istats, cat, base)
 
     # ---------- 2. pares ----------
     pares = []
@@ -194,7 +262,7 @@ def construir(forzar=False):
         "hero_id": HERO,
         "partidas_base": hs["matches"],
         "winrate_base": round(base, 5),
-        "regresion": {"pendiente": round(pend, 6), "intercepto": round(inter, 6), "r2": round(r2, 4), "n": n},
+        "regresion": regresion,
         "items": items,
         "pares": pares[:400],
         "counters": counters,

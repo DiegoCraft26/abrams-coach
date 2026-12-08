@@ -571,7 +571,8 @@ def estado_desde_ocr(lec, a, propias):
                  "(pendiente: requiere captura de partida normal)")
     return {
         "t": lec["tiempo_s"] or 0,
-        "yo": {"heroe": a.mi_heroe or "Abrams", "almas": propias, "items": []},
+        "yo": {"heroe": a.mi_heroe or _heroe_del_juego() or "Abrams", "almas": propias,
+               "items": []},
         "aliados": [{"almas": x} for i, x in enumerate(lec["almas"]["aliados"])
                     if i != (a.mi_columna if a.mi_columna is not None else -1)],
         "enemigos": [{"almas": x} for x in lec["almas"]["enemigos"]],
@@ -579,6 +580,15 @@ def estado_desde_ocr(lec, a, propias):
         "fuente": "ocr",
         "notas": notas,
     }
+
+
+def _heroe_del_juego():
+    """El héroe que el juego dice en su console.log (modo pantalla, sin broadcast)."""
+    try:
+        from coach.fuentes import log_juego
+        return log_juego.heroe()
+    except Exception:                                      # noqa: BLE001
+        return None
 
 
 # ------------------------------------------------------------------ arranque

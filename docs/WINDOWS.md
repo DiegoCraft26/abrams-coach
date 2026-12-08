@@ -1,9 +1,11 @@
 # Windows: diseño de la versión, con fuentes y sin fingir
 
-Estado: **diseño, no implementación.** Este documento no reporta ninguna medición hecha en
-Windows. No hubo acceso a una máquina Windows para escribirlo; todo lo que sigue son fuentes
-consultadas el **2026-11-18**, aritmética propia marcada como tal, y una lista de
-experimentos que hay que correr antes de afirmar nada.
+Estado (2026-12-07): **las fases 1, 2 y 3 del port están escritas y probadas donde se puede
+probar sin Windows físico** (Linux, Wine y el CI de `windows-latest`); **ninguna medición de
+este documento se ha hecho en una máquina Windows con el juego.** Todo lo que sigue son
+fuentes consultadas el **2026-11-18**, aritmética propia marcada como tal, y una lista de
+experimentos que hay que correr antes de afirmar nada. El guión para correrlos es
+[PRUEBA-WINDOWS.md](PRUEBA-WINDOWS.md).
 
 Cada afirmación lleva etiqueta:
 
@@ -18,6 +20,94 @@ Base interna: [ARQUITECTURA.md](ARQUITECTURA.md), [DATOS-DEL-JUEGO.md](DATOS-DEL
 [../coach/fuentes/captura.py](../coach/fuentes/captura.py).
 
 ---
+
+## Estado real (2026-12-07): fase 3, empaquetado e instalador
+
+Qué existe y con qué evidencia (cada línea dice **dónde se probó**; ninguna es "en Windows
+con el juego"):
+
+- **Paquete `--onedir`** (`empaquetado/windows/`: `deadlock-coach.spec`, `manifiesto.py`,
+  `build.py`): un solo `deadlock-coach.exe` de consola que sirve la CLI **y** los subcomandos
+  internos con los que se relanza a sí mismo (`_run`, `_vigilar`, `_overlay`, `_archivar`,
+  `_registrar`, `_nota`, `_listo`, `_informe`, `_plan`, `_aperturas`, `_sesion`,
+  `_verificar`, `_medir_captura`). Congelado, `sys.executable` es el `.exe`, no `python`:
+  `coach/rutas.py` (`cmd_interno`, `raiz_datos`, `raiz_usuario`) evita lanzar
+  `python run.py`, y `vigilar.py`/`cli.py` lanzan a sus hijos con él. Los datos de solo
+  lectura viajan en `_internal/`; lo que se escribe (`salida/`, `datos/`, `.cuenta`,
+  `config/coach.yaml` editable, iconos) va a `%LOCALAPPDATA%\DeadlockCoach`
+  (`DEADLOCK_COACH_HOME` lo cambia). En el repo las dos raíces son la raíz del repo: nada
+  cambia para quien desarrolla.
+  - *Probado*: el mismo spec construido con PyInstaller 6.22 **en Linux** (Python 3.12) dio un
+    paquete de ~53 MB cuyo binario arrancó sin Python en el PATH: `--version`, `listo
+    --json` (JSON válido), `_run --fuente simulado` con `/api/estado` devolviendo
+    recomendaciones, `_archivar` escribiendo la base en la carpeta del usuario y `esperar`.
+    Eso valida el congelado y el despachador, **no** el `.exe` de Windows.
+  - *Se construye en Windows* en `.github/workflows/windows-build.yml` (`windows-latest`,
+    Python 3.12); el resultado de esa ejecución es la evidencia, no este párrafo.
+  - Diferencia con el diseño de §0.3: el diseño decía `--windowed`. Se dejó **de consola**
+    (con un solo ejecutable, `--version`/`listo`/`demo` imprimen donde el usuario los
+    espera) y se compensa: los hijos se lanzan con `CREATE_NO_WINDOW` y, cuando el sistema
+    creó la consola solo para este proceso (autoarranque, acceso directo), `esperar` y
+    `jugar` la ocultan. Que no parpadee ninguna ventana negra **está sin comprobar**
+    [?] (PRUEBA-WINDOWS.md §1).
+- **`instalar.ps1` / `desinstalar.ps1`** (PowerShell 5.1, ASCII puro, sin elevación):
+  verifican SHA-256 contra `SHA256SUMS.txt` (obligatorio salvo `-SkipHash`), descomprimen en
+  `%LOCALAPPDATA%\DeadlockCoach\app` con intercambio atómico, agregan la carpeta al PATH de
+  usuario sin duplicar y avisan con `WM_SETTINGCHANGE`; `-Autostart` registra
+  `HKCU\...\Run\DeadlockCoach` (≤ 260 caracteres) y crea el acceso directo "Deadlock
+  Coach" (`jugar`) en el Menú Inicio. El desinstalador cierra procesos, quita la clave Run y
+  exactamente la entrada del PATH, borra el acceso directo y `app\`, y conserva tus datos
+  salvo `-Purgar`.
+  - *Probado en Linux con PowerShell 7*: el análisis sintáctico de los tres `.ps1`, las
+    funciones puras del PATH y del hash, el rechazo de un paquete con hash distinto y la
+    exigencia de `SHA256SUMS.txt`, y la descompresión + intercambio de carpetas hasta el
+    primer acceso al registro. **Todo lo que toca el registro, el PATH real, el acceso
+    directo y `WM_SETTINGCHANGE` solo corre en Windows.**
+  - *Se prueba en Windows* en el CI con `probar_instalacion.ps1` (Windows PowerShell 5.1,
+    sin Python en el PATH): instala, `--version`, `listo --json`, arranca `_run` y pide
+    `/api/salud` y `/api/estado`, comprueba que el programa no escribió dentro de su
+    carpeta, desinstala con `-Purgar` y compara PATH, `Run`, acceso directo, carpeta y
+    procesos con el estado previo. Tiempo y resultados: los de esa ejecución.
+- **Sin probar en ninguna parte**: SmartScreen/Defender/antivirus frente a un `.exe` de
+  PyInstaller sin firmar, políticas de PowerShell restringidas, perfiles con
+  `%LOCALAPPDATA%` redirigido, Windows 10 (la base es Windows 11), ejecución como otro
+  usuario, el `dxcam` dentro del paquete (el CI lo instala en un paso opcional y el paquete
+  usa mss si no está), y la instalación en un disco sin espacio. El criterio (d) de §5 queda
+  **abierto** hasta correr PRUEBA-WINDOWS.md §1 y §7 en una VM limpia.
+- **Herramienta nueva para medir**: `deadlock-coach medir-captura` (2 Hz, JSONL por cuadro,
+  p50/p95, cuadros repetidos, CPU del proceso) para el criterio (a). En Linux solo se probó
+  con cuadros simulados.
+
+## Estado real (2026-12-07): fases 1 y 2 del port
+
+- **Fase 1 (portable, probada en Linux y en el CI de Windows)**: `diagnostico`, `version`,
+  `vigilar`, `listo` y `humo_vivo` ya no dependen de `/tmp`, `/proc`, `fcntl` ni de
+  señales POSIX; `nucleo_demo.juego_abierto()` detecta `deadlock.exe` con Toolhelp32
+  (solo enumera procesos: ningún handle al juego); `log_juego` encuentra el `console.log`
+  por el registro de Steam y `libraryfolders.vdf` (varios discos); `captura_windows` trae
+  DPI consciente, monitores (`EnumDisplayMonitors`) y captura por región (dxcam, que
+  recrea la cámara si se pierde la sesión, o mss por hilo); las cajas del HUD se escalan
+  por monitor suelto (1080p/1440p/4K) sin tocar el escritorio dual de 4480×1440;
+  `python deadlock_coach.py` hace de `cli.sh` y abre el panel web en Edge/Chrome/Brave.
+  El job `plataforma` corre la suite no-GTK y `humo_vivo.py` en `windows-latest`.
+  `tests/test_plataforma.py::test_politica_sin_apis_prohibidas` escanea el código con
+  `ast` y falla si aparece `ReadProcessMemory`, `SendInput`, `ptrace`, `xdotool`…
+- **Fase 2 (overlay Win32, ejecutado bajo Wine)**: tres bugs corregidos en
+  `overlay_windows.py`. (1) `SWP_NOZORDER` hacía que `SetWindowPos` ignorara `HWND_TOPMOST`:
+  bajo Wine, con la bandera, la ventana **no** queda `WS_EX_TOPMOST`; sin ella, sí.
+  (2) `pintar` mandaba `POINT(0, 0)` (la tarjeta saltaba a la esquina de la pantalla en cada
+  repintado), no declaraba `BLENDFUNCTION` y pasaba RGBA sin premultiplicar; ahora es BGRA
+  premultiplicado, con `AC_SRC_ALPHA`, la posición guardada, `SelectObject` de vuelta y el
+  retorno de `UpdateLayeredWindow` comprobado. (3) `excluir_de_captura()` llama a
+  `SetWindowDisplayAffinity(0x11)` en `crear()`, best-effort. Mostrar usa
+  `SW_SHOWNOACTIVATE`. La tarjeta se dibuja con PIL (`coach/ui/overlay_render.py`) y
+  `herramientas/overlay_windows_cli.py` la mantiene al día con el atajo Alt+Shift+O.
+- **Lo que sigue sin verificarse**: en Wine, `SetWindowDisplayAffinity` devuelve False (no
+  lo implementa) y `GetGuiResources` devuelve 0 (las fugas de GDI no se pueden medir allí).
+  La captura bajo Wine tardó ~1,1 s por cuadro con mss en esta máquina (emulación sobre
+  Xwayland): **no es una medida de Windows** y no contradice ni confirma la de 2026-11-18.
+  Siguen pendientes DXGI real, el compositor de Windows, el juego en pantalla completa y
+  el coste dentro de la partida.
 
 ## Estado real (2026-11-18)
 
@@ -48,7 +138,8 @@ Base interna: [ARQUITECTURA.md](ARQUITECTURA.md), [DATOS-DEL-JUEGO.md](DATOS-DEL
 - **Lo que Wine no sustituye**: DXGI de verdad (`dxcam` no está en ese entorno), el
   compositor de Windows, la composición sobre un juego en ventana completa y el coste
   dentro del juego. Eso sigue necesitando una máquina Windows.
-- **Sin empezar**: plantillas del HUD a 1080p/1440p y el empaquetado.
+- **Sin empezar entonces**: plantillas del HUD a 1080p/1440p (siguen sin empezar) y el
+  empaquetado (hecho en la fase 3, arriba).
 
 ## 0. Las tres decisiones, en corto
 
@@ -62,7 +153,7 @@ Base interna: [ARQUITECTURA.md](ARQUITECTURA.md), [DATOS-DEL-JUEGO.md](DATOS-DEL
    `SetWindowPos`. Razón: la documentación de Microsoft describe exactamente ese conjunto
    para "pintar sin recibir ratón" y "no activarse al clic"; no hay layer-shell en Windows
    y no hace falta inventarlo.
-3. **Empaquetado: PyInstaller `--onedir --windowed` + un script de PowerShell** que
+3. **Empaquetado: PyInstaller `--onedir` (en la fase 3 quedó de consola, ver arriba) + un script de PowerShell** que
    descarga, verifica SHA-256, descomprime en `%LOCALAPPDATA%`, agrega al PATH del usuario y
    registra el autostart. Razón: `--onefile` descomprime en temporal en cada arranque
    ([documentado](https://pyinstaller.org/en/stable/usage.html)), lo peor posible para una
@@ -595,6 +686,9 @@ sin promesa.
 ---
 
 ## 7. Primer día en una máquina Windows: orden de trabajo
+
+Este orden, con comandos, umbrales y casillas para anotar cada número, está en
+[PRUEBA-WINDOWS.md](PRUEBA-WINDOWS.md); lo de abajo es el esquema.
 
 1. Anotar build de Windows (`winver`), GPU, adaptadores, resolución y escala de cada monitor.
 2. Correr el capturador 10 min en el menú y 10 min en partida; guardar el JSONL de la fase (a).

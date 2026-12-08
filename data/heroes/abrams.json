@@ -3,14 +3,114 @@
   "nombre": "Abrams",
   "clave": "abrams",
   "apertura": {
-    "items": ["3862866912", "1437614329", "1342610602", "4139877411", "4204808176"],
+    "items": [
+      "3862866912",
+      "1437614329",
+      "1342610602",
+      "4139877411",
+      "4204808176"
+    ],
     "fuente": "https://deadlocked.gg/heroes/abrams/",
     "fecha": "2026-11-07"
   },
-  "hitos_almas": [[600, 7600], [1500, 25000]],
+  "hitos_almas": [
+    [
+      600,
+      7600
+    ],
+    [
+      1500,
+      25000
+    ]
+  ],
   "hitos_fuente": "https://blitz.gg/tr/deadlock/heroes/abrams/builds (build del 2026-10-31)",
-  "fases": [["EARLY", 8000], ["MID", 13600], ["LATE", 22400]],
+  "fases": [
+    [
+      "EARLY",
+      8000
+    ],
+    [
+      "MID",
+      13600
+    ],
+    [
+      "LATE",
+      22400
+    ]
+  ],
   "fases_fuente": "https://deadlocked.gg/heroes/abrams/ (parche 2026-10-30)",
   "ritmo_esperado_por_min": 1000,
-  "notas": "Solo Abrams por ahora. Para otro héroe hace falta su apertura, sus hitos y sus counters medidos con al menos 500 partidas."
+  "notas": "Solo Abrams por ahora. Para otro héroe hace falta su apertura, sus hitos y sus counters medidos con al menos 500 partidas. [construir_heroes] La apertura de arriba se conserva; la medida con la API está en `medido`.",
+  "medido": {
+    "apertura": {
+      "items": [
+        "3862866912",
+        "1342610602",
+        "1437614329"
+      ],
+      "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 64762 partidas, franja 51-76, desde 2026-11-26",
+      "fecha": "2026-12-06",
+      "detalle": [
+        {
+          "id": "3862866912",
+          "nombre": "Restorative Shot",
+          "costo": 800,
+          "n": 39392,
+          "compra_s": 84,
+          "wpa": 0.717,
+          "se": 0.319,
+          "grade": "better",
+          "sin_wpa": false
+        },
+        {
+          "id": "1342610602",
+          "nombre": "Close Quarters",
+          "costo": 800,
+          "n": 42947,
+          "compra_s": 194,
+          "wpa": 0.175,
+          "se": 0.272,
+          "grade": "unclear",
+          "sin_wpa": false
+        },
+        {
+          "id": "1437614329",
+          "nombre": "Melee Lifesteal",
+          "costo": 800,
+          "n": 33079,
+          "compra_s": 196,
+          "wpa": 0.541,
+          "se": 0.291,
+          "grade": "unclear",
+          "sin_wpa": false
+        }
+      ]
+    },
+    "hitos_almas": [
+      [
+        600,
+        7370
+      ],
+      [
+        1500,
+        25060
+      ]
+    ],
+    "fases": [
+      [
+        "EARLY",
+        7880
+      ],
+      [
+        "MID",
+        13670
+      ],
+      [
+        "LATE",
+        22420
+      ]
+    ],
+    "ritmo_esperado_por_min": 1000,
+    "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 64762 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25"
+  }
 }

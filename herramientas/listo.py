@@ -35,6 +35,10 @@ import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+from coach import rutas  # noqa: E402
 LIBS_OVERLAY = ("/usr/lib/libgtk4-layer-shell.so", "/usr/lib64/libgtk4-layer-shell.so")
 API = "https://api.deadlock-api.com"
 
@@ -48,7 +52,7 @@ def _run(cmd, timeout=5):
 
 
 def cuenta() -> tuple[bool, str, str]:
-    ruta = RAIZ / ".cuenta"
+    ruta = rutas.ruta_usuario(".cuenta")
     try:
         valor = ruta.read_text(encoding="utf-8").strip()
     except OSError:
@@ -67,7 +71,19 @@ def red() -> tuple[bool, str, str]:
         return False, f"sin respuesta ({type(exc).__name__})", "revisa la conexión; el coach sigue con lo local"
 
 
+def _es_windows() -> bool:
+    """Se mira en cada llamada para poder simular Windows en las pruebas."""
+    return sys.platform.startswith("win")
+
+
 def captura() -> tuple[bool, str, str]:
+    if _es_windows():
+        sys.path.insert(0, str(RAIZ))
+        from coach.fuentes import captura_windows
+        motivo = captura_windows.motivo()
+        if motivo in ("dxcam", "mss"):
+            return True, f"{motivo} (DXGI/GDI)" if motivo == "dxcam" else "mss (GDI)", ""
+        return False, motivo, "pip install dxcam   (o: pip install mss)"
     codigo, salida = _run(["busctl", "--user", "list", "--no-legend"])
     if codigo == 0 and "org.kde.KWin" in salida:
         return True, "KWin por D-Bus", ""
@@ -77,6 +93,12 @@ def captura() -> tuple[bool, str, str]:
 
 
 def overlay() -> tuple[bool, str, str]:
+    if _es_windows():
+        sys.path.insert(0, str(RAIZ))
+        from coach.ui import overlay_windows
+        if overlay_windows.disponible():
+            return True, "ventana Win32 (UpdateLayeredWindow)", ""
+        return False, "overlay de Windows no disponible", "usa Windows 10/11 con Python de python.org"
     lib = next((x for x in LIBS_OVERLAY if os.path.exists(x)), None)
     if not lib:
         return False, "falta libgtk4-layer-shell", "sudo pacman -S gtk4-layer-shell"
@@ -88,11 +110,38 @@ def overlay() -> tuple[bool, str, str]:
     return True, Path(lib).name, ""
 
 
+def tesseract() -> tuple[bool | None, str, str]:
+    """OCR del HUD (solo hace falta cuando no hay broadcast ni API en vivo)."""
+    sys.path.insert(0, str(RAIZ))
+    from coach.fuentes import hud_rapido
+    if hud_rapido.tesseract_disponible():
+        return True, hud_rapido.tesseract_bin(), ""
+    arreglo = ("winget install UB-Mannheim.TesseractOCR   (o define TESSERACT_CMD)"
+               if _es_windows() else "sudo pacman -S tesseract tesseract-data-eng")
+    return False, "no se encuentra tesseract", arreglo
+
+
+def log_juego() -> tuple[bool | None, str, str]:
+    """El console.log de Deadlock (fase de la partida sin capturar pantalla)."""
+    sys.path.insert(0, str(RAIZ))
+    from coach.fuentes import log_juego as lj
+    ruta = lj.RUTA
+    if os.path.isfile(ruta):
+        return True, ruta, ""
+    return (None, f"sin console.log en {ruta} (se crea al abrir Deadlock con -condebug)",
+            "añade -condebug a las opciones de lanzamiento de Deadlock en Steam")
+
+
 def puerto() -> tuple[bool, str, str]:
     with socket.socket() as s:
         # El servidor del coach usa allow_reuse_address: sin SO_REUSEADDR, un socket en
         # TIME_WAIT daría un «falta» falso.
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # En Windows SO_REUSEADDR deja enlazar un puerto YA ocupado (falso «libre»): ahí
+        # se usa el bloqueo exclusivo.
+        if _es_windows() and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", 8090))
             return True, "8090 libre", ""
@@ -115,12 +164,12 @@ def disco() -> tuple[bool, str, str]:
 def silencio() -> tuple[bool, str, str]:
     ruta = Path.home() / ".abrams-silencio"
     if ruta.exists():
-        return False, "modo silencio activo: no aparecerá ninguna ventana", f"rm {ruta}"
+        return False, "modo silencio activo: no aparecerá ninguna ventana", (f"del {ruta}" if _es_windows() else f"rm {ruta}")
     return True, "ventanas permitidas", ""
 
 
 def objetivo() -> tuple[bool | None, str, str]:
-    ruta = RAIZ / "salida" / "plan_actual.json"
+    ruta = rutas.ruta_usuario("salida", "plan_actual.json")
     try:
         doc = json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -151,9 +200,23 @@ CHECKS = (("cuenta", cuenta), ("red", red), ("clave API", clave_api), ("captura"
           ("overlay", overlay), ("puerto", puerto), ("disco", disco), ("silencio", silencio))
 
 
+def checks() -> tuple:
+    """Los chequeos de esta plataforma.
+
+    Linux conserva exactamente los de siempre. En Windows se añaden tesseract y el
+    console.log del juego, que allí no vienen de serie (en Linux ya los trae la
+    instalación del coach y Steam los deja en su sitio).
+    """
+    if not _es_windows():
+        return CHECKS
+    extra = (("tesseract", tesseract), ("console.log", log_juego))
+    dentro = [c for c in CHECKS if c[0] != "silencio"]
+    return tuple(dentro) + extra + (("silencio", silencio),)
+
+
 def evaluar() -> dict:
     filas = []
-    for nombre, fn in CHECKS:
+    for nombre, fn in checks():
         try:
             ok, detalle, arreglo = fn()
         except Exception as exc:                                # noqa: BLE001

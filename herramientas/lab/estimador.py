@@ -209,9 +209,7 @@ def propensiones(datos, corto, franja, accion_idx, alfa=ALFA_DIRICHLET, pesos=No
     relativa, 83 con ella, y la mediana de filas por celda pasa de 388 a 226 — se
     fragmenta poco y el Dirichlet (α=20) apenas encoge.
     """
-    n = len(datos["item"])
     corto_global = sorted({i for e in corto for i in corto[e]})
-    pos = {item: j for j, item in enumerate(corto_global)}
     nw_b = np.clip(datos["nw"].astype(np.int64) // 4000, 0, 5)
     inv_b = np.clip(datos["n_items"].astype(np.int64) // 4, 0, 2)
     rr_b = cubeta_riqueza(datos)

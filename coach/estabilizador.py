@@ -3,6 +3,11 @@ import time
 from collections import deque
 
 
+# Todo lo que describe «qué comprar ahora»: viaja junto o no viaja.
+BLOQUE_DECISION = ("recomendaciones", "decision", "camino", "plan", "objetivo", "venta",
+                   "ventas", "bolsillo", "slots", "categorias", "inventario")
+
+
 class Estabilizador:
     def __init__(self, margen_cambio=0.8, repeticiones=2, ventana=6, quietud_s=10.0):
         self.margen = margen_cambio
@@ -49,40 +54,32 @@ class Estabilizador:
         self.historial.append((t, almas))
         return problemas
 
-    # ---------- histéresis de la recomendación ----------
+    # ---------- cuántas lecturas seguidas dicen lo mismo ----------
     def _fijar_actual(self, nuevo, ahora):
         self.actual, self.contador = nuevo, 1
         self.cambio_ts = ahora
 
     def fijar(self, salida):
+        """Solo MIDE la estabilidad; ya no reordena `recomendaciones`.
+
+        Antes retenía la tarjeta anterior hasta 10 s mientras `decision`, `camino` y `plan`
+        ya traían el objetivo nuevo: el panel enseñaba un ítem arriba y otro (en verde) en
+        la tira de pasos (reportado el 2026-12-06). La histéresis ahora vive dentro del
+        motor (`politica.decidir`, memoria del objetivo vigente), que da una sola decisión
+        coherente en todas sus salidas.
+        """
         recos = salida.get("recomendaciones") or []
         if not recos:
             self.actual = None
             self.contador = 0
             return salida
-
         nuevo = recos[0]
         ahora = time.time()
-
-        # quietud mínima: no cambiar de opinión antes de `quietud_s`, salvo salto grande
-        if (self.actual is not None and nuevo["id"] != self.actual["id"]
-                and ahora - self.cambio_ts < self.quietud_s
-                and nuevo["score"] < self.actual["score"] + 3.0):
-            salida["recomendaciones"] = [self.actual] + [r for r in recos if r["id"] != self.actual["id"]]
-            salida["estable"] = True
-            return salida
-
-        if self.actual is None:
-            self._fijar_actual(nuevo, ahora)
-        elif nuevo["id"] == self.actual["id"]:
-            self.actual = nuevo
+        if self.actual is not None and nuevo["id"] == self.actual["id"]:
             self.contador += 1
         else:
-            self.contador += 1
-            if self.contador >= self.repeticiones or nuevo["score"] > self.actual["score"] + self.margen:
-                self._fijar_actual(nuevo, ahora)
-
-        salida["recomendaciones"] = [self.actual] + [r for r in recos if r["id"] != self.actual["id"]]
+            self._fijar_actual(nuevo, ahora)
+        self.actual = nuevo
         salida["estable"] = self.contador >= self.repeticiones
         return salida
 
@@ -97,7 +94,11 @@ class Estabilizador:
             salida["confianza"] = min(salida.get("confianza", 1.0), 0.35)
             salida["lectura_dudosa"] = True
             if self.anterior:
-                salida["recomendaciones"] = self.anterior.get("recomendaciones", [])
+                # Se congela la decisión ENTERA: tarjeta, camino, plan y venta salen de la
+                # misma lectura; repetir solo `recomendaciones` los desalineaba.
+                for k in BLOQUE_DECISION:
+                    if k in self.anterior:
+                        salida[k] = self.anterior[k]
         else:
             salida["lectura_dudosa"] = False
             salida = self.fijar(salida)

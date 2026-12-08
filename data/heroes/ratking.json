@@ -1,17 +1,117 @@
 {
- "id": 84,
- "nombre": "Rat King",
- "clave": "ratking",
- "apertura": {
-  "items": [
-   "3077079169",
-   "2064029594",
-   "3633614685",
-   "1009965641",
-   "3399065363"
+  "id": 84,
+  "nombre": "Rat King",
+  "clave": "ratking",
+  "apertura": {
+    "items": [
+      "3077079169",
+      "2064029594",
+      "3633614685",
+      "1009965641",
+      "3399065363"
+    ],
+    "fuente": "datos/lab.db: 17532 compras en los primeros 10 min, 6248 partidas",
+    "fecha": "2026-11-18"
+  },
+  "notas": "Apertura medida en la base. Hitos de almas y fases no se derivan: usan el respaldo de Abrams hasta que haya una fuente medida por héroe. [construir_heroes] La apertura de arriba se conserva; la medida con la API está en `medido`.",
+  "medido": {
+    "apertura": {
+      "items": [
+        "1009965641",
+        "3077079169",
+        "3633614685"
+      ],
+      "fuente": "api.deadlock-api.com item-stats (compras < 300 s) + item-wpa-stats 0-600 s; 34240 partidas, franja 51-76, desde 2026-11-26",
+      "fecha": "2026-12-06",
+      "detalle": [
+        {
+          "id": "1009965641",
+          "nombre": "Monster Rounds",
+          "costo": 800,
+          "n": 19775,
+          "compra_s": 117,
+          "wpa": 0.095,
+          "se": 0.405,
+          "grade": "unclear",
+          "sin_wpa": false
+        },
+        {
+          "id": "3077079169",
+          "nombre": "High-Velocity Rounds",
+          "costo": 800,
+          "n": 22364,
+          "compra_s": 151,
+          "wpa": 0.162,
+          "se": 0.394,
+          "grade": "unclear",
+          "sin_wpa": false
+        },
+        {
+          "id": "3633614685",
+          "nombre": "Extra Health",
+          "costo": 800,
+          "n": 11950,
+          "compra_s": 217,
+          "wpa": 1.202,
+          "se": 0.393,
+          "grade": "clearly_better",
+          "sin_wpa": false
+        }
+      ]
+    },
+    "hitos_almas": [
+      [
+        600,
+        7400
+      ],
+      [
+        1500,
+        25940
+      ]
+    ],
+    "fases": [
+      [
+        "EARLY",
+        7940
+      ],
+      [
+        "MID",
+        14000
+      ],
+      [
+        "LATE",
+        23180
+      ]
+    ],
+    "ritmo_esperado_por_min": 1040,
+    "economia_fuente": "api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 34240 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25"
+  },
+  "hitos_almas": [
+    [
+      600,
+      7400
+    ],
+    [
+      1500,
+      25940
+    ]
   ],
-  "fuente": "datos/lab.db: 17532 compras en los primeros 10 min, 6248 partidas",
-  "fecha": "2026-11-18"
- },
- "notas": "Apertura medida en la base. Hitos de almas y fases no se derivan: usan el respaldo de Abrams hasta que haya una fuente medida por héroe."
+  "hitos_almas_fuente": "medido: api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 34240 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "fases": [
+    [
+      "EARLY",
+      7940
+    ],
+    [
+      "MID",
+      14000
+    ],
+    [
+      "LATE",
+      23180
+    ]
+  ],
+  "fases_fuente": "medido: api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 34240 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25",
+  "ritmo_esperado_por_min": 1040,
+  "ritmo_esperado_por_min_fuente": "medido: api.deadlock-api.com player-performance-curve (resolución 0): almas medias de 34240 partidas, franja 51-76, desde 2026-11-26; fases = almas en EARLY 630s, MID 950s, LATE 1380s; ritmo = almas medias al min 25 / 25"
 }

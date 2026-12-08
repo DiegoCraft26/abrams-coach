@@ -16,10 +16,17 @@ class EnemyGrid(Gtk.Box):
         self.lbl_vacio = etiqueta("sin enemigos todavía", "vacio")
         self.append(self.lbl_vacio)
         self._firma = None
+        self.compacto = False
+
+    def set_compacto(self, compacto):
+        """Ventana angosta: sin KDA ni barra de almas (el nivel ya tiñe la fila)."""
+        if bool(compacto) != self.compacto:
+            self.compacto = bool(compacto)
+            self._firma = None
 
     def actualizar(self, d):
         enemigos = (d or {}).get("enemigos") or []
-        firma = tuple((e.get("heroe"), e.get("almas"), e.get("bajas"),
+        firma = (self.compacto,) + tuple((e.get("heroe"), e.get("almas"), e.get("bajas"),
                        e.get("muertes"), e.get("asistencias"),
                        e.get("nivel"), e.get("evitar_solo")) for e in enemigos)
         if firma == self._firma:
@@ -52,7 +59,7 @@ class EnemyGrid(Gtk.Box):
         caja.append(icono)
 
         nom = etiqueta(nombre, "t13 fuerte")
-        nom.set_size_request(74, -1)
+        nom.set_size_request(66 if self.compacto else 74, -1)
         # Con solo elipsis el nombre largo crecía y desalineaba la columna de almas:
         # max_width_chars fija el techo y el tooltip deja leer el nombre entero.
         elipse(nom, 10)
@@ -68,7 +75,8 @@ class EnemyGrid(Gtk.Box):
         kda = e.get("bajas")
         txt = (f"{kda}/{e.get('muertes', 0)}/{e.get('asistencias', 0)}"
                if kda is not None else "")
-        caja.append(etiqueta(txt, "kda"))
+        if not self.compacto:
+            caja.append(etiqueta(txt, "kda"))
 
         if e.get("evitar_solo"):
             marca = etiqueta("EVITAR", "etiqueta-evitar")
@@ -78,7 +86,8 @@ class EnemyGrid(Gtk.Box):
         # Barra relativa al que más almas tiene: mide la amenaza, no el valor absoluto.
         # Se dibuja con cajas y no con Gtk.LevelBar porque su "slider" interno reporta
         # tamaños mínimos negativos y GTK llena el log de avisos en cada repintado.
-        caja.append(self._barra(e.get("almas") or 0, maximo))
+        if not self.compacto:
+            caja.append(self._barra(e.get("almas") or 0, maximo))
         return caja
 
     def _barra(self, valor, maximo, ancho=64, alto=6):
