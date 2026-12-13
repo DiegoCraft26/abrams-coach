@@ -203,7 +203,7 @@ python3 coach/iconos.py                                   # baja el arte (una ve
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.12 y 3.13: baja los iconos, ejecuta la suite completa y la puerta de pintado de la UI. En local: 510+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
+La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.11, 3.12 y 3.13: baja los iconos, ejecuta la suite completa y la puerta de pintado de la UI. En local: 510+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
 
 ## Privacidad
 

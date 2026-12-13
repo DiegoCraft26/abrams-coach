@@ -1,5 +1,14 @@
 # Cambios
 
+## Sin publicar — mantenimiento (2026-12-13)
+
+- **Dependabot** (`.github/dependabot.yml`): revisión semanal de `pip` y de las acciones de GitHub, con un
+  solo PR agrupado por ecosistema para no inundar el repo.
+- **CI en Python 3.11**: el README anuncia «Python 3.11+» pero solo se probaba 3.12 y 3.13; la matriz
+  ahora cubre 3.11, 3.12 y 3.13.
+- **Dependencias con tope de versión mayor** (`Pillow<14`, `numpy<3`, `PyYAML<7`) para que una versión
+  mayor nueva no rompa una instalación limpia sin que nadie lo decida; Dependabot propone las subidas.
+
 ## v1.3.1 — 2026-12-07
 
 **Windows: experiencia directa de aplicación (instalar, abrir y cerrar con la X).**
