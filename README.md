@@ -158,7 +158,7 @@ python3 coach/iconos.py                                   # fetch game art (once
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-CI runs on Ubuntu 24.04 with GTK under Xvfb, on Python 3.12 and 3.13: it downloads the icons, runs the full suite and the paint gate for the UI. Locally: 510+ tests, and the tests that need local data say so instead of failing silently.
+CI runs on Ubuntu 24.04 with GTK under Xvfb, on Python 3.11, 3.12 and 3.13: it downloads the icons, runs the full suite and the paint gate for the UI. Locally: 510+ tests, and the tests that need local data say so instead of failing silently.
 
 ## Privacy
 
