@@ -3,7 +3,7 @@
 -r requirements.txt
 
 # Captura por GDI (siempre disponible: es el respaldo si dxcam no puede).
-mss>=9.0
+mss>=10.2.0
 
 # Captura por DXGI Desktop Duplication (docs/WINDOWS.md §1). OPCIONAL: necesita GPU con
 # salida real y `comtypes`; en un runner sin pantalla (windows-latest) no puede capturar
@@ -13,4 +13,4 @@ mss>=9.0
 dxcam; platform_system == "Windows"
 
 # Para construir el ejecutable (empaquetado/windows/build.py).
-pyinstaller>=6.0
+pyinstaller>=6.22.3
