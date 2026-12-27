@@ -4,7 +4,7 @@ Esta app **no está respaldada por Valve**. Trabaja fuera del juego: captura la 
 escritorio y consulta una API pública de terceros. Nada de lo que hace toca el proceso de
 Deadlock.
 
-Base: `informes/investigacion-reglas-y-anticheat.md` (25 fuentes, consultadas el
+Base: `informes/investigacion-reglas-y-anticheat.md` (informe local, no versionado; 25 fuentes, consultadas el
 2026-11-07), principalmente el [Acuerdo de Suscripción de Steam](https://store.steampowered.com/subscriber_agreement/?l=english)
 §4.B/§4.C, la [FAQ de VAC](https://help.steampowered.com/en/faqs/view/571A-97DA-70E9-FF74)
 y la [wiki de VAC](https://developer.valvesoftware.com/wiki/Valve_Anti-Cheat).

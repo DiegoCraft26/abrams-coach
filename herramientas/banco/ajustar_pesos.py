@@ -16,6 +16,13 @@ usaron para ajustar (`--mitad`), con `herramientas/banco_multi.py --cfg`.
 Uso:
     python3 herramientas/banco/ajustar_pesos.py --banco DIR --mitad 0 --salida pesos.json
     python3 herramientas/banco_multi.py --banco DIR --mitad 1 --cfg "$(cat pesos.json)"
+
+El candidato del Issue #6 (`pesos_candidato_2026-12-21.json`, NO adoptado) sale de:
+    python3 herramientas/banco/ajustar_pesos.py --banco DIR --mitad 0 --l2 0.2 \\
+        --fijos wpa,lift,counter,eta
+Un peso ajustable que parte de 0 es una característica nueva y la L2 no lo penaliza.
+`--fijos` no se ajustan: el WPA y el lift son evidencia de valor (imitar compras con poca
+L2 lleva el WPA a 0) y `eta` es una decisión de producto.
 """
 from __future__ import annotations
 
@@ -38,6 +45,7 @@ AJUSTABLES = [
     ("balance", +1, "balance"), ("bonus_cat", +1, "bonus_cat"), ("uso", +1, "uso"),
     ("nw_tarde", -1, "nw_tarde"), ("nw_pronto", -1, "nw_pronto"), ("slot", -1, "slot"),
     ("presupuesto", -1, "presupuesto"), ("venta", -1, "venta"),
+    ("pop_lin", +1, "pop_lin"), ("completa", +1, "completa"),
 ]
 VENTANA_S = 180
 
@@ -111,10 +119,14 @@ def _por_grupo(X, grupos, w):
     return z, zmax, suma, p
 
 
-def ajustar(X, grupos, etiqueta, w0, escala, l2, iteraciones, lr=0.03):
-    """Adam sobre −log-verosimilitud + L2 hacia w0, con w ≥ 0 en los pesos ajustables."""
+def ajustar(X, grupos, etiqueta, w0, escala, l2, iteraciones, lr=0.03, fijos=()):
+    """Adam sobre −log-verosimilitud + L2 hacia w0, con w ≥ 0 en los pesos ajustables.
+    Un peso ajustable con w0 = 0 es nuevo y no se penaliza; `fijos` (índices) no se mueven."""
     K = X.shape[1]
     w = w0.copy()
+    penaliza = np.ones(K)
+    penaliza[:len(AJUSTABLES)] = w0[:len(AJUSTABLES)] != 0
+    fijos = list(fijos)
     m = np.zeros(K)
     v = np.zeros(K)
     N = len(grupos)
@@ -125,7 +137,7 @@ def ajustar(X, grupos, etiqueta, w0, escala, l2, iteraciones, lr=0.03):
         ll = float(np.sum(z[etiqueta] - zmax - np.log(suma)))
         esperado = np.add.reduceat(p[:, None] * X, grupos, axis=0)
         grad = (xe - esperado).sum(axis=0) / N          # d(ll)/dw por estado
-        grad -= l2 * (w - w0) / escala ** 2
+        grad -= penaliza * l2 * (w - w0) / escala ** 2
         # ascenso (Adam)
         m = 0.9 * m + 0.1 * grad
         v = 0.999 * v + 0.001 * grad ** 2
@@ -134,6 +146,7 @@ def ajustar(X, grupos, etiqueta, w0, escala, l2, iteraciones, lr=0.03):
         w[:len(AJUSTABLES)] = np.maximum(w[:len(AJUSTABLES)], 0.0)   # signos fijos
         w[-2] = max(w[-2], 0.0)                                       # eta
         w[-1] = 1.0                                                   # ctx fijo
+        w[fijos] = w0[fijos]
         if it % 50 == 0:
             historia.append((it, ll / N))
     return w, historia
@@ -163,6 +176,7 @@ def main(argv=None):
     ap.add_argument("--l2", type=float, default=2.0)
     ap.add_argument("--iter", type=int, default=400)
     ap.add_argument("--semilla", type=int, default=7)
+    ap.add_argument("--fijos", default="", help="pesos que no se ajustan, separados por comas")
     ap.add_argument("--salida", default=None)
     a = ap.parse_args(argv)
     log = lambda s: print(s, file=sys.stderr, flush=True)
@@ -179,6 +193,7 @@ def main(argv=None):
     nombres = [n for n, _, _ in AJUSTABLES] + ["eta", "ctx"]
     w0 = np.array([P[n] for n, _, _ in AJUSTABLES] + [P["eta"], 1.0])
     escala = np.maximum(np.abs(w0), 0.1)
+    fijos = [nombres.index(n.strip()) for n in a.fijos.split(",") if n.strip()]
 
     # partir en dos para medir el sobreajuste (por partida, no por estado)
     pares = np.array([(hash((h, m)) & 1) for h, m, _ in meta])
@@ -199,10 +214,10 @@ def main(argv=None):
     Xv, gv, ev = sub(val)
     log(f"ajuste en {len(ent)} estados · validación interna en {len(val)}")
     antes_e, antes_v = metricas(Xe, ge, ee, w0), metricas(Xv, gv, ev, w0)
-    w, hist = ajustar(Xe, ge, ee, w0, escala, a.l2, a.iter)
+    w, hist = ajustar(Xe, ge, ee, w0, escala, a.l2, a.iter, fijos=fijos)
     despues_e, despues_v = metricas(Xe, ge, ee, w), metricas(Xv, gv, ev, w)
     # con todo: el ajuste final usa todos los estados
-    wf, _ = ajustar(X, grupos, etiqueta, w0, escala, a.l2, a.iter)
+    wf, _ = ajustar(X, grupos, etiqueta, w0, escala, a.l2, a.iter, fijos=fijos)
     log("pesos (por defecto → ajustado en la mitad → ajustado en todo):")
     for n, a0, a1, a2 in zip(nombres, w0, w, wf):
         log(f"  {n:12s} {a0:7.3f} → {a1:7.3f} → {a2:7.3f}")
@@ -211,6 +226,7 @@ def main(argv=None):
     salida = {"pesos_v2": {n: round(float(x), 4) for n, x in zip(nombres, wf)
                            if n not in ("ctx",)},
               "_meta": {"estados": len(grupos), "mitad": a.mitad, "l2": a.l2,
+                        "fijos": a.fijos,
                         "validacion_interna": {"antes": antes_v, "despues": despues_v}}}
     salida["pesos_v2"]["eta"] = round(float(wf[-2]), 4)
     if a.salida:

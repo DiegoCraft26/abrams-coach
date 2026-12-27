@@ -106,6 +106,8 @@ def _montar(tmp_path, monkeypatch, doc=None, sha="abc"):
     monkeypatch.setattr(valor, "RUTA", str(ruta))
     monkeypatch.setattr(valor, "RUTA_CORPUS", str(tmp_path / "corpus.json"))
     monkeypatch.setattr(valor, "_cache", {"ruta": None, "doc": None, "error": None})
+    # La maquinaria se prueba con el frente abierto; el contrato cerrado, al final.
+    monkeypatch.setattr(valor, "FRENTE_ITEMS_ABIERTO", True)
 
 
 def test_sin_artefacto_el_modo_es_ciego(tmp_path, monkeypatch):
@@ -163,3 +165,20 @@ def test_el_resumen_dice_cuantos_estan_medidos(tmp_path, monkeypatch):
     _montar(tmp_path, monkeypatch)
     r = valor.resumen()
     assert r["modo"] == "MEDIDO" and r["medidos"] == 1
+
+
+# --- contrato: el frente de ítems está cerrado -------------------------------
+def test_con_el_frente_cerrado_un_artefacto_valido_es_ciego(tmp_path, monkeypatch):
+    doc = _artefacto("a")
+    doc["items"]["b"] = {**_artefacto()["items"]["123"], "lcb90": 1.5, "oos_signo": True}
+    _montar(tmp_path, monkeypatch, doc)
+    monkeypatch.setattr(valor, "FRENTE_ITEMS_ABIERTO", False)
+    filas = [{"id": "a", "score": 10.0}, {"id": "b", "score": 9.8}]
+    assert valor.cargar() is not None          # el artefacto sigue sirviendo de diagnóstico
+    assert valor.modo() == "CIEGO"
+    assert valor.evidencia("a") is None
+    assert valor.preferencia(filas, 0.5) is None
+    assert valor.desempatar(filas, 0.5) == (filas, None)
+    r = valor.resumen()
+    assert r["modo"] == "CIEGO" and r["medidos"] == 2
+    assert "cerrado" in r["motivo"]

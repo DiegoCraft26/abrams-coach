@@ -34,6 +34,7 @@ import math
 
 from . import camino as camino_mod
 from . import explicador, patrones, situacionales
+from .camino import _etapa
 from .. import conocimiento_heroe as CH
 
 # Pesos por defecto: ajustados el 2026-12-06 con `herramientas/banco/ajustar_pesos.py` (logit
@@ -67,19 +68,14 @@ PESOS = {
     "histeresis": 2.5,      # ventaja del objetivo anterior mientras siga siendo válido
     "subsume": 1.0,         # un componente se descarta si su padre ya se paga y puntúa ≥ él − esto
     # filtros
+    # Señales evaluadas en el Issue #6 y APAGADAS (0): mejoran acuerdo y atasco, pero en la
+    # mitad de validación bajó «gana − pierde» (informes/lab/ALGORITMO-BANCO-2026-12-21.md).
+    "pop_lin": 0.0,         # × popularidad del ítem en esta fase (sin log)
+    "completa": 0.0,        # el ítem absorbe un componente que ya llevas
     "pick_min": 0.02,       # popularidad conservada mínima (salvo contexto o WPA claro)
     "evidencia_min": -3.0,  # WPA + ½ lift por debajo de esto no se propone sin contexto
     "eta_componente_s": 25, # solo se compra un componente si el padre queda a más de esto
 }
-
-# Etapa por precio, igual que el camino de siempre (apertura / core / spike).
-def _etapa(costo):
-    if costo <= 800:
-        return "apertura"
-    if costo <= 3200:
-        return "core"
-    return "spike"
-
 
 def pesos(cfg):
     p = dict(PESOS)
@@ -175,9 +171,7 @@ def _nw_exceso(nw, tipico, P):
 
 # Términos que suman y términos que restan. `ctx` (counters de composición) entra con peso 1.
 TERMINOS_POSITIVOS = ("wpa", "lift", "pop", "cadena", "pareja", "counter", "absorbe",
-                      "balance", "bonus_cat", "uso")
-TERMINOS_NEGATIVOS = ("nw_tarde", "nw_pronto", "slot", "presupuesto", "recuperacion",
-                      "apertura", "venta")
+                      "balance", "bonus_cat", "uso", "pop_lin", "completa")
 
 
 def combinar(P, feat):
@@ -235,7 +229,12 @@ def puntuar(ctx, conoc, cat, poseidos, t, nw, bolsillo, tasa, previo=None,
     # La apertura se cierra por piezas, no por reloj (igual que el camino de siempre): con
     # dos de 800 ya puestos no hay nada que "abrir"; mientras no, solo cuentan los ítems de
     # apertura del héroe y la restricción se apaga en rampa pasado el minuto 8.
-    peso_ap = M.peso_apertura(t_ef, cfg) if (apertura and permitir_apertura) else 0.0
+    # Con oro para un core la apertura ya no manda: pedir un 800 con 3 400 en el bolsillo
+    # es lo que la regla «con 3 200 no pidas piezas chicas» prohíbe (auditoría 2026-12-09,
+    # P3: 151322366, t 536-572 s, Close Quarters con 3 364-3 760 de oro).
+    peso_ap = (M.peso_apertura(t_ef, cfg)
+               if (apertura and permitir_apertura
+                   and bolsillo < cfg.get("apertura_bolsillo_max", 3200)) else 0.0)
 
     # Precio que debería tener cada hueco que queda: lo que hay para gastar (bolsillo + lo
     # que se farmeará hasta el final típico) repartido entre los huecos libres. Un ítem
@@ -253,6 +252,16 @@ def puntuar(ctx, conoc, cat, poseidos, t, nw, bolsillo, tasa, previo=None,
     hueco_max = max(1, max(cap.get(s, 4) - usados.get(s, 0) for s in cap))
 
     _absorbe_cache = {}
+    # El counter de un ítem solo depende de los enemigos y del conocimiento, que no cambian
+    # dentro de una decisión: se calcula una vez por ítem y no en cada una de las ~6
+    # pasadas de `puntuar` (decisión, secuencia y ventas). Era la mitad del tiempo del motor.
+    memo_counter = ctx.setdefault("_memo_counter", {})
+    cadena_de = M.mapa_cadena(poseidos, conoc)
+    # Fila del flujo por fase para cada ítem (la primera que aparece, como el bucle de antes).
+    fase_de = {}
+    for fila_f in ((conoc.get("flujo") or {}).get("fases") or {}).get(
+            str(min(3, int(t_ef // 600))), []):
+        fase_de.setdefault(fila_f["id"], fila_f)
 
     def absorbe(iid):
         if iid not in _absorbe_cache:
@@ -314,11 +323,15 @@ def puntuar(ctx, conoc, cat, poseidos, t, nw, bolsillo, tasa, previo=None,
             requiere_venta = True
 
         # --- características crudas (las mismas que ajusta `banco/ajustar_pesos.py`) ---
-        counter = (ctx["senal_datos"][iid] if iid in ctx["senal_datos"]
-                   else M._bonus_counter(iid, ctx["enemigos"], conoc, cfg, ctx["indice"]))
+        counter = ctx["senal_datos"].get(iid)
+        if counter is None:
+            counter = memo_counter.get(iid)
+            if counter is None:
+                counter = memo_counter[iid] = M._bonus_counter(
+                    iid, ctx["enemigos"], conoc, cfg, ctx["indice"])
         pareja = max((lift for otro, lift in (idx.get("pares_de") or {}).get(iid, ())
                       if otro in poseidos), default=0.0)
-        cadena = M._bonus_cadena(iid, poseidos, conoc)
+        cadena = cadena_de.get(iid, 0.0)
         tarde, pronto = _nw_exceso(nw, _nw_tipico(conoc, iid, d, heroe, M), P)
         ahorro_frac = (ahorro / costo_lista) if costo_lista else 0.0
         hueco = max(0, cap.get(slot, 4) - usados.get(slot, 0))
@@ -326,6 +339,7 @@ def puntuar(ctx, conoc, cat, poseidos, t, nw, bolsillo, tasa, previo=None,
         feat = {
             "wpa": wpa, "lift": residual * 100.0,
             "pop": math.log(max(P["pop_piso"], min(1.0, pick))),
+            "pop_lin": max(P["pop_piso"], min(1.0, pick)), "completa": 1.0 if ab else 0.0,
             "cadena": cadena, "pareja": pareja * 100.0, "counter": counter * 100.0,
             "ctx": ctx_pts, "absorbe": ahorro_frac, "balance": hueco / hueco_max,
             "bonus_cat": (1.0 - falta_bonus / 1000.0) if 0 < falta_bonus <= 1000 else 0.0,
@@ -344,12 +358,7 @@ def puntuar(ctx, conoc, cat, poseidos, t, nw, bolsillo, tasa, previo=None,
         faltan = max(0, costo - bolsillo)
         eta = int(-(-faltan // max(1.0, tasa))) if faltan else 0
 
-        info_fase = None
-        col_fase = (conoc.get("flujo") or {}).get("fases") or {}
-        for fila_f in col_fase.get(str(min(3, int(t_ef // 600))), []):
-            if fila_f["id"] == iid:
-                info_fase = fila_f
-                break
+        info_fase = fase_de.get(iid)
         # Las razones (texto) solo se arman para lo que se va a enseñar: `completar_razones`.
         args_razones = (d, iid, wpa, wpa_se, residual, pick, counter, pareja, cadena,
                         ctx_pts, info_fase, ab, ahorro, costo, costo_lista, requiere_venta,

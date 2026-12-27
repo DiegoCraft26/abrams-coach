@@ -251,7 +251,6 @@ def principal(a):
     sel_por_match = defaultdict(list)
     for (m, acc), fuera in marcas.items():
         sel_por_match[m].append(acc)
-    horas = defaultdict(set)
     for ar, ids in pedidos.items():
         try:
             filas = partidas(con, ar, sorted(ids))

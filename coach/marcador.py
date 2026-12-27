@@ -1,4 +1,4 @@
-"""Lectura del marcador de Deadlock por captura de pantalla. Sin tesseract.
+"""Lectura del marcador de Deadlock por captura de pantalla, con Tesseract y plantillas.
 
 Cómo funciona
 -------------
@@ -12,14 +12,18 @@ ancho variable (3-4 dígitos). Eso es lo que usa la detección: se barre la mita
 superior fila por fila y se busca la fila con 12 grupos cuyo ancho varíe. No se supone
 un paso de rejilla, así que no depende de la resolución ni del escalado.
 
-Los números se leen comparando cada glifo contra plantillas recortadas del propio
-juego (`coach/plantillas_digitos.npz`), con segmentación por programación dinámica
-para no confundir "11" con "4". Cuesta ~30 ms por captura y no arranca procesos.
+Las almas se leen con UNA llamada a Tesseract sobre la tira de los 12 números
+(`leer_almas_tesseract`) y el reloj con otra (`leer_reloj`), las dos por
+`hud_rapido.ocr_png`. Si Tesseract no está o devuelve una longitud que no cuadra, cada
+número se lee comparando sus glifos contra plantillas recortadas del propio juego
+(`coach/plantillas_digitos.npz`), con segmentación por programación dinámica para no
+confundir "11" con "4"; ese respaldo cuesta ~30 ms por captura y no arranca procesos.
 
 La imagen se normaliza antes a 2560x1440 para que las plantillas sirvan a cualquier
 resolución: el HUD escala con el tamaño del frame.
 
-Lo que NO hace: leer memoria del juego, inyectar, hookear o lanzar procesos externos.
+Lo que NO hace: leer memoria del juego, inyectar o hookear. El único proceso externo
+es Tesseract, sobre recortes de la captura.
 """
 import os
 
@@ -275,7 +279,6 @@ def leer_reloj(lum, bk=None, escala=10):
     """
     import re
     import subprocess
-    import tempfile
 
     from .fuentes import hud_rapido
     if not hud_rapido.tesseract_disponible():
@@ -303,15 +306,14 @@ def leer_reloj(lum, bk=None, escala=10):
     img = Image.fromarray(invertida, mode="L")
     img = img.resize((img.width * escala, img.height * escala), Image.LANCZOS)
     relleno = np.pad(np.asarray(img), 40, constant_values=255)
-    ruta = os.path.join(tempfile.gettempdir(), "abrams_reloj.png")
-    Image.fromarray(relleno, mode="L").save(ruta)
+    # PNG por stdin y Tesseract a un hilo, como el HUD (PR #10, Issue #23): mismos bytes
+    # y misma lectura que con el archivo fijo de /tmp, que dos procesos podían pisarse.
     try:
-        r = subprocess.run([hud_rapido.tesseract_bin(), ruta, "stdout", "--psm", "7",
-                            "-c", "tessedit_char_whitelist=0123456789:"],
-                           capture_output=True, text=True, timeout=10)
+        texto = hud_rapido.ocr_png(Image.fromarray(relleno, mode="L"),
+                                   ["--psm", "7", "-c", "tessedit_char_whitelist=0123456789:"]
+                                   ).strip()
     except (subprocess.SubprocessError, OSError):
         return None, 0.0
-    texto = r.stdout.strip()
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", texto)
     if not m:
         return None, 0.0
@@ -391,7 +393,6 @@ def leer_almas_tesseract(lum, y0, y1, cajas, psm=11):
     Devuelve la lista de 12 enteros, o None si no salieron exactamente 12 líneas.
     """
     import subprocess
-    import tempfile
 
     from .fuentes import hud_rapido
     if not hud_rapido.tesseract_disponible() or len(cajas) != 12:
@@ -421,17 +422,15 @@ def leer_almas_tesseract(lum, y0, y1, cajas, psm=11):
         lienzo[y:y + p.shape[0], 10:10 + p.shape[1]] = 255 - p     # invertida
         y += p.shape[0] + separacion
 
-    ruta = os.path.join(tempfile.gettempdir(), "abrams_tira_almas.png")
-    Image.fromarray(lienzo, "L").save(ruta)
     try:
-        r = subprocess.run([hud_rapido.tesseract_bin(), ruta, "stdout", "--psm", str(psm),
-                            "-c", "tessedit_char_whitelist=0123456789"],
-                           capture_output=True, text=True, timeout=30)
+        texto = hud_rapido.ocr_png(Image.fromarray(lienzo, "L"),
+                                   ["--psm", str(psm), "-c", "tessedit_char_whitelist=0123456789"],
+                                   timeout=30)
     except (subprocess.SubprocessError, OSError):
         return None
 
     valores = []
-    for linea in r.stdout.splitlines():
+    for linea in texto.splitlines():
         limpio = "".join(ch for ch in linea if ch.isdigit())
         if limpio:
             valores.append(int(limpio))
@@ -566,14 +565,3 @@ def leer_captura(ruta_o_im, mi_heroe=None, heroes=False):
                         f"{sum(1 for j in jugadores if j['heroe'])}/12 héroes")
     salida["ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return salida
-
-
-def texto_resumen(d):
-    """Resumen de una línea para logs y diagnóstico."""
-    if not d.get("ok"):
-        return f"SIN LECTURA: {d.get('motivo')}"
-    al = d["almas"]["aliados"]
-    en = d["almas"]["enemigos"]
-    t = d.get("tiempo_s")
-    reloj = f"{t // 60}:{t % 60:02d}" if isinstance(t, int) else "?"
-    return f"{reloj} · aliados {al} · enemigos {en}"

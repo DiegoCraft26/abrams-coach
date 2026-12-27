@@ -4,6 +4,7 @@ Cada instancia mantiene su propio reloj y no comparte estado global con otras.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from typing import Any, Callable
@@ -93,10 +94,8 @@ class FuenteSimulador:
             if self.t >= 2399.0:
                 self.t = 0.0
         for fn in list(self._callbacks):
-            try:
+            with contextlib.suppress(Exception):
                 fn(datos)
-            except Exception:
-                pass
         return datos
 
     def suscribir(self, fn: Callable[[dict[str, Any]], None]) -> None:

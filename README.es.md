@@ -7,7 +7,7 @@
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
 [![versión](https://img.shields.io/badge/versi%C3%B3n-1.3.1-blue)](CHANGELOG.md)
 [![licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
-[![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![plataforma](https://img.shields.io/badge/plataforma-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#plataforma)
 
 [English](README.md) · [Docs](docs/) · [Hoja de ruta](ROADMAP.md) · [Cambios](CHANGELOG.md)
@@ -125,7 +125,7 @@ El requisito de KDE es real, no una preferencia: la captura va por `org.kde.KWin
 
 ## Requisitos
 
-Python 3.11 o más, GTK 4 con PyGObject, Pillow, NumPy, PyYAML, `tesseract` y `spectacle`.
+Python 3.12 o más, GTK 4 con PyGObject, Pillow, NumPy, PyYAML, `tesseract` y `spectacle`.
 
 ```bash
 # Arch / CachyOS / Manjaro (probado)
@@ -176,7 +176,7 @@ curl -s http://127.0.0.1:8090/api/version    # con la app corriendo
 
 - **El contador de almas del HUD no se publica**: `tesseract` no acierta con la fuente del juego y falta el banco de plantillas propio. El reloj y el id sí se leen.
 - El broadcast llega 20–25 s tarde. Se muestra con su edad.
-- **La puntuación de economía es solo de Abrams**: el camino y los contras salen de sus 626 partidas. Para otro héroe el panel da su apertura y lo dice en la cabecera.
+- **La puntuación de economía necesita datos del héroe**: los 44 héroes con `data/conocimiento/<id>.json` usan los suyos en el motor v2. Un héroe sin archivo propio (o que no se reconoce) recibe su camino observado y el panel lo dice en la cabecera.
 - La interfaz está en español; este README es la versión bilingüe.
 - La calibración del HUD depende de resolución y parche; hay un calibrador.
 - El marcador solo se lee con Tab abierto.
@@ -203,7 +203,7 @@ python3 coach/iconos.py                                   # baja el arte (una ve
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.11, 3.12 y 3.13: baja los iconos, ejecuta la suite completa y la puerta de pintado de la UI. En local: 510+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
+La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.12, 3.13 y 3.14: baja los iconos, ejecuta la suite completa y la puerta de pintado de la UI. En local: 510+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
 
 ## Privacidad
 

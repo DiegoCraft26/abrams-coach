@@ -129,6 +129,30 @@ def _min_compra(conoc, iid):
     return (conoc["items"].get(str(iid)) or {}).get("min_compra")
 
 
+def _del_grafo(camino, conoc, cat, cfg, sig, excede):
+    """Sucesores del camino en el grafo, sin filtro de etapa; `excede(costo)` descarta."""
+    candidatos = []
+    for origen in camino:
+        for arista in sig.get(origen, []):
+            iid = str(arista.get("id"))
+            if iid in camino or iid not in (conoc.get("items") or {}):
+                continue
+            if not (cat.get(iid) or {}).get("comprable", True):
+                continue
+            if any(iid in _componentes([p]) for p in camino):
+                continue
+            costo = _costo(conoc, iid)
+            if costo <= 800 and _ya_hay_800(camino, conoc, cfg):
+                continue
+            if excede(costo):
+                continue
+            slot = _slot(conoc, cat, iid)
+            if slot and sum(1 for p in camino if _slot(conoc, cat, p) == slot) >= 4:
+                continue
+            candidatos.append((arista.get("n") or 0, costo, iid, slot))
+    return candidatos
+
+
 def _etapa(costo):
     if costo <= 800:
         return "apertura"
@@ -221,10 +245,10 @@ def _elegir(candidatos, perfil, camino, conoc, cat, cfg=None):
                 # medido en partidas reales. Sustituye parte del peso de la frecuencia,
                 # que sólo dice qué se compra mucho.
                 d = dw.get(str(iid)) or {}
-                dw_n = (float(d.get("norm", 0.0)) + 1) / 2
+                dw_n = (float(d.get("norm") or 0.0) + 1) / 2
                 if atras:
                     a = atras.get(str(iid)) or {}
-                    punto_atras = (float(a.get("norm", 0.0)) + 1) / 2
+                    punto_atras = (float(a.get("norm") or 0.0) + 1) / 2
                     punto = (float(cfg.get("w_freq", 0.45)) * frecuencia
                          + float(cfg.get("w_econ", 0.25)) * economia
                          + float(cfg.get("w_bal", 0.10)) * balance
@@ -300,31 +324,31 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
     cfg = {**CFG_CAMINO, **(cfg or {})}
     max_pasos = max_pasos or cfg["max_pasos"]
     perfil = perfil or {}
-    # La clave incluye las reglas que cambian la forma del camino: sin esto, un A/B
-    # en el mismo proceso devolvía el camino cacheado de la configuración anterior
-    # (y los tests se contaminaban entre sí).
+    # La clave lleva TODO lo que cambia la forma del camino (reglas, pesos, tope, puntos
+    # de los counters…): con una clave parcial, un A/B en el mismo proceso, otra fase u
+    # otra composición reusaban el camino anterior.
     clave = (getattr(heroe, "datos", {}).get("clave") if heroe is not None else None,
-             len(conoc.get("items") or {}),
-             perfil.get("clave") or "base",
-             # El tope de precio cambia con la fase y cambia el camino: sin él en la
-             # clave, un camino construido a los 25 min (tope 6 400) se reusaba a los
-             # 8 min y recomendaba Phantom Strike antes de tiempo.
-             perfil.get("tope"),
-             tuple(sorted(cfg.get("forzar_items") or ())),
-             int(cfg.get("aperturas", 3)),
-             cfg.get("sin_800_desde_s"),
-             cfg.get("sin_800_hasta_s"),
-             # La composición enemiga cambia el camino: sin ella en la clave, la
-             # segunda partida contra el mismo héroe reusaba el camino sin counter.
-             tuple(sorted(str(x) for x in (contra_datos or ()))))
-    if _CACHE["clave"] == clave and _CACHE["caminos"].get(clave):
-        return [dict(p) for p in _CACHE["caminos"][clave]]
+             len(conoc.get("items") or {}), max_pasos,
+             repr([(k, cfg.get(k)) for k in sorted(CFG_CAMINO)]),
+             perfil.get("clave") or "base", perfil.get("modo"), perfil.get("tope"),
+             tuple(sorted(str(x) for x in (perfil.get("contra") or ()))),
+             # En su orden: con puntos iguales gana el primero.
+             tuple((str(k), (d or {}).get("puntos"), (d or {}).get("razon"),
+                    bool((d or {}).get("amenaza")))
+                   for k, d in (contra_datos or {}).items()))
+    # Conocimiento y catálogo se comparan por identidad (la caché guarda la referencia, así
+    # que un `id` reciclado no puede confundirse): dos bases distintas pueden tener el
+    # mismo número de ítems.
+    if (_CACHE["clave"] == clave and _CACHE.get("conoc") is conoc
+            and _CACHE.get("cat") is cat and _CACHE["caminos"].get(clave)):
+        return _visibles(conoc, _CACHE["caminos"][clave], cfg, t, poseidos)
 
     tope = perfil.get("tope")
     items = conoc.get("items") or {}
     sig = (conoc.get("flujo") or {}).get("siguiente") or {}
     camino = _base(conoc, heroe, cfg)
     apertura_n = len(camino)
+    base = set(camino)
     contra = {str(x) for x in (perfil.get("contra") or ())}
     forzados = {str(x) for x in (cfg.get("forzar_items") or ()) if str(x) in items}
     etapa = {iid: _etapa(_costo(conoc, iid)) for iid in camino}
@@ -375,7 +399,7 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
         # El counter del rival que va arriba no tiene por qué estar en el grafo del
         # build (nadie compra Tropical Bullets tras Restorative Shot): entra como
         # candidato propio. Uno por camino, para no convertirlo en un build de counters.
-        for iid in forzados:
+        for iid in sorted(forzados):
             if iid in camino or iid not in items:
                 continue
             if not (cat.get(iid) or {}).get("comprable", True):
@@ -385,7 +409,7 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
                 continue
             candidatos.append((0, _costo(conoc, iid), iid, slot))
         if contra and not (contra & set(camino)):
-            for iid in contra:
+            for iid in sorted(contra):
                 if iid in camino or iid not in items:
                     continue
                 if not (cat.get(iid) or {}).get("comprable", True):
@@ -403,48 +427,13 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
             # Si el grafo no ofrece una pieza de la etapa que toca, se acepta la
             # siguiente mejor de cualquier etapa antes que cortar el camino. El tope de
             # precio y la etapa se relajan aquí: mejor un camino más largo que uno cortado.
-            for origen in camino:
-                for arista in sig.get(origen, []):
-                    iid = str(arista.get("id"))
-                    if iid in camino or iid not in items:
-                        continue
-                    if not (cat.get(iid) or {}).get("comprable", True):
-                        continue
-                    if any(iid in _componentes([p]) for p in camino):
-                        continue
-                    if _costo(conoc, iid) <= 800 and _ya_hay_800(camino, conoc, cfg):
-                        continue
-                    if tope and _costo(conoc, iid) > tope:
-                        continue
-                    slot = _slot(conoc, cat, iid)
-                    if slot and sum(1 for p in camino if _slot(conoc, cat, p) == slot) >= 4:
-                        continue
-                    candidatos.append((arista.get("n") or 0, _costo(conoc, iid), iid,
-                                       slot))
+            candidatos = _del_grafo(camino, conoc, cat, cfg, sig, lambda c: tope and c > tope)
         if not candidatos and tope:
             # Último recurso: se relaja el tope, pero no hasta un 6 400 antes de la
             # fase que lo permite. Antes el relleno colaba Phantom Strike al minuto 8
             # (el banco lo contaba como recomendación imposible).
-            for origen in camino:
-                for arista in sig.get(origen, []):
-                    iid = str(arista.get("id"))
-                    if iid in camino or iid not in items:
-                        continue
-                    if not (cat.get(iid) or {}).get("comprable", True):
-                        continue
-                    if any(iid in _componentes([p]) for p in camino):
-                        continue
-                    if _costo(conoc, iid) <= 800 and _ya_hay_800(camino, conoc, cfg):
-                        continue
-                    # Aquí se relaja el tope, pero no hasta un 6 400 antes de la fase
-                    # que lo permite: el relleno colaba Phantom Strike al minuto 8.
-                    if _costo(conoc, iid) >= 6400 and (tope or 0) < 6400:
-                        continue
-                    slot = _slot(conoc, cat, iid)
-                    if slot and sum(1 for p in camino if _slot(conoc, cat, p) == slot) >= 4:
-                        continue
-                    candidatos.append((arista.get("n") or 0, _costo(conoc, iid), iid,
-                                       slot))
+            candidatos = _del_grafo(camino, conoc, cat, cfg, sig,
+                                    lambda c: c >= 6400 and tope < 6400)
         if not candidatos:
             break
         # Frecuencia normalizada contra el perfil: el camino cambia con la partida.
@@ -455,7 +444,7 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
     # A/B: el ítem forzado entra al final del camino y en el sitio que le toca por su
     # `min_compra` (percentil de partida). Antes se insertaba en el paso 4 y un 6,400
     # salía al minuto 5, que es medir otra cosa.
-    for iid in forzados:
+    for iid in sorted(forzados):
         if iid in camino:
             continue
         mc = float(_min_compra(conoc, iid) or 100.0)
@@ -469,8 +458,9 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
         # Si su slot queda por encima de 4, sale la pieza más floja de ese slot
         # (menor lift residual), sin tocar la apertura ni otros forzados.
         slot_f = _slot(conoc, cat, iid)
-        mismo = [x for x in camino if _slot(conoc, cat, x) == slot_f and x not in forzados]
-        while len(mismo) + 1 > 4:
+        en_slot = [x for x in camino if _slot(conoc, cat, x) == slot_f]
+        mismo = [x for x in en_slot if x not in forzados and x not in base]
+        for _ in range(min(len(en_slot) - 4, len(mismo))):
             debil = min(mismo, key=lambda x: (conoc["items"].get(str(x)) or {}).get(
                 "lift_residual") or 0.0)
             camino.remove(debil)
@@ -490,7 +480,12 @@ def construir(conoc, cat, heroe=None, max_pasos=None, perfil=None, cfg=None,
                "etapa": etapa.get(iid, _etapa(_costo(conoc, iid))),
                "contra": marca_contra.get(iid),
                "icono": f"/icono/{iid}"} for iid in camino]
-    _CACHE.update({"clave": clave, "caminos": {clave: salida}})
+    _CACHE.update({"clave": clave, "conoc": conoc, "cat": cat, "caminos": {clave: salida}})
+    return _visibles(conoc, salida, cfg, t, poseidos)
+
+
+def _visibles(conoc, salida, cfg, t, poseidos):
+    """Copia de los pasos que todavía tienen sentido en `t` (todos si `t` es None)."""
     if t is None:
         return [dict(p) for p in salida]
     # La tira del panel solo enseña lo que todavía se puede comprar (o lo que ya
@@ -578,8 +573,13 @@ def tasa_almas(conoc, heroe, t_s, real=None):
     """
     if real is not None and 0 < real <= 90:
         return max(CFG_CAMINO["eta_min_tasa"], float(real))
-    tasa = (patrones.benchmark_almas(t_s + 60, heroe)
-            - patrones.benchmark_almas(t_s, heroe)) / 60.0
+    # Pasado el último hito la curva de referencia es plana (los 44 héroes acaban en
+    # t=1500): su pendiente daba 0 y el ETA caía al piso de 4 almas/s. Se usa la
+    # pendiente del último tramo, que es lo que se sigue farmeando en late.
+    hitos = heroe.hitos if heroe is not None else patrones.HITOS
+    t_ref = max(0.0, min(float(t_s or 0), float(hitos[-1][0]) - 60.0))
+    tasa = (patrones.benchmark_almas(t_ref + 60, heroe)
+            - patrones.benchmark_almas(t_ref, heroe)) / 60.0
     return max(CFG_CAMINO["eta_min_tasa"], tasa)
 
 
@@ -623,7 +623,7 @@ def _mejoras(conoc, cat, poseidos, superados, t):
             reversa.setdefault(str(comp), []).append(str(item))
     sig = (conoc.get("flujo") or {}).get("siguiente") or {}
     salida = []
-    for propio in poseidos:
+    for propio in sorted(poseidos):   # orden fijo: decide los empates
         base = _costo(conoc, propio)
         for up in reversa.get(propio, []):
             if up in poseidos or up in superados:
@@ -665,7 +665,6 @@ def _objetivo(conoc, cat, camino, poseidos, superados, t, contra=None, perfil=No
     """Siguiente compra: counter fuerte, upgrade de lo que llevas, o camino por fase."""
     perfil = perfil or {}
     cfg = cfg or CFG_CAMINO
-    modo = perfil.get("modo")
     mejoras = _mejoras(conoc, cat, poseidos, superados, t)
     # La apertura dura mientras no lleves las tres piezas y no pases del minuto 12.
     # Así no hay un escalón exacto en el 600 que cambie la compra entre dos lecturas
@@ -816,7 +815,7 @@ def _decidir(estado, conoc, cat, cfg=None, heroe=None, venta=None, contra=None,
     superados = _componentes(poseidos)
     # Mismo bloque de 10 s que el resto del motor: dos lecturas del mismo momento
     # tienen que dar exactamente la misma compra.
-    t_ef = (int(max(0.0, float(estado.t))) // 10) * 10
+    t_ef = (int(max(0.0, float(estado.t or 0))) // 10) * 10
     camino = construir(conoc, cat, heroe, perfil=perfil, cfg=cfg,
                        contra_datos=contra, t=t_ef, poseidos=poseidos)
     bolsillo = _bolsillo(estado, conoc)
@@ -844,7 +843,7 @@ def _decidir(estado, conoc, cat, cfg=None, heroe=None, venta=None, contra=None,
             sufijo += f" · a {falta_bonus:,} del bonus de {slot_obj}"
     costo, ahorro, lista = _costo_efectivo(conoc, cat, objetivo["id"], poseidos)
     faltan = max(0, costo - bolsillo)
-    eta = int(-(-faltan // max(1.0, tasa_almas(conoc, heroe, estado.t, real=tasa))))
+    eta = int(-(-faltan // max(1.0, tasa_almas(conoc, heroe, t_ef, real=tasa))))
 
     def ficha(iid, nombre, costo_i, ahorro_i=0, lista_i=None):
         return {"id": str(iid), "nombre": nombre, "costo": int(costo_i),
@@ -868,7 +867,8 @@ def _decidir(estado, conoc, cat, cfg=None, heroe=None, venta=None, contra=None,
             info = conoc["items"].get(comp) or {}
             comprables.append((info.get("lift_residual") or 0, comp, c_comp, info))
     if comprables:
-        _, comp, c_comp, info = max(comprables, key=lambda x: (x[0], -x[2]))
+        # El id cierra el empate: `_componentes` es un set y su orden cambia por proceso.
+        _, comp, c_comp, info = min(comprables, key=lambda x: (-x[0], x[2], x[1]))
         return {"accion": "COMPRAR", "modo": "componente", "bolsillo": bolsillo,
                 "item": ficha(comp, info.get("nombre", comp), c_comp),
                 "objetivo": ficha(objetivo["id"], objetivo["nombre"], costo,
@@ -883,8 +883,15 @@ def _decidir(estado, conoc, cat, cfg=None, heroe=None, venta=None, contra=None,
     slot = _slot(conoc, cat, objetivo["id"])
     usados = sum(1 for i in poseidos
                  if _slot(conoc, cat, i) == slot)
-    if venta and slot and usados >= 4 and costo <= bolsillo:
-        pieza = venta.get("nombre") or venta.get("vender") or "ese ítem"
+    # Sin venta calculada también es VENDER: COMPRAR era una orden que el juego no deja
+    # cumplir. El motor le pone nombre a la pieza o avisa de que no hay candidato claro.
+    # Ahí no cuenta lo que el objetivo absorbe: completar un ítem libera su hueco.
+    if not venta:
+        absorbe = _componentes([objetivo["id"]])
+        usados -= sum(1 for i in poseidos & absorbe if _slot(conoc, cat, i) == slot)
+    if slot and usados >= 4 and costo <= bolsillo:
+        venta = venta or {}
+        pieza = venta.get("nombre") or venta.get("vender") or "una pieza de ese slot"
         return {"accion": "VENDER", "modo": "slot", "bolsillo": bolsillo,
                 "item": ficha(objetivo["id"], objetivo["nombre"], costo, ahorro, lista),
                 "objetivo": ficha(objetivo["id"], objetivo["nombre"], costo,

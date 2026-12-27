@@ -37,6 +37,7 @@ Uso:
     else:
         esperar(presupuesto.faltan_s())
 """
+import contextlib
 import email.utils
 import json
 import os
@@ -147,10 +148,8 @@ def _guardar_disco():
             pass
     except (OSError, TypeError, ValueError) as exc:
         _ultimo_fallo = f"{type(exc).__name__}: {exc}"[:200]
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(temporal)
-        except OSError:
-            pass
 
 
 def _balde(nombre):

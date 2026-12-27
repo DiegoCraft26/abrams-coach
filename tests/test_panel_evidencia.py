@@ -11,7 +11,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gdk, Gio, Gtk  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
@@ -24,8 +24,11 @@ _APP = None
 def _ventana():
     """Una ventana base: GTK no deja usar widgets sin un Gtk.Application activo."""
     global _APP
+    # Sin pantalla GTK4 no lanza excepción: crear el widget mata a pytest entero (SIGSEGV).
+    assert Gdk.Display.get_default() is not None, "sin servidor gráfico (Xvfb o DISPLAY)"
     if _APP is None:
-        _APP = Gtk.Application(application_id="gg.diego.abramscoach.pruebaevidencia")
+        _APP = Gtk.Application(application_id="gg.diego.abramscoach.pruebaevidencia",
+                               flags=Gio.ApplicationFlags.NON_UNIQUE)
         _APP.register(None)
         _APP.activate()
     return _APP

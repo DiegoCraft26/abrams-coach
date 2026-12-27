@@ -20,6 +20,7 @@ Trampas que ya pagamos:
 Una sola captura a la vez en todo el proceso (`_LOCK`): el resto de los lectores espera
 milisegundos, nunca hay dos capturas en paralelo.
 """
+import contextlib
 import os
 import select
 import threading
@@ -121,10 +122,8 @@ def _pedir(metodo, caja, timeout_ms):
             except OSError:
                 pass
             finally:
-                try:
+                with contextlib.suppress(OSError):
                     os.close(rd)
-                except OSError:
-                    pass
 
         hilo = threading.Thread(target=drenar, daemon=True)
         hilo.start()

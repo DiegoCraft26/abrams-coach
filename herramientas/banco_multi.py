@@ -300,7 +300,7 @@ def _reg_viol(ac, nombre, detalle, d, reg):
         ac.ej[nombre].append({"detalle": detalle, "match_id": reg["match_id"], "t": reg["t"], "estado": d})
 
 
-def correr_heroe(env, hero_id, regs, semilla=7, ver_progreso=None):
+def correr_heroe(env, hero_id, regs, semilla=7):
     conoc, propio = env.cargar_conocimiento(hero_id)
     ac = Acum(hero_id, env.nombre(hero_id), propio)
     por = defaultdict(list)

@@ -21,10 +21,10 @@ banco. Presentar el ranking del agregado como «la build» sería inventar.
 from __future__ import annotations
 
 import json
-import math
 import os
 
 from .fuentes import api_analitica
+from .variantes import wilson
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARPETA = os.path.join(RAIZ, "data", "meta")
@@ -34,16 +34,6 @@ CATALOGO = os.path.join(RAIZ, "data", "catalogo.json")
 REL_MAX = 27.0          # % de la partida antes del cual se considera «apertura»
 COSTO_MAX = 800         # los ítems de salida cuestan 800; no se fuerza nada más caro
 MIN_MUESTRA = 2000      # por debajo de esto el winrate es ruido
-
-
-def wilson(wins, losses, z=1.96):
-    """Cota inferior del 95 % para un winrate con pocos datos."""
-    n = wins + losses
-    if n <= 0:
-        return 0.0
-    p = wins / n
-    return (p + z * z / (2 * n)
-            - z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
 
 
 def _catalogo(ruta=None):

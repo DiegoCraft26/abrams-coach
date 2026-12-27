@@ -100,6 +100,13 @@ def _asegurar_partida(conexion, match_id: int, heroe: str | None = None) -> int:
     return guardar_partida(conexion, Partida(match_id=match_id, heroe=heroe))
 
 
+def _guardar_muestra_de(conexion, match_id, ts, dato, recs_json):
+    return guardar_muestra(conexion, Muestra(
+        match_id=match_id, ts=ts, t=_flotante(dato.get("t")), estado=_texto(dato.get("estado")),
+        almas=_entero(dato.get("almas")), oro=_entero(dato.get("oro")),
+        delta=_flotante(dato.get("delta")), recs_json=recs_json))
+
+
 def importar_decisiones(conexion, salida: Path, sin_match: dict[str, int]) -> dict[str, int]:
     nuevas = {"muestras": 0, "recomendaciones": 0, "partidas": 0}
     ruta = salida / "decisiones.jsonl"
@@ -140,19 +147,7 @@ def importar_decisiones(conexion, salida: Path, sin_match: dict[str, int]) -> di
             for nombre in recs_nombres:
                 if nombre is not None:
                     items.append((str(nombre), None, None, None))
-        nuevas["muestras"] += guardar_muestra(
-            conexion,
-            Muestra(
-                match_id=match_id,
-                ts=ts,
-                t=_flotante(dato.get("t")),
-                estado=_texto(dato.get("estado")),
-                almas=_entero(dato.get("almas")),
-                oro=_entero(dato.get("oro")),
-                delta=_flotante(dato.get("delta")),
-                recs_json=recs_json,
-            ),
-        )
+        nuevas["muestras"] += _guardar_muestra_de(conexion, match_id, ts, dato, recs_json)
         for nombre, costo, alcanzable, razon in items:
             nuevas["recomendaciones"] += guardar_recomendacion(
                 conexion,
@@ -179,19 +174,7 @@ def importar_monitores(conexion, salida: Path, sin_match: dict[str, int]) -> dic
             nuevas["partidas"] += _asegurar_partida(conexion, match_id)
             recs = dato.get("recs")
             recs_json = json.dumps(recs, ensure_ascii=False) if recs is not None else None
-            nuevas["muestras"] += guardar_muestra(
-                conexion,
-                Muestra(
-                    match_id=match_id,
-                    ts=ts,
-                    t=_flotante(dato.get("t")),
-                    estado=_texto(dato.get("estado")),
-                    almas=_entero(dato.get("almas")),
-                    oro=_entero(dato.get("oro")),
-                    delta=_flotante(dato.get("delta")),
-                    recs_json=recs_json,
-                ),
-            )
+            nuevas["muestras"] += _guardar_muestra_de(conexion, match_id, ts, dato, recs_json)
             if isinstance(recs, list):
                 for rec in recs:
                     if isinstance(rec, (list, tuple)) and rec:

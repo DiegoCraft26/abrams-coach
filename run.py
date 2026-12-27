@@ -10,7 +10,7 @@ from coach import diagnostico, servidor
 from coach.motor_api import Motor
 from coach.estabilizador import Estabilizador
 from coach.nucleo_demo import aviso_vram, estado_simulado, juego_abierto, leer_conocimiento
-from coach.nucleo_vivo import (ajustar_con_hud, anotar_compras, arrancar_hud,
+from coach.nucleo_vivo import (ajustar_con_hud, anotar_compras, arrancar_hud, _heroe_del_log,
                                buscar_match, estado_desde_vivo, filtrar_por_oro,
                                medir_latencias, publicar_apertura, publicar_congelado,
                                publicar_fuera_de_partida, publicar_pantalla,
@@ -104,6 +104,37 @@ _MEMORIA_VISION = {"oro": None, "items_visibles": None}
 # el stream (abrir por `match_id` especta y gasta cuota); 60 s basta para recuperarse de
 # un 5xx pasajero sin castigar el límite de 6/hora. Ver docs/api-vivo-sin-vision.md.
 URL_REINTENTO_S = 60.0
+# Atraso máximo tolerado del broadcast respecto al reloj real (auditoría 2026-12-09, P2).
+# 151347617 llegó a ~0.25× durante 25 min y el coach publicó «en vivo» cosas del min 3.
+# Una pausa de partida > 2 min también lo dispara: la reconexión es inocua (URL cacheada,
+# no especta).
+ATRASO_MAX_S = 120.0
+
+
+def reconectar_si_atrasado(st, escucha, est, publicar, umbral=ATRASO_MAX_S):
+    """Si el stream va más de `umbral` s por detrás del reloj real, lo dice y reconecta.
+
+    Devuelve True si cortó la escucha: el bucle no debe analizar ese estado (el consejo
+    sería de otro minuto de la partida). La escucha se reabre en la vuelta siguiente con
+    la URL del TV ya resuelta (`url_ts` a 0 salta la espera de reintento).
+    """
+    atraso = float(escucha.atraso_s() or 0.0) if hasattr(escucha, "atraso_s") else 0.0
+    if atraso <= umbral:
+        return False
+    try:
+        from coach import telemetria
+        telemetria.anotar("stream_atrasado", match=st.get("match"),
+                          atraso_s=round(atraso), t=(est or {}).get("t"))
+    except Exception:                                          # noqa: BLE001
+        pass
+    publicar({"listo": False, "fuente": "en_vivo", "atraso_s": round(atraso, 1),
+              "mensaje": (f"el broadcast va {int(atraso) // 60} min {int(atraso) % 60} s "
+                          "atrasado respecto a la partida: reconectando")})
+    escucha.parar()
+    st["escucha"] = None
+    st["url_ts"] = 0.0
+    st["tick"], st["tick_desde"], st["avisado"] = None, time.time(), False
+    return True
 
 
 def _resolver_url_tv(match):
@@ -395,6 +426,12 @@ def bucle_vivo(a, analizar):
                     st["avisado"] = True
                 time.sleep(max(1.0, a.intervalo))
                 continue
+            # Datos que llegan pero LENTOS: el tick avanza y la detección de arriba no
+            # salta. Se compara el reloj de la partida con el real desde que abrió la
+            # conexión (auditoría 2026-12-09, 151347617).
+            if reconectar_si_atrasado(st, escucha, est, servidor.EST.publicar):
+                time.sleep(1.0)
+                continue
             if not est.get("yo"):
                 # Espectando una partida donde no está tu cuenta: el reloj sirve, pero
                 # no hay "yo" ni equipos. Mejor decirlo que mostrar un panel vacío.
@@ -407,20 +444,18 @@ def bucle_vivo(a, analizar):
             anotar_compras(est, conoc, items_previos, heroes_cta, compras)
             salida = analizar(crudo)
             salida["latencia"] = latencias
-            # El motor solo tiene la ruta de Abrams: si el héroe es otro, se dice. La
-            # apertura ya es del héroe correcto (coach/apertura.py), pero el camino,
-            # los contras y los ítems siguen siendo de Abrams.
+            salida["atraso_s"] = round(float(escucha.atraso_s()), 1) \
+                if hasattr(escucha, "atraso_s") else None
+            # El motor v2 decide con el conocimiento del héroe del estado
+            # (`Motor.conocimiento_para`). Solo si el héroe no se reconoce o no tiene
+            # datos propios se avisa y se pone su camino observado (Issue #13).
             heroe_jugado = (getattr(a, "mi_heroe", None) or (crudo.get("yo") or {})
                             .get("heroe") or "")
-            if heroe_jugado and str(heroe_jugado).strip().lower() not in ("abrams", "6"):
-                salida["aviso_heroe"] = f"motor solo Abrams · juegas {heroe_jugado}"
-                # Con otro héroe el motor no puede puntuar (su economía es de Abrams),
-                # pero sí se le da el camino observado de ese héroe por minuto.
-                try:
-                    from coach import camino_heroe
-                    camino_heroe.aplicar_a_salida(salida, heroe_jugado)
-                except Exception:                             # noqa: BLE001
-                    pass
+            try:
+                from coach import camino_heroe
+                camino_heroe.ajustar_por_heroe(salida, heroe_jugado)
+            except Exception:                                 # noqa: BLE001
+                pass
             salida["compras"] = list(compras)
             # Lo que el archivo local sabe de esta composición enemiga: «ya la jugaste,
             # así te fue». Sale del índice en disco (234 kB, se relee una vez por hora),
@@ -571,7 +606,7 @@ def estado_desde_ocr(lec, a, propias):
                  "(pendiente: requiere captura de partida normal)")
     return {
         "t": lec["tiempo_s"] or 0,
-        "yo": {"heroe": a.mi_heroe or _heroe_del_juego() or "Abrams", "almas": propias,
+        "yo": {"heroe": a.mi_heroe or _heroe_del_log() or "Abrams", "almas": propias,
                "items": []},
         "aliados": [{"almas": x} for i, x in enumerate(lec["almas"]["aliados"])
                     if i != (a.mi_columna if a.mi_columna is not None else -1)],
@@ -582,21 +617,15 @@ def estado_desde_ocr(lec, a, propias):
     }
 
 
-def _heroe_del_juego():
-    """El héroe que el juego dice en su console.log (modo pantalla, sin broadcast)."""
-    try:
-        from coach.fuentes import log_juego
-        return log_juego.heroe()
-    except Exception:                                      # noqa: BLE001
-        return None
-
-
 # ------------------------------------------------------------------ arranque
 
 def crear_analizador(m):
     """Motor + estabilizador + historial: lo único que un bucle necesita."""
     est = Estabilizador()
     historial = collections.deque(maxlen=240)
+    # Con qué reloj decidió el motor la última vez: "api" (broadcast, con o sin HUD
+    # aplicado) o "hud" (pantalla u OCR sin desfase medido). Issue #4.
+    reloj_motor = {"dominio": None}
 
     def con_historial(salida):
         if salida.get("almas") is not None:
@@ -606,6 +635,24 @@ def crear_analizador(m):
         return salida
 
     def analizar(d):
+        # Dos relojes (Issue #4): si el estado trae `t_motor` (reloj del broadcast), el
+        # motor decide con ese y el panel sigue mostrando `t` (reloj del HUD). Sin
+        # `t_motor` todo queda igual que antes.
+        t_pantalla = None
+        if isinstance(d, dict):
+            dominio = ("api" if d.get("t_motor") is not None
+                       or d.get("fuente") not in ("pantalla", "ocr") else "hud")
+            if reloj_motor["dominio"] not in (None, dominio):
+                # El reloj del motor cambia de fuente (pantalla sin desfase medido
+                # <-> broadcast): el salto es el desfase, no una mala lectura. Sin
+                # esto el estabilizador marcaba «el reloj retrocedió» y vaciaba las
+                # recomendaciones en el primer ciclo del broadcast.
+                est.historial.clear()
+                est.tiempo_quieto = 0
+            reloj_motor["dominio"] = dominio
+        if isinstance(d, dict) and d.get("t_motor") is not None:
+            t_pantalla = d.get("t")
+            d = {**d, "t": d["t_motor"]}
         e = m.estado_desde(d)
         # El motor mide el ritmo real de almas con estas muestras (ETA del panel).
         if isinstance(d, dict) and historial:
@@ -617,6 +664,18 @@ def crear_analizador(m):
             salida["almas_12"] = marcador_12(
                 [e.yo.almas] + [j.almas for j in e.aliados]
                 + [j.almas for j in e.enemigos])
+        if t_pantalla is not None:
+            t_motor = salida.get("t")
+            salida["t_motor"] = t_motor
+            salida["t"] = t_pantalla
+            # El historial interno sigue en reloj del motor (con él mide el ritmo de
+            # almas); el que se publica va en reloj de pantalla, como la cabecera.
+            if isinstance(t_pantalla, (int, float)) and isinstance(t_motor, (int, float)):
+                desfase = t_pantalla - t_motor
+                salida["historial"] = [
+                    {**h, "t": h["t"] + desfase}
+                    if isinstance(h.get("t"), (int, float)) else h
+                    for h in salida.get("historial") or []]
         return salida
 
     return analizar

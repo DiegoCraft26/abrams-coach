@@ -110,10 +110,7 @@ def validar(repeticiones=30, bootstrap=60, verbose=True, partidas=100000):
     # independientes. El test se hace con el número de RÉPLICAS como tamaño efectivo
     # (cluster robusto), no con el número de ítems, que sobreestima la significancia.
     n_clusters = len({f["rep"] for f in nulos})
-    if n_clusters:
-        z = (tasa_falsos - 0.05) / ((0.05 * 0.95 / n_clusters) ** 0.5)
-    else:
-        z = 0.0
+    z = (tasa_falsos - 0.05) / (0.05 * 0.95 / n_clusters) ** 0.5 if n_clusters else 0.0
     puertas["G3_clusters"] = n_clusters
     puertas["G3_observaciones"] = len(nulos)
     puertas["G3_z_vs_nominal"] = round(float(z), 3)

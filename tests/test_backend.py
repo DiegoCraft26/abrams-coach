@@ -1,4 +1,5 @@
 """Suite de backend: dominio, bus y config. Sin dependencias externas."""
+import contextlib
 import json
 import os
 import sys
@@ -157,7 +158,7 @@ def main():
     check("config fuentes dict", isinstance(cfg.fuentes, dict))
     check("config agente dict", isinstance(cfg.agente, dict))
     check("config flags dict", isinstance(cfg.flags, dict))
-    check("config agente modelo", cfg.agente.get("modelo") == "deepseek/deepseek-v4.1-flash")
+    check("config agente modelo", cfg.agente.get("modelo") == "deepseek-v4.1-flash")
 
     # ---------------- config YAML roto en /tmp ----------------
     tmpdir = tempfile.gettempdir()
@@ -211,10 +212,8 @@ def main():
 
     # limpieza
     for p in (ruta_rota, ruta_mala, ruta_json, ruta_guardar):
-        try:
+        with contextlib.suppress(OSError):
             os.remove(p)
-        except OSError:
-            pass
 
     print()
     fallos = sum(1 for v in HECHOS.values() if not v)

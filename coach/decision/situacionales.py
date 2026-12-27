@@ -78,16 +78,36 @@ SITUACIONALES = {
 # varias pruebas de amenazas los usan y quitarlos cambia el comportamiento sin medirlo).
 # `heal` y `cc` quedan cortos a propósito: con el criterio amplio salían 21 y 31 de 42 héroes y
 # la señal dejaba de distinguir. Pendiente: decidir un criterio de CC duro / cura a aliados.
+# 2026-12-21 (#17, #35): se clasificaron nurse_harrow, paradox, silver, venator y vyper (kit base
+# del API de assets y deadlock.wiki), pero solo se activa la cura de nurse_harrow: el resto no
+# pasó la puerta de CALIDAD.md (A/B en docs/amenazas-y-perfil.md) y queda en SIN_ACTIVAR.
 # Las claves tienen que ser las de data/heroes_index.json: cuatro estaban mal escritas
 # (`mcginness`, `talon`, `geist`, `arcanist`) y una composición de 5 curanderos contaba 4
 # (medido en docs/experto/mecanicas.md §4). Corregidas el 2026-11-08.
 HEROES_CON = {
-    "heal": ("dynamo", "kelvin", "wraith", "paige", "ivy", "mcginnis"),
+    "heal": ("dynamo", "kelvin", "wraith", "paige", "ivy", "mcginnis", "nurse_harrow"),
     "spirit": (
         "haze", "seven", "lash", "pocket", "grey_talon", "lady_geist", "infernus", "mcginnis", "bebop", "sinclair", "mina", "victor", "paige", "the_doorman", "graves", "deadman_danny", "celeste", "solomon"),
     "cc": ("mirage", "mcginnis", "bebop", "vindicta", "abrams", "warden"),
     "movilidad": (
         "haze", "pocket", "wraith", "vindicta", "lash", "infernus", "abrams", "dynamo", "holliday", "calico", "grey_talon", "mo_&_krill", "shiv", "ivy", "yamato", "viscous", "mirage", "sinclair", "mina", "drifter", "the_doorman", "billy", "apollo", "deadman_danny", "rem", "solomon"),
+}
+
+# Héroes que no aportan ninguna de las cuatro amenazas (revisado a propósito, no olvidado).
+SIN_AMENAZA = {
+    "rat_king": "sin curación a aliados, control duro ni habilidad que lo desplace; solo una "
+                "habilidad de daño spirit (Rat Swarm)",
+}
+
+
+# Amenazas clasificadas pero SIN efecto en el motor (nadie lee esto para puntuar). Activar una
+# exige repetir el A/B de banco y `evaluar_motor.py`.
+SIN_ACTIVAR = {
+    "nurse_harrow": ("cc",),
+    "paradox": ("spirit", "cc", "movilidad"),
+    "silver": ("cc", "movilidad"),
+    "venator": ("cc", "movilidad"),
+    "vyper": ("spirit", "cc", "movilidad"),
 }
 
 
@@ -101,11 +121,6 @@ PESO_AMENAZA = {"critico": 1.6, "alto": 1.25}
 # `tag`: el counter del crítico salía siempre vacío.
 SEÑAL_DE_TAG = {"antiheal": "heal", "antispirit": "spirit", "anticc": "cc",
                 "antimovilidad": "movilidad"}
-
-
-def tag_de(item_id):
-    info = SITUACIONALES.get(str(item_id))
-    return info["tag"] if info else None
 
 
 def info(item_id):

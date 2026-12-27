@@ -14,7 +14,6 @@ Las zonas están en fracciones del área de juego, no del escritorio.
 from __future__ import annotations
 
 import io
-import json
 
 # Medidas sobre el HUD actual (2560×1440 de área de juego, captura del 2026-11-09):
 #   arriba: el reloj en el centro y las dos cifras de almas de equipo a sus lados.
@@ -109,14 +108,3 @@ def leer_jpeg(jpeg: bytes, proveedor, timeout_s: float = 35.0) -> dict | None:
 def leer(cuadro, juego, proveedor, timeout_s: float = 35.0) -> dict | None:
     """Recorta, apila y lee. Devuelve los números o None si no hubo respuesta."""
     return leer_jpeg(tira_hud(cuadro, juego), proveedor, timeout_s=timeout_s)
-
-
-def guardar_tira(ruta: str, cuadro, juego) -> str:
-    """Deja la tira en disco: sirve para probar sin volver a gastar cuota."""
-    with open(ruta, "wb") as f:
-        f.write(tira_hud(cuadro, juego))
-    return ruta
-
-
-def como_json(datos) -> str:
-    return json.dumps(datos, ensure_ascii=False)

@@ -5,7 +5,6 @@ casos que hay que ver bien a cualquier ancho: AHORRAR, COMPRAR, VENDER, componen
 riesgo alto, nombre larguísimo, sin datos y camino vacío. Los usan las pruebas de ancho y
 `herramientas/capturar_ui.py --estado`.
 """
-import copy
 import json
 import os
 

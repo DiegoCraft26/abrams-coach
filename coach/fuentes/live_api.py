@@ -77,9 +77,15 @@ NEGADA_TTL_S = 3600.0
 _metricas = {
     "urls_pedidas": 0, "urls_de_cache": 0, "urls_de_listado": 0,
     "urls_sin_cuota": 0, "urls_en_pausa": 0, "urls_cupo_local": 0,
+    "urls_sin_tv": 0,
     "consultas": 0, "fallos": 0,
     "ultima_latencia_s": None, "ultimo_error": None,
 }
+
+
+def _es_url(valor):
+    """¿Es una URL usable? Un `broadcast_url: null` del listado no lo es."""
+    return isinstance(valor, str) and valor.startswith("http")
 
 
 def _cargar_cache_url():
@@ -95,9 +101,9 @@ def _cargar_cache_url():
     for clave, valor in guardado.items():
         try:
             mid, url, ts = int(clave), valor[0], float(valor[1])
-        except (TypeError, ValueError, IndexError):
+        except (TypeError, ValueError, LookupError):
             continue
-        if isinstance(url, str) and url.startswith("http") and ahora - ts < URL_TTL_S:
+        if _es_url(url) and ahora - ts < URL_TTL_S:
             _cache_url[mid] = (url, ts)
 
 
@@ -173,13 +179,21 @@ def _anotar(clave, valor=None):
 
 
 def _get_json(url, timeout=20.0):
-    """GET con cabeceras propias. Devuelve el JSON o levanta con el motivo legible."""
+    """GET con cabeceras propias. Devuelve el JSON o levanta con el motivo legible.
+
+    Si el fallo llega cuando el servidor ya contestó (cuerpo cortado, JSON roto), la
+    excepción lleva `respondio=True`: esa petición sí contó en su cuota.
+    """
     import urllib.error
     import urllib.request
     peticion = urllib.request.Request(url, headers=CABECERAS)
     try:
         with urllib.request.urlopen(peticion, timeout=timeout) as respuesta:
-            return json.loads(respuesta.read().decode("utf-8"))
+            try:
+                return json.loads(respuesta.read().decode("utf-8"))
+            except Exception as exc:
+                exc.respondio = True
+                raise
     except urllib.error.HTTPError as exc:
         cuerpo = ""
         try:
@@ -253,11 +267,13 @@ def urls_en_vivo(forzar=False):
         _anotar("ultimo_error", f"live/urls: {type(exc).__name__}: {exc}")
         return {}
     salida = {}
-    for fila in datos or []:
+    for fila in datos if isinstance(datos, list) else []:
         try:
-            salida[int(fila["match_id"])] = fila["broadcast_url"]
+            mid, url = int(fila["match_id"]), fila["broadcast_url"]
         except (KeyError, TypeError, ValueError):
             continue
+        if _es_url(url):
+            salida[mid] = url
     with _lock:
         _cache_lista["urls"] = dict(salida)
         _cache_lista["ts"] = ahora
@@ -386,11 +402,13 @@ def url_broadcast(match_id, forzar=False):
     except Exception as exc:                               # noqa: BLE001
         _anotar("fallos")
         _anotar("ultimo_error", f"live/url {mid}: {type(exc).__name__}: {exc}")
-        # Un fallo de red (no un HTTP con respuesta) no contó en el servidor.
-        cuota.devolver("espectador")
+        # Un fallo de red (no un HTTP con respuesta) no contó en el servidor. Si llegó a
+        # contestar, sí contó: devolver la ficha permitía pasar de las 6/hora.
+        if not getattr(exc, "respondio", False):
+            cuota.devolver("espectador")
         return None
-    url = (datos or {}).get("broadcast_url")
-    if not url:
+    url = datos.get("broadcast_url") if isinstance(datos, dict) else None
+    if not _es_url(url):
         _anotar("fallos")
         _anotar("ultimo_error", f"live/url {mid}: respuesta sin broadcast_url")
         return None
@@ -444,6 +462,10 @@ def instantanea(match_id=None, url=None, cuenta=None, heroe=None,
     error = None
     try:
         for texto in _lineas(_consulta(url), timeout=max(10.0, segundos + 5)):
+            # Con cada línea, no solo con cada fila: un stream que solo manda latidos
+            # también tiene que soltar el hilo.
+            if time.time() - arranque > segundos:
+                break
             texto = texto.strip()
             if not texto.startswith("data:"):
                 continue
@@ -467,8 +489,6 @@ def instantanea(match_id=None, url=None, cuenta=None, heroe=None,
             # Tres ticks bastan para saber cuál es el último COMPLETO: el que llega
             # mientras se lee puede estar a medias (una fila por jugador, no todas).
             if len(por_tick) >= 3:
-                break
-            if time.time() - arranque > segundos:
                 break
     except Exception as exc:                               # noqa: BLE001
         error = f"{type(exc).__name__}: {exc}"

@@ -120,6 +120,18 @@ def nombre_canonico(heroe):
     return fila.get("nombre") or None
 
 
+def tiene_propio(heroe):
+    """True si el héroe se reconoce y tiene su propio `data/conocimiento/<id>.json`.
+
+    Es lo que separa a un héroe que el motor v2 sabe jugar de uno que cae a la cadena de
+    respaldo de `cargar()` (datos globales o los de Abrams). El 0 (todos juntos) no cuenta.
+    """
+    hid = hero_id(heroe)
+    if hid is None or hid == HERO_GLOBAL:
+        return False
+    return os.path.isfile(os.path.join(CARPETA, f"{hid}.json"))
+
+
 def disponibles():
     """ids de héroe que tienen archivo propio."""
     try:

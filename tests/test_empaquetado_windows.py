@@ -373,7 +373,7 @@ def test_build_py_tiene_alias_sumas_y_nombre_del_zip():
 
 def test_requirements_windows():
     texto = (RAIZ / "requirements-windows.txt").read_text(encoding="utf-8")
-    assert "-r requirements.txt" in texto and "mss>=9.0" in texto
+    assert "-r requirements.txt" in texto and "mss>=10.2.0" in texto
     assert re.search(r'^dxcam; platform_system == "Windows"', texto, re.M)
 
 

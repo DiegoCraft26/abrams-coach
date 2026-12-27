@@ -40,12 +40,11 @@ import time
 
 from PIL import Image
 
-from .fuentes.hud_rapido import tesseract_bin
+from .fuentes.hud_rapido import ocr_png
 
 # Reloj arriba al centro, almas abajo a la izquierda y MATCH abajo a la derecha, en
 # coordenadas del escritorio completo (4480x1440).
 CAJA_RELOJ = (3150, 8, 3265, 52)
-CAJA_ALMAS = (2050, 1190, 2210, 1260)
 CAJA_ORO = (1950, 1080, 2450, 1440)
 # El id va diminuto abajo a la derecha; la caja vieja metía el minimapa y el texto
 # "SERVER CPU" y el OCR no sacaba nada. Ajustada el 2026-11-09 sobre un cuadro real.
@@ -89,22 +88,9 @@ def _ocr(im, caja, escala, whitelist, psm="7", umbral=100):
     c = im.crop(caja).convert("L")
     c = c.resize((c.width * escala, c.height * escala), Image.LANCZOS)
     c = c.point(lambda p: 255 if p > umbral else 0)
-    # Archivo ÚNICO por llamada: el reloj y el MATCH se leen desde hilos distintos y con
-    # un nombre fijo una hebra pisaba la imagen de la otra.
-    fd, ruta = tempfile.mkstemp(prefix="abrams-ocr-", suffix=".png")
-    os.close(fd)
-    try:
-        c.save(ruta)
-        salida = subprocess.run(
-            [tesseract_bin(), ruta, "stdout", "--psm", psm,
-             "-c", f"tessedit_char_whitelist={whitelist}"],
-            capture_output=True, text=True, timeout=10).stdout
-    finally:
-        try:
-            os.unlink(ruta)
-        except OSError:
-            pass
-    return salida.strip()
+    # Por stdin y con `OMP_THREAD_LIMIT=1` solo en el subproceso, como el marcador y el HUD
+    # vivo: mismos bytes que el archivo temporal de antes, sin archivo que crear y borrar.
+    return ocr_png(c, ["--psm", psm, "-c", f"tessedit_char_whitelist={whitelist}"]).strip()
 
 
 class _Cajas:

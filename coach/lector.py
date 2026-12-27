@@ -88,6 +88,17 @@ def _capturar_windows():
         return None
 
 
+def _recortado(destino):
+    """Recorta a la ventana del juego; si no puede, devuelve la captura completa."""
+    from . import ventana
+    juego = destino.replace(".png", "_juego.png")
+    try:
+        ventana.recortar_juego(destino, juego)
+        return juego
+    except Exception:
+        return destino
+
+
 def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
              devolver_imagen=False):
     """Foto del área de juego.
@@ -106,15 +117,7 @@ def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
             if os.path.abspath(destino) != os.path.abspath(BUFER_IMG):
                 import shutil
                 shutil.copy2(BUFER_IMG, destino)
-            if recortar:
-                from . import ventana
-                juego = destino.replace(".png", "_juego.png")
-                try:
-                    ventana.recortar_juego(destino, juego)
-                    return juego
-                except Exception:
-                    return destino
-            return destino
+            return _recortado(destino) if recortar else destino
         if fuente == "bufer":
             fuente = "auto"
     if sys.platform.startswith("win") and fuente in ("auto", "kwin", "windows"):
@@ -140,15 +143,7 @@ def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
         from PIL import Image
         with Image.open(destino) as im:
             return im.convert("RGB")
-    if recortar:
-        from . import ventana
-        juego = destino.replace(".png", "_juego.png")
-        try:
-            ventana.recortar_juego(destino, juego)
-            return juego
-        except Exception:
-            return destino
-    return destino
+    return _recortado(destino) if recortar else destino
 
 
 def leer_heroes(img, cfg=None):
@@ -165,30 +160,21 @@ def leer_heroes(img, cfg=None):
     return nombres
 
 
-def _ocr(img, psm=7, whitelist=None):
-    from .fuentes.hud_rapido import tesseract_bin
-    cmd = [tesseract_bin(), img, "stdout", "--psm", str(psm)]
-    if whitelist:
-        cmd += ["-c", f"tessedit_char_whitelist={whitelist}"]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
-    return r.stdout.strip()
-
-
-def recortar(img, fraccion, destino):
+def recortar(img, fraccion):
     from PIL import Image
     im = Image.open(img)
     W, H = im.size
     x, y, w, h = fraccion
     caja = (int(x*W), int(y*H), int((x+w)*W), int((y+h)*H))
-    im.crop(caja).resize(((caja[2]-caja[0])*3, (caja[3]-caja[1])*3)).save(destino)
-    return destino
+    return im.crop(caja).resize(((caja[2]-caja[0])*3, (caja[3]-caja[1])*3))
 
 
 def leer_numero(img, fraccion, cfg=None):
-    tmp = os.path.join(tempfile.gettempdir(), "dl_num.png")
-    recortar(img, fraccion, tmp)
-    txt = _ocr(tmp, psm=7, whitelist="0123456789:")
-    return txt
+    # PNG por stdin y Tesseract a un hilo, como el HUD (Issue #23): mismos bytes que el
+    # antiguo /tmp/dl_num.png, así que la misma lectura, sin archivo que pisarse.
+    from .fuentes.hud_rapido import ocr_png
+    return ocr_png(recortar(img, fraccion),
+                   ["--psm", "7", "-c", "tessedit_char_whitelist=0123456789:"], timeout=15).strip()
 
 
 def leer_tiempo(img, cfg=None):
@@ -207,28 +193,3 @@ def leer_almas(img, cfg=None):
     if not limpio:
         return None, False
     return int(limpio), True
-
-
-def detectar_heroe(img, cfg=None, plantillas=None):
-    """Compara el retrato contra las plantillas de héroes descargadas."""
-    if not plantillas:
-        return None, 0.0
-    from PIL import Image
-    import numpy as np
-    cfg = cfg or cargar_cfg()
-    tmp = os.path.join(tempfile.gettempdir(), "dl_retrato.png")
-    recortar(img, cfg["retrato"], tmp)
-    obj = np.asarray(Image.open(tmp).convert("L"), dtype=np.float32)
-    obj = (obj - obj.mean()) / (obj.std() + 1e-6)
-    mejor, punt = None, -1
-    for nombre, ruta in plantillas.items():
-        try:
-            ref = Image.open(ruta).convert("L").resize((obj.shape[1], obj.shape[0]))
-        except Exception:
-            continue
-        r = np.asarray(ref, dtype=np.float32)
-        r = (r - r.mean()) / (r.std() + 1e-6)
-        punt_actual = float((obj * r).mean())
-        if punt_actual > punt:
-            mejor, punt = nombre, punt_actual
-    return mejor, punt

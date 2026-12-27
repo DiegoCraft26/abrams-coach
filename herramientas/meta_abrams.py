@@ -20,18 +20,10 @@ from collections import Counter, defaultdict
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
+from coach.camino_heroe import tramo  # noqa: E402
+
 CACHE = os.path.join(RAIZ, "data", "replay_cache.json")
 CONOC = os.path.join(RAIZ, "data", "conocimiento.json")
-
-
-def tramo(t):
-    if t < 600:
-        return "0-10"
-    if t < 1200:
-        return "10-20"
-    if t < 1800:
-        return "20-30"
-    return "30+"
 
 
 def main():

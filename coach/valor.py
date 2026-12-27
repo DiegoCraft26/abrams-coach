@@ -3,7 +3,14 @@
 El laboratorio (`herramientas/lab/estimador.py`) escribe `datos/modelo_v2.json` con, por
 ítem, su efecto en puntos porcentuales contra la compra alternativa del shortlist, su
 intervalo al 90 %, su muestra y su etiqueta de evidencia. Este módulo lo lee en caliente
-—una vez, con caché— y expone tres cosas, nada más:
+—una vez, con caché—.
+
+**El frente de ítems está cerrado (2026-11-18, `docs/MOTOR-V2.md`)**: con 20 parches ningún
+ítem demostró efecto ni replicó. Mientras `FRENTE_ITEMS_ABIERTO` sea False el modo es CIEGO
+y no sale ningún efecto por ítem hacia el panel. El artefacto se sigue validando
+(`cargar()`, `para()`, `comparar()` para telemetría, `resumen()` para diagnóstico).
+
+Expone tres cosas principales:
 
     cargar()            el artefacto, o None si no se puede usar
     evidencia(item_id)  lo que el panel puede enseñar de ese ítem (o nada)
@@ -31,6 +38,11 @@ from coach import rutas
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUTA = str(rutas.ruta_lectura("datos", "modelo_v2.json"))
 RUTA_CORPUS = str(rutas.ruta_lectura("datos", "corpus.json"))
+
+# Reabrir exige datos nuevos (ver «Cierre del frente de ítems» en docs/MOTOR-V2.md), no solo
+# que el artefacto cargue: un artefacto íntegro no es un efecto demostrado.
+FRENTE_ITEMS_ABIERTO = False
+MOTIVO_CERRADO = "frente de ítems cerrado (2026-11-18): ningún efecto demostrado"
 
 _cache = {"ruta": None, "doc": None, "error": None}
 
@@ -82,13 +94,14 @@ def cargar(forzar=False):
 
 
 def modo():
-    """'MEDIDO' si hay artefacto válido, 'CIEGO' si no."""
-    return "MEDIDO" if cargar() is not None else "CIEGO"
+    """'MEDIDO' si el frente está abierto y hay artefacto válido, 'CIEGO' si no."""
+    valido = cargar() is not None
+    return "MEDIDO" if FRENTE_ITEMS_ABIERTO and valido else "CIEGO"
 
 
 def motivo():
     """Por qué no hay valores, en una línea (para el pie del panel)."""
-    return _cache.get("error")
+    return _cache.get("error") or (None if FRENTE_ITEMS_ABIERTO else MOTIVO_CERRADO)
 
 
 def para(item_id):
@@ -101,6 +114,8 @@ def para(item_id):
 
 def evidencia(item_id):
     """Lo que el panel puede enseñar: solo si hay intervalo, muestra y etiqueta útil."""
+    if not FRENTE_ITEMS_ABIERTO:
+        return None
     datos = para(item_id)
     if not datos:
         return None
@@ -142,7 +157,8 @@ def desempatar(filas, margen):
 
     Devuelve (filas, movido) donde `movido` es None o {de, a, lcb}.
     """
-    if not isinstance(filas, list) or len(filas) < 2 or not margen:
+    if (not FRENTE_ITEMS_ABIERTO or not isinstance(filas, list) or len(filas) < 2
+            or not margen):
         return filas, None
     doc = cargar()
     if not doc:
@@ -186,7 +202,7 @@ def preferencia(filas, margen=0.5):
     +0.5 pp y es mejor que la del ítem elegido. Si algo no se cumple, no hay aviso:
     un empate sin evidencia sigue siendo un empate.
     """
-    doc = cargar()
+    doc = cargar() if FRENTE_ITEMS_ABIERTO else None
     if not doc or not isinstance(filas, list) or len(filas) < 2:
         return None
     try:
@@ -244,13 +260,16 @@ def resumen():
     """Estado del artefacto para el pie y para el diagnóstico."""
     doc = cargar()
     if not doc:
-        return {"modo": "CIEGO", "motivo": motivo()}
+        return {"modo": "CIEGO", "motivo": _cache.get("error")}
     items = doc.get("items")
     items = items if isinstance(items, dict) else {}
     medidos = sum(1 for v in items.values()
                   if isinstance(v, dict) and v.get("etiqueta") == "medido")
+    estado = {"modo": modo()}
+    if estado["modo"] == "CIEGO":
+        estado["motivo"] = motivo()
     return {
-        "modo": "MEDIDO",
+        **estado,
         "items": len(items),
         "medidos": medidos,
         "generado": doc.get("generado"),

@@ -14,6 +14,7 @@ class Estabilizador:
         self.repeticiones = repeticiones
         self.historial = deque(maxlen=ventana)
         self.anterior = None          # última salida buena
+        self.items_anterior = None    # inventario con el que se decidió `anterior`
         self.actual = None            # recomendación fijada
         self.contador = 0
         self.tiempo_quieto = 0
@@ -89,11 +90,15 @@ class Estabilizador:
             self.historial.clear()
             self.tiempo_quieto = 0
         problemas = self.anomalias(estado)
+        items = {str(i) for i in estado.yo.items or []}
         if problemas:
             salida["notas"] = list(salida.get("notas") or []) + problemas
             salida["confianza"] = min(salida.get("confianza", 1.0), 0.35)
             salida["lectura_dudosa"] = True
-            if self.anterior:
+            # Si el inventario cambió, el bloque anterior ya no vale: pedía ítems recién
+            # comprados tras un salto del stream (auditoría 2026-12-09, #6) o los de la
+            # partida anterior al empezar otra. Se deja la decisión nueva, marcada dudosa.
+            if self.anterior and items == self.items_anterior:
                 # Se congela la decisión ENTERA: tarjeta, camino, plan y venta salen de la
                 # misma lectura; repetir solo `recomendaciones` los desalineaba.
                 for k in BLOQUE_DECISION:
@@ -103,5 +108,6 @@ class Estabilizador:
             salida["lectura_dudosa"] = False
             salida = self.fijar(salida)
             self.anterior = salida
+            self.items_anterior = items
         salida["ts"] = time.time()
         return salida

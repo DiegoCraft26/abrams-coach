@@ -63,6 +63,17 @@ def identificar(celda_im, tipo="items", top=3):
     return [(ids[i], float(mejor_punt[i])) for i in idx]
 
 
+def _mejor(celda, ids, M, umbral):
+    """Mejor plantilla para una celda, probando sus subcajas."""
+    mejor_id, mejor_p = None, 0.0
+    for sub in _subcajas((0, 0, celda.size[0], celda.size[1])):
+        punt = M @ _vec(celda.crop(sub))
+        i = int(np.argmax(punt))
+        if punt[i] > mejor_p:
+            mejor_id, mejor_p = ids[i], float(punt[i])
+    return {"id": mejor_id if mejor_p >= umbral else None, "confianza": round(mejor_p, 3)}
+
+
 def leer_celdas(img, celdas, umbral=0.55, tipo="items"):
     """Lee una lista de cajas exactas (fracciones) en vez de dividir una región."""
     im = Image.open(img).convert("RGB") if isinstance(img, str) else img.convert("RGB")
@@ -78,15 +89,7 @@ def leer_celdas(img, celdas, umbral=0.55, tipo="items"):
             if arr.std() < 0.02:
                 f.append({"id": None, "confianza": 0.0, "vacio": True})
                 continue
-            mejor_id, mejor_p = None, 0.0
-            for sub in _subcajas((0, 0, celda.size[0], celda.size[1])):
-                v = _vec(celda.crop(sub))
-                punt = M @ v
-                i = int(np.argmax(punt))
-                if punt[i] > mejor_p:
-                    mejor_id, mejor_p = ids[i], float(punt[i])
-            f.append({"id": mejor_id if mejor_p >= umbral else None,
-                      "confianza": round(mejor_p, 3)})
+            f.append(_mejor(celda, ids, M, umbral))
         salida.append(f)
     return salida
 
@@ -109,14 +112,6 @@ def leer_rejilla(img, region, nx, ny, umbral=0.60, tipo="items"):
             if arr.std() < 0.02:          # celda vacía o plana
                 fila.append({"id": None, "confianza": 0.0, "vacio": True})
                 continue
-            mejor_id, mejor_p = None, 0.0
-            for sub in _subcajas((0, 0, celda.size[0], celda.size[1])):
-                v = _vec(celda.crop(sub))
-                punt = M @ v
-                i = int(np.argmax(punt))
-                if punt[i] > mejor_p:
-                    mejor_id, mejor_p = ids[i], float(punt[i])
-            fila.append({"id": mejor_id if mejor_p >= umbral else None,
-                         "confianza": round(mejor_p, 3)})
+            fila.append(_mejor(celda, ids, M, umbral))
         salida.append(fila)
     return salida

@@ -7,7 +7,6 @@ una compra de hace minutos.
 import json
 import os
 import sys
-import threading
 import time
 import urllib.request
 
@@ -31,12 +30,16 @@ def consultar(puerto):
 
 def main():
     print("frescura del estado servido")
-    puerto = 8093
     S.EST.publicar({"listo": True, "t": 600, "almas": 1200, "fuente": "ocr"})
-    hilo = threading.Thread(target=S.arrancar, args=(puerto,), daemon=True)
-    hilo.start()
-    time.sleep(1.5)
+    srv = S.arrancar(0)                    # puerto 0: el sistema da uno libre
+    try:
+        return _comprobar(srv.server_address[1])
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
+
+def _comprobar(puerto):
     reciente = consultar(puerto)
     probar("publica edad_s", reciente.get("edad_s") is not None, f"{reciente.get('edad_s')}")
     probar("recién publicado no es rancio", reciente.get("rancio") is False)
@@ -67,10 +70,4 @@ if __name__ == "__main__":
 
 
 def test_suite():
-    """Entrada para `pytest -q`.
-
-    Las suites están escritas como scripts con `main()` que devuelve el número de
-    fallos. Este envoltorio las expone a pytest sin cambiar su comportamiento
-    (siguen corriendo también con `python3 tests/<archivo>.py`).
-    """
     assert main() == 0

@@ -8,15 +8,16 @@ banda antes de recortar, así el desplazamiento del HUD no rompe la lectura.
 Las cajas viven en `config/coach.yaml` (sección `hud`) en coordenadas del escritorio y se
 escalan según el tamaño real del cuadro. Nada de magia: si el HUD cambia, se recalibra.
 """
+import io
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 from PIL import Image
 
 # Cajas por defecto para 4480×1440 con el juego en DP-2 (x=1920..4480), medidas en la
@@ -131,13 +132,17 @@ class MarcoPerezoso:
         self.capturas = 0
         self.errores = 0
 
+    def monitor(self):
+        """Cuadro del monitor del juego (se captura una vez), o None si no se puede."""
+        if self._una_vez and self._cuadro is None:
+            self._cuadro, self._origen = _capturar_monitor(self._caja)
+            if self._cuadro is not None:
+                self.capturas += 1
+        return self._cuadro
+
     def crop(self, caja):
         if self._una_vez:
-            if self._cuadro is None:
-                self._cuadro, self._origen = _capturar_monitor(self._caja)
-                if self._cuadro is not None:
-                    self.capturas += 1
-            if self._cuadro is not None:
+            if self.monitor() is not None:
                 # Las cajas vienen en coordenadas del escritorio; el cuadro es el
                 # monitor, así que hay que descontar su origen. Si el marco ya es un
                 # monitor suelto, las cajas se escalan relativas a él (ver `_escalar`).
@@ -209,6 +214,15 @@ def _escalar(caja, tamano):
     return (int(caja[0] * fx), int(caja[1] * fy), int(caja[2] * fx), int(caja[3] * fy))
 
 
+# Tesseract compilado con OpenMP abre un hilo por núcleo en cada proceso, y aquí se lanzan
+# dos a la vez (reloj y oro). Medido en 4 vCPU: uno solo tarda lo mismo con o sin el
+# límite (82 ms), pero dos en paralelo pasan de 192 ms a 105 ms con un hilo cada uno. El
+# texto leído es el mismo (es lo que recomienda Tesseract al correr varios procesos). Si
+# el usuario ya fijó `OMP_THREAD_LIMIT`, se respeta.
+def _entorno_tesseract():
+    return {**os.environ, "OMP_THREAD_LIMIT": os.environ.get("OMP_THREAD_LIMIT", "1")}
+
+
 def _otsu(recorte):
     """Umbral que mejor separa tinta de fondo en ESE recorte (Otsu).
 
@@ -253,22 +267,24 @@ def _ocr(imagen, caja, escala=6, whitelist="0123456789:", psm="7", umbral=140):
                              Image.LANCZOS)
     corte = _otsu(recorte) if umbral is None else umbral
     recorte = recorte.point(lambda p: 255 if p > corte else 0)
-    # Archivo ÚNICO por llamada: el reloj y el oro se leen en paralelo y, compartiendo
-    # nombre, una hebra pisaba la imagen de la otra (leía 3,807 donde decía 9,801).
-    fd, ruta = tempfile.mkstemp(prefix="abrams-hud-", suffix=".png")
-    os.close(fd)
-    try:
-        recorte.save(ruta)
-        salida = subprocess.run(
-            [tesseract_bin(), ruta, "stdout", "--psm", psm,
-             "-c", f"tessedit_char_whitelist={whitelist}"],
-            capture_output=True, text=True, timeout=10).stdout
-    finally:
-        try:
-            os.unlink(ruta)
-        except OSError:
-            pass
-    return salida.strip()
+    return ocr_png(recorte, ["--psm", psm, "-c", f"tessedit_char_whitelist={whitelist}"]).strip()
+
+
+def ocr_png(imagen, opciones, timeout=10):
+    """Texto que Tesseract lee en `imagen` (PIL). Lo usan también el marcador y el lector.
+
+    El PNG va por la entrada estándar (`tesseract stdin`), no por un archivo temporal:
+    son los mismos bytes, así que la lectura es la misma, y se ahorra crear, escribir y
+    borrar un archivo en cada lectura (~2 ms). Tampoco hay nombre que dos hebras o dos
+    procesos puedan pisarse (el reloj y el oro se leen en paralelo; con un archivo
+    compartido una hebra leía la imagen de la otra: 3,807 donde decía 9,801).
+    """
+    png = io.BytesIO()
+    imagen.save(png, format="PNG")
+    salida = subprocess.run([tesseract_bin(), "stdin", "stdout", *opciones],
+                            input=png.getvalue(), capture_output=True, timeout=timeout,
+                            env=_entorno_tesseract()).stdout
+    return salida.decode("utf-8", "replace")
 
 
 def _parecido(pixel, color, tolerancia):
@@ -285,18 +301,18 @@ def detectar_bloque_oro(cuadro, banda, color=None, tolerancia=40, minimo=8):
         return None
     zona = cuadro.crop(banda).convert("RGB")
     ancho, alto = zona.size
-    pixeles = zona.load()
-    xs, ys = [], []
     paso = 2                       # muestreo: 4× más rápido y sobra para un bloque grande
-    for y in range(0, alto, paso):
-        for x in range(0, ancho, paso):
-            if _parecido(pixeles[x, y], color, tolerancia):
-                xs.append(x)
-                ys.append(y)
+    # Lo mismo que recorrer píxel a píxel con `_parecido` (mismos píxeles muestreados, misma
+    # comparación por canal), pero con numpy: ~5 ms → <1 ms en la banda por defecto.
+    canales = min(3, len(color))
+    muestra = np.asarray(zona)[::paso, ::paso, :canales].astype(np.int32)
+    referencia = np.asarray(list(color)[:canales], dtype=np.float64)
+    parecidos = (np.abs(muestra - referencia) <= tolerancia).all(axis=2)
+    ys, xs = np.nonzero(parecidos)
     if len(xs) < minimo:
         return None
-    x0, x1 = min(xs), max(xs)
-    y0, y1 = min(ys), max(ys)
+    x0, x1 = int(xs.min()) * paso, int(xs.max()) * paso
+    y0, y1 = int(ys.min()) * paso, int(ys.max()) * paso
     if (x1 - x0) < 6 or (y1 - y0) < 6:
         return None
     margen = 6
@@ -304,12 +320,38 @@ def detectar_bloque_oro(cuadro, banda, color=None, tolerancia=40, minimo=8):
             banda[0] + min(ancho, x1 + margen), banda[1] + min(alto, y1 + margen))
 
 
+def _cuadro_a_leer(cuadro, cajas):
+    """El monitor ya capturado si las cajas son las de defecto; si no, el mismo cuadro.
+
+    `MarcoPerezoso.size` es el tamaño del escritorio, cacheado varios minutos. Escalar por
+    él solo acierta en 4480×1440: con dos monitores iguales, o tras cambiar la resolución,
+    el recorte caía fuera del HUD y el reloj desaparecía sin ningún error. El tamaño del
+    monitor capturado no se puede quedar viejo. Las cajas propias de `coach.yaml` sí están
+    en coordenadas del escritorio y siguen por `MarcoPerezoso.crop`.
+
+    Capturar aquí, antes de lanzar las dos hebras, evita además que cada una pida su
+    propio monitor.
+    """
+    if not isinstance(cuadro, MarcoPerezoso):
+        return cuadro
+    monitor = cuadro.monitor()
+    de_defecto = all(tuple(cajas[k]) == CAJAS_DEFECTO[k]
+                     for k in ("reloj", "banda_oro", "oro"))
+    if monitor is not None and de_defecto and _es_monitor_unico(monitor.size):
+        return monitor
+    return cuadro
+
+
 def leer(cuadro, cajas=None, color_oro=None, tolerancia=40):
-    """Devuelve {'t', 'oro', 'ms_reloj', 'ms_oro', 'caja_oro'} y los tiempos reales."""
+    """Devuelve {'t', 'oro', 'ms_reloj', 'ms_oro', 'caja_oro'} y los tiempos reales.
+
+    Si falla el OCR del oro, el reloj se devuelve igual y el motivo va en `error_oro`.
+    """
     cajas = {**CAJAS_DEFECTO, **(cajas or {})}
+    cuadro = _cuadro_a_leer(cuadro, cajas)
     tamano = cuadro.size
     salida = {"t": None, "oro": None, "caja_oro": "fija",
-              "ms_reloj": None, "ms_oro": None}
+              "ms_reloj": None, "ms_oro": None, "error_oro": None}
 
     # Reloj y oro son dos recortes independientes: se leen en paralelo. Tesseract tarda
     # ~90 ms solo en arrancar, así que en serie el ciclo era 269 ms y en paralelo baja a
@@ -317,7 +359,8 @@ def leer(cuadro, cajas=None, color_oro=None, tolerancia=40):
     def _reloj():
         t0 = time.perf_counter()
         texto = _ocr(cuadro, _escalar(cajas["reloj"], tamano), 6, "0123456789:", "7")
-        m = re.search(r"(\d{1,2}):(\d{2})", texto)
+        # Segundos de 00 a 59: «9:75» es una mala lectura, no las 10:15.
+        m = re.search(r"(\d{1,2}):([0-5]\d)", texto)
         return (int(m.group(1)) * 60 + int(m.group(2)) if m else None,
                 round((time.perf_counter() - t0) * 1000, 1))
 
@@ -344,7 +387,11 @@ def leer(cuadro, cajas=None, color_oro=None, tolerancia=40):
         f_reloj = pool.submit(_reloj)
         f_oro = pool.submit(_oro)
         t, ms_reloj = f_reloj.result()
-        oro, origen, ms_oro = f_oro.result()
+        try:
+            oro, origen, ms_oro = f_oro.result()
+        except Exception as exc:                          # noqa: BLE001
+            oro, origen, ms_oro = None, "fija", None
+            salida["error_oro"] = f"{type(exc).__name__}: {exc}"
 
     salida.update({"t": t, "oro": oro, "caja_oro": origen,
                    "ms_reloj": ms_reloj, "ms_oro": ms_oro})

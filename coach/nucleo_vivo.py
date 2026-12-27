@@ -39,6 +39,13 @@ def olvidar_reloj_hud():
     _RELOJ_HUD["ts"] = 0.0
 
 
+def _desfase_vigente():
+    """Desfase HUD-broadcast medido en los últimos 300 s, o None si no hay."""
+    if _RELOJ_HUD["desfase"] is not None and time.time() - _RELOJ_HUD["ts"] < 300:
+        return _RELOJ_HUD["desfase"]
+    return None
+
+
 def _heroe_del_log():
     try:
         from coach.fuentes import log_juego
@@ -331,6 +338,14 @@ def publicar_pantalla(estado_hud, analizar, latencias=None, conoc=None,
         "fuente": "pantalla",
         "notas": _notas_pantalla(oro),
     }
+    # Issue #4: si el broadcast acaba de medir el desfase, el motor sigue con el reloj
+    # de la API también aquí. Si no, al volver al broadcast el reloj del motor
+    # «retrocedía» el desfase entero y el estabilizador vaciaba las recomendaciones.
+    desfase = _desfase_vigente()
+    # Un reloj de motor negativo es un desfase de la partida anterior: no vale.
+    if desfase is not None and int(t) - desfase >= 0:
+        crudo["t_motor"] = int(t) - desfase
+        crudo["desfase_hud_s"] = round(desfase, 1)
     # Fase real del juego según el console.log: sirve para decir «en partida» sin
     # adivinar cuando no hay broadcast ni HUD legible.
     try:
@@ -490,6 +505,12 @@ def ajustar_con_hud(crudo, estado_hud, latencias, sin_hud):
     volvía al del TV y el panel daba un salto de ~80 s (medido el 2026-11-09). Por eso
     se guarda el desfase HUD-broadcast y se sigue aplicando unos segundos aunque la
     lectura de ese instante no llegue.
+
+    Dos relojes (Issue #4): `crudo["t"]` queda con el reloj de pantalla (HUD), que es
+    el que muestra el panel y el que ya guardaba el registro. Cuando se aplica el HUD
+    se añaden `crudo["t_motor"]` (reloj del broadcast/API, el que usa el motor para sus
+    ventanas por minuto y fase) y `crudo["desfase_hud_s"]`. Sin HUD no se añade nada y
+    el estado queda exactamente como antes.
     """
     api_t = crudo.get("t") or 0
     edad_hud = time.time() - (estado_hud.get("ts") or 0.0)
@@ -500,6 +521,8 @@ def ajustar_con_hud(crudo, estado_hud, latencias, sin_hud):
         _RELOJ_HUD["desfase"] = h_t - api_t
         _RELOJ_HUD["ts"] = time.time()
         crudo["t"] = h_t
+        crudo["t_motor"] = api_t
+        crudo["desfase_hud_s"] = round(h_t - api_t, 1)
         # Diferencia real entre lo que ve el jugador y lo que manda el TV de
         # Valve: es la latencia del broadcast, medida, no estimada.
         latencias["broadcast_s"] = round(h_t - api_t, 1)
@@ -508,11 +531,12 @@ def ajustar_con_hud(crudo, estado_hud, latencias, sin_hud):
             sum(x for x in (estado_hud.get("ms_reloj"),
                             estado_hud.get("ms_oro")) if x) or 0, 1)
         nota = f"HUD OCR: reloj {h_t//60}:{h_t%60:02d}"
-    elif (not sin_hud and _RELOJ_HUD["desfase"] is not None
-          and time.time() - _RELOJ_HUD["ts"] < 300):
+    elif not sin_hud and _desfase_vigente() is not None:
         # Sin lectura nueva, pero el desfase sigue valiendo: mejor un reloj estable
         # con el desfase de hace 20 s que uno que salta 80 s atrás.
         crudo["t"] = api_t + _RELOJ_HUD["desfase"]
+        crudo["t_motor"] = api_t
+        crudo["desfase_hud_s"] = round(_RELOJ_HUD["desfase"], 1)
         nota = "reloj del broadcast + desfase del HUD"
     else:
         nota = "reloj del broadcast"

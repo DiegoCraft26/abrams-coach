@@ -1,5 +1,70 @@
 # Cambios
 
+## Sin publicar — cierre de pendientes y fixes reales (Opus 5.6 + Duet, 2026-12-21)
+
+- **Plantillas (`coach/plantillas.py`)**: `Banco.costo` y `Banco.mejor` comparan contra una matriz por clase guardada en memoria (respeta orden Fortran, mismo costo bit a bit y mismo desempate; `tests/test_plantillas_vectorizado.py`). Con el banco real, `mejor` baja de ~205 a ~80 µs y leer 4 glifos de ~59 a ~28 ms.
+- **`ROADMAP.md`**: puesto al día con el código (aviso de riesgo y marcador por Tesseract hechos, `/v1/sql` sin uso, y F2.1, F3.4, F3.5 y F5.1 marcados a medias con lo que falta).
+- **Motor (`coach/motor.py`)**: tolera `lift_residual`, `counters` y `t` ausentes/`None`; no cachea `{}` si falla `componentes.json`; cuenta hueco/costo desde el catálogo para ítems sin muestra; no muestra evidencia de Abrams en héroe desconocido (`tests/test_motor_datos_incompletos.py`).
+- **Fuentes en vivo (`coach/fuentes/live_api.py`, `hud_rapido.py`)**: arregla `KeyError('urls_sin_tv')`, `broadcast_url: null`, JSON inesperado, dict en caché de disco al importar, cuerpos cortados devolviendo ficha de espectador ya gastada, `instantanea` colgada con solo latidos; en `hud_rapido.py`, escalado por monitor real capturado (F2.5), captura única antes de lanzar hilos, `error_oro` sin descartar reloj y descarte de segundos ≥ 60 (`tests/test_fuentes_regresiones.py`).
+- **Camino (`coach/decision/camino.py`, política heredada)**: 8 bugs reales corregidos (filtro en acierto de caché, `t` nulo y bloque de 10 s, clave de caché completa, `VENDER` con slot lleno sin venta, desempates deterministas por id, `norm: null`, apertura con forzados, `t` negativo; `tests/test_camino_regresion.py`). Sin cambios de decisión en política v2 de producción.
+- **Modo en vivo (auditoría 2026-12-09, #6 y #8)**: `IncompleteRead` entra en reconexión y trozos sin `yo` conservan equipos (`coach/en_vivo.py`); el estabilizador solo congela si el inventario no cambió (`coach/estabilizador.py`); `decisiones.jsonl` añade `notas` y `broadcast_s` (`coach/registro.py`); `tests/test_vivo_run.py` aislado del `console.log` real.
+- **Pruebas GTK y `sincronizar_publico.sh`**: `tests/conftest.py` salta candados `/tmp/.tX<n>-lock` huérfanos y espera a `-displayfd` de su propio Xvfb (elimina segfaults GTK4); `Gtk.Application` usa `NON_UNIQUE` en `test_panel_evidencia.py` y `test_revision_adversarial.py`; `herramientas/sincronizar_publico.sh` acepta un worktree como origen privado.
+
+## Sin publicar — los tags de los 6 héroes nuevos no pasan la puerta: queda solo la cura (Issue #35)
+
+- De lo activado en el PR #18 queda solo `nurse_harrow` en `heal`. `spirit`, `cc` y `movilidad` de esos héroes pasan a `situacionales.SIN_ACTIVAR`: clasificación documentada que el motor no lee. Sin cambios en pesos ni datos de conocimiento. `tests/datos/huella_motor.json` regenerada.
+- A/B de las 16 combinaciones de señales en `docs/amenazas-y-perfil.md`. Contra la base previa a #18: atasco barato / oro 40.58 / 16.73 → 40.53 / 16.73 %, rareza 4.52 % igual, acuerdo gana / pierde 17.58 / 15.13 → 17.58 / 15.11 %, residual +0.0170 y ΔW +0.52 pp iguales, diversidad 28 y estabilidad 49.6 % iguales, invariantes 0.
+
+## Sin publicar — último Tesseract por stdin (Issue #33)
+
+- **`coach/hud.py`** (`leer_hud` y `leer_match_id`, que la API en vivo usa para el id de partida) manda el PNG a Tesseract por stdin con `OMP_THREAD_LIMIT=1` solo en el subproceso, con `hud_rapido.ocr_png` como el HUD vivo, el marcador y el lector. Ya no crea ni borra un archivo temporal por lectura. Mismos bytes y mismas opciones de Tesseract que antes: `tests/test_rendimiento_equivalencia.py` lo comprueba byte a byte contra la función anterior, y con Tesseract instalado compara también el texto leído.
+- **Medición**: `herramientas/bench_motor.py --hud` mide además `coach.hud` sobre cuadros sintéticos en disco, sola y con `hud_rapido` leyendo a la vez, e imprime el sha256 de lo leído para comparar ramas con `--raiz`. En el escritorio de 16 hilos (revisión del PR #34): mismas lecturas en master y en la rama; sola 338 → 340 ms y con `hud_rapido` a la vez 403 → 387 ms, dentro del ruido. El cambio se queda por quitar el archivo temporal y leer igual que el resto, no por velocidad.
+- Cabecera de `coach/marcador.py` corregida: decía «Sin tesseract» y que no lanzaba procesos externos, pero el reloj y la tira de almas van con Tesseract (las plantillas son el respaldo).
+
+## Sin publicar — tags situacionales de los 6 héroes que faltaban (Issue #17, PR #18)
+
+- `situacionales.HEROES_CON` clasifica a los 6 héroes que no estaban en ninguna amenaza, con la evidencia de su kit en el PR #18: `nurse_harrow` heal + cc; `paradox` spirit + cc + movilidad; `silver` cc + movilidad; `venator` cc + movilidad; `vyper` spirit + cc + movilidad; `rat_king` queda en `SIN_AMENAZA`. No cambian pesos. Prueba nueva: `tests/test_situacionales_cobertura.py`; `tests/datos/huella_motor.json` regenerada porque las decisiones cambian a propósito.
+- **Banco** (8 800 estados, `--max-por-heroe 200`, semilla 7; cifras del PR #18): invariantes y excepciones 0 / 0 antes y después; flip 7.0 % sin cambio; atasco barato / oro 40.58 / 16.73 → 42.69 / 18.23 %; rareza 4.52 → 4.66 %; acuerdo gana / pierde 17.58 / 15.13 → 17.01 / 14.69 %. La mayor parte del atasco extra viene de `cc`, que pasa de 6 a 11 héroes.
+- **Abrams** (`evaluar_motor.py --partidas 200`): residual top-1 +0.0170 → +0.0164 y ΔW +0.52 → +0.48 pp (antes: `informes/lab/ALGORITMO-BANCO-2026-12-21.md`; después: auditoría del Issue #32). En la muestra versionada (`--cache data/replay_muestra.json --partidas 60 --max-estados 800`) el cambio cae justo en el merge del PR #18: +0.0184 → +0.0178 y +0.82 → +0.77 pp, iguales desde el PR #8 hasta antes de #18 y desde #18 hasta hoy. Abrams también cambia porque sus rivales pueden ser estos héroes.
+- Deshacer: revertir el merge del PR #18 (`0de2de9`) y regenerar la huella.
+
+## Sin publicar — herramientas y limpieza (Issues #16, #20, #21, #25)
+
+- Arrancan los scripts de `herramientas/calibracion/` y `herramientas/datos/optimizar.py`, que morían con `NameError` (#19); `optimizar.py` escribe en `data/` desde cualquier carpeta y `empaquetar.sh` ya no deja el servidor de prueba vivo (#22); −144 líneas de Python sin cambiar comportamiento (#24); restos rotos u obsoletos corregidos o documentados (#26). Sin cambios en el motor ni en los datos.
+
+## Sin publicar — cabos sueltos (Issue #30)
+
+- Se retiran `coach/barra.py` (sin ninguna referencia) y `herramientas/calibracion/verificar_ui_web.py` (selectores de la interfaz anterior, Playwright fuera de las dependencias; la comprobación visual que hacía estaba rota y sin uso — si se quiere recuperar una puerta visual, va en otro Issue).
+- `tests/test_servidor.py` pide un puerto libre (`arrancar(0)`) y cierra el servidor al terminar, en vez del 8093 fijo.
+- Fuera 4 parámetros sin uso que marcó vulture; `frame` del manejador de señales queda como `_frame` porque la firma la exige `signal`.
+
+## Sin publicar — evidencia por ítem apagada (Issue #27)
+
+- El panel deja de enseñar la evidencia AIPW y el aviso «el laboratorio prefiere X»: el frente de ítems estaba cerrado desde el 2026-11-18 pero el código seguía en MEDIDO. `valor.FRENTE_ITEMS_ABIERTO = False`; el artefacto y la telemetría `valor_desacuerdo` se conservan. La puntuación y las recomendaciones no cambian.
+
+## Sin publicar — Tesseract del marcador como el del HUD (Issue #23)
+
+- **Marcador y lector**: `coach/marcador.py` (reloj y tira de almas) y `coach/lector.py` mandan el PNG por stdin con `OMP_THREAD_LIMIT=1` solo en el subproceso, con la misma función que el HUD (`hud_rapido.ocr_png`). Se acaban los archivos fijos `/tmp/abrams_reloj.png`, `/tmp/abrams_tira_almas.png` y `/tmp/dl_num.png`. Mismas lecturas. En 4 vCPU, una lectura sola tarda lo mismo (~360 ms), y con el HUD leyendo a la vez baja de ~1,5 s a ~0,4 s.
+- **Medición**: `herramientas/bench_motor.py --marcador` mide `leer_captura`, el reloj, las almas y el lector sobre marcadores sintéticos, también con el HUD en paralelo, e imprime el sha256 de lo leído para comparar ramas con `--raiz`.
+
+## Sin publicar — rendimiento del camino caliente (Issue #5)
+
+- **Motor sin cambiar decisiones**: el ajuste de counters se guarda por héroe (antes una sola entrada que se rehacía al alternar héroes, ~50 ms) y sus sumas fijas se arman una vez; el counter de cada ítem se calcula una vez por decisión y la cadena en una sola pasada. Muestra versionada: 10.3 → 4.4 ms de media, p95 61 → 6.6 ms (escritorio de 16 hilos: 9.8 → 4.4 ms, p95 68 → 6.2 ms). Los máximos aislados aún llegan a 40-80 ms: el objetivo de 20 ms se cumple en el p95, no en cada llamada. La primera decisión baja de ~75 a ~8 ms porque el ajuste de Abrams pasa a la construcción de `Motor` (que sube de ~6-10 a ~31-36 ms, una vez por proceso).
+- **HUD**: Tesseract corre con `OMP_THREAD_LIMIT=1` (salvo que ya esté fijado) porque reloj y oro se leen en paralelo; el PNG va por stdin en vez de un archivo temporal, y la búsqueda del oro por color usa numpy (~8 → <1 ms). Mismas lecturas. La ganancia del límite de hilos depende de la máquina: en 4 vCPU la lectura pasaba de segundos a ~100 ms, pero en el escritorio de 16 hilos la diferencia queda dentro del ruido (~170-185 ms en ambas ramas).
+- **Pruebas y medición**: `tests/test_rendimiento_equivalencia.py` compara las salidas completas del motor con la huella de master (`tests/datos/huella_motor.json`) y cada atajo con la fórmula anterior; `herramientas/bench_motor.py` mide motor y HUD contra otra copia con `--raiz`. La huella se regenera (`bench_motor.py --raiz <copia de master> --guardar-huella tests/datos/huella_motor.json`) cuando un cambio de pesos, datos o forma de la salida es intencional.
+
+## Sin publicar — 2026-12-14 (Python 3.12+)
+
+- **Python mínimo 3.12**: matrix CI 3.12/3.13/3.14 y build Windows 3.14; se retiró 3.11 (numpy 2.5.5 ya no lo soporta).
+- **Dependencias**: Pillow≥13.0, numpy≥2.5.5, PyYAML≥6.0.4; Windows mss≥10.2.0 y PyInstaller≥6.22.3. Se actualizó el test de empaquetado.
+- Supera el PR de Dependabot #2, que no era mergeable con Python 3.11.
+
+## Sin publicar — 2026-12-14
+
+- **Agente de informe migrado a OpenCode Go**: `deepseek-v4.1-flash` con cabecera `x-opencode-session` y credencial `OPENCODE_GO_API_KEY`; se retiraron las rutas muertas de Command Code/Hugging Face (el salvavidas local queda como `local-llama`).
+- **Path del laboratorio** `herramientas/lab/validar_parches.py`: ya no asume `/home/pcserver/abrams-coach`; usa la raíz del repo.
+- **Docs/limpieza:** `ESTADO-ACTUAL` marcado como histórico + versión 1.3.1; `.gitignore` ignora `grabaciones` (symlink local) y respaldos `datos/*.respaldo-*`.
+
 ## Sin publicar — mantenimiento (2026-12-13)
 
 - **Dependabot** (`.github/dependabot.yml`): revisión semanal de `pip` y de las acciones de GitHub, con un

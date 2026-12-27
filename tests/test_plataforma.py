@@ -52,7 +52,7 @@ def test_solo_captura_kwin_importa_gi_fuera_de_la_ui():
         texto = p.read_text(errors="ignore")
         for linea in texto.splitlines():
             s = linea.strip()
-            if s.startswith("import gi") or s.startswith("from gi."):
+            if s.startswith(("import gi", "from gi.")):
                 culpables.append(p.relative_to(RAIZ).as_posix())
                 break
     assert culpables == ["coach/fuentes/captura_kwin.py"], culpables

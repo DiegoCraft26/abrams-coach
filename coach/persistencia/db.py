@@ -9,8 +9,6 @@ from pathlib import Path
 
 from coach import rutas
 
-# Raíz del repositorio: <repo>/coach/persistencia/db.py -> <repo>
-RAIZ_REPO = Path(__file__).resolve().parents[2]
 RUTA_POR_DEFECTO = rutas.raiz_usuario() / "datos" / "coach.db"
 
 MIGRACIONES = [

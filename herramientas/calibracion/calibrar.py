@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Diagnóstico de lectura de pantalla. Guarda la foto y un recorte con rejilla."""
 import json, os, sys
+# Este script vive en herramientas/calibracion/: la raíz del repo está 3
+# niveles arriba del archivo, no en su directorio. Se define antes de
+# usarla en sys.path para que el script arranque.
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 from PIL import Image, ImageDraw
 from coach import lector, deteccion, autocalibrado, refinar as refino
-
-# Este script vive en herramientas/calibracion/: la raíz del repo está 2
-# niveles arriba, no en el directorio del archivo.
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SALIDA = os.path.join(RAIZ, "salida")
 os.makedirs(SALIDA, exist_ok=True)

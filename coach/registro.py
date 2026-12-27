@@ -61,6 +61,24 @@ def anotar(resultado, estado_dict):
         "oro": resultado.get("bolsillo"),
         "camino": _camino_compacto(resultado),
         "version": _version_corta(),
+        # Campos añadidos el 2026-12-09 (auditoría): solo se agregan claves al final, las
+        # anteriores no cambian. `tasa_s` es la tasa de almas con la que se calcularon los
+        # ETA; `tasa_medida_s`, la del historial (None si no había); `lectura_dudosa`, si
+        # el estabilizador congeló la decisión; `atraso_s`, cuánto va el broadcast por
+        # detrás del reloj real en esta conexión (None fuera del modo en vivo).
+        "tasa_s": resultado.get("tasa_usada_s"),
+        "tasa_medida_s": resultado.get("tasa_almas_s"),
+        "lectura_dudosa": resultado.get("lectura_dudosa"),
+        "atraso_s": resultado.get("atraso_s"),
+        # Issue #4: `t` sigue siendo el reloj de pantalla. `t_motor` es el reloj con el
+        # que decidió el motor (el del broadcast/API; igual a `t` si no hubo HUD) y
+        # `desfase_hud_s`, cuánto iba el HUD por delante (None si no se aplicó).
+        "t_motor": estado_dict.get("t_motor", estado_dict.get("t")),
+        "desfase_hud_s": estado_dict.get("desfase_hud_s"),
+        # Auditoría 2026-12-09, #8: por qué era dudosa la lectura y cuánto iba el HUD por
+        # delante del broadcast en ese ciclo (None si no hubo lectura fresca del HUD).
+        "notas": [str(n) for n in resultado.get("notas") or []],
+        "broadcast_s": (resultado.get("latencia") or {}).get("broadcast_s"),
     }
     with open(RUTA, "a", encoding="utf-8") as f:
         f.write(json.dumps(fila, ensure_ascii=False) + "\n")

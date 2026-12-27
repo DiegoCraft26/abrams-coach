@@ -188,7 +188,7 @@ def _get_json(url):
         return json.loads(r.read().decode())
 
 
-def _estado_http(servidor_mod, puerto):
+def _estado_http(puerto):
     """Lo mismo que ve el panel: payload + edad_s + rancio."""
     return _get_json(f"http://127.0.0.1:{puerto}/api/estado")
 
@@ -240,7 +240,7 @@ def escenario3():
             S.EST.publicar(_publicacion(900.0))
             time.sleep(0.12)
         time.sleep(1.0)                        # el stream sigue mudo
-        return _estado_http(S, puerto)
+        return _estado_http(puerto)
 
     datos = _con_tope(1.5, correr)
     probar("con el reloj parado, a los pocos segundos ya no está fresco",
@@ -254,12 +254,12 @@ def escenario4():
     print("\n4 · partida terminada: rancio y sin la última compra como actual")
     def correr(S, puerto):
         S.EST.publicar(_publicacion(2080.0))          # último estado que llegó
-        antes = _estado_http(S, puerto)
+        antes = _estado_http(puerto)
         time.sleep(1.2)                               # el stream ya no manda nada
-        despues = _estado_http(S, puerto)
+        despues = _estado_http(puerto)
         S.EST.publicar({"listo": False, "fuente": "en_vivo",
                         "mensaje": "el broadcast dejó de mandar datos (último tick 133120); reintentando"})
-        aviso = _estado_http(S, puerto)
+        aviso = _estado_http(puerto)
         return antes, despues, aviso
 
     antes, despues, aviso = _con_tope(1.5, correr)

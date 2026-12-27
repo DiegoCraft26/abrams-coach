@@ -17,24 +17,15 @@ from __future__ import annotations
 
 import gzip
 import json
-import math
 import os
 import time
 
 from . import variantes
+from .variantes import wilson
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCHIVO = os.path.join(RAIZ, "data", "historico.json.gz")
 MIN_N = 100        # muestra mínima para afirmar algo de un par en partida
-
-
-def wilson(wins, losses, z=1.96):
-    n = wins + losses
-    if n <= 0:
-        return 0.0
-    p = wins / n
-    return (p + z * z / (2 * n)
-            - z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
 
 
 def nombre_a_id():

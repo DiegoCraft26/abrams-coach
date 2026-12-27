@@ -67,8 +67,9 @@ class Header(Gtk.FlowBox):
         # se leía como un estado contradictorio.
         self.append(self.lbl_chiip)
         self._ver(self.lbl_chiip, False)
-        # Aviso de héroe: el motor solo tiene la ruta de Abrams. Si estás jugando otro,
-        # el panel lo dice en vez de darte ítems de Abrams como si fueran tuyos.
+        # Aviso de héroe: sale solo si el héroe que juegas no tiene conocimiento propio
+        # (el motor caería a los datos de Abrams). El panel lo dice en vez de darte
+        # ítems de Abrams como si fueran tuyos.
         self.lbl_aviso = etiqueta("", "chip")
         self.lbl_aviso.set_valign(Gtk.Align.CENTER)
         self.append(self.lbl_aviso)

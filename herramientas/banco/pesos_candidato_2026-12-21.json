@@ -1,0 +1,22 @@
+{
+ "pesos_v2": {
+  "wpa": 0.45,
+  "lift": 0.27,
+  "pop": 0.5322,
+  "cadena": 2.4647,
+  "pareja": 0.1471,
+  "counter": 0.5,
+  "absorbe": 1.2041,
+  "balance": 0.5038,
+  "bonus_cat": 0.4022,
+  "uso": 0.5949,
+  "nw_tarde": 0.5188,
+  "nw_pronto": 0.7036,
+  "slot": 1.1101,
+  "presupuesto": 0.1459,
+  "venta": 0.5476,
+  "pop_lin": 1.9177,
+  "completa": 0.9447,
+  "eta": 0.015
+ }
+}

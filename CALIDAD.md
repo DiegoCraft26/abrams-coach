@@ -130,6 +130,9 @@ python3 -m pytest -q tests/test_estimador.py tests/test_valor.py
 | G3 | Falsos positivos con efecto nulo | ≤ 8 % |
 | G10 | Ninguna evidencia sin IC90, sin n o sin etiqueta | 0 violaciones (test de contrato) |
 
+Desde el cierre del frente de ítems el panel está en CIEGO aunque el artefacto sea válido
+(`docs/MOTOR-V2.md`); estas puertas son condición necesaria para reabrirlo, no suficiente.
+
 Regla nueva, no negociable: **si `datos/modelo_v2.json` no coincide con el corpus
 congelado, el motor no usa ningún efecto medido** (`coach/valor.py:modo() == "CIEGO"`).
 Es preferible quedarse sin el dato a enseñar el de otra muestra.

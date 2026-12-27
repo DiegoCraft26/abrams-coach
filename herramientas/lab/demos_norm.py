@@ -52,6 +52,7 @@ Uso:
 """
 from __future__ import annotations
 
+import contextlib
 import argparse
 import bisect
 import csv
@@ -78,7 +79,6 @@ TPS = 64.0
 FRANJAS_S = (900.0, 1800.0)       # 0-15 min, 15-30 min, 30+ min (igual que corpus.py)
 STEAM_BASE = 76561197960265728
 ORO_INICIAL = 600
-MIN_OBS_MEDIANA = 1               # con 1 observación ya hay mediana; se reporta n
 MAX_SEGUNDOS_CONSULTA = 180
 
 SQL_AUX = """SELECT 'mapa' AS tag, CAST(entity_index AS VARCHAR) AS a, CAST(MIN("m_steamID") AS VARCHAR) AS b, CAST(MIN("m_unLobbyPlayerSlot") AS VARCHAR) AS c, CAST(MIN("m_iTeamNum") AS VARCHAR) AS d
@@ -506,10 +506,8 @@ def mediana_loo(lista, quitar=None):
         return 0.0
     datos = list(lista)
     if quitar is not None and datos:
-        try:
+        with contextlib.suppress(ValueError):
             datos.remove(quitar)
-        except ValueError:
-            pass
     if not datos:
         return 0.0
     return float(statistics.median(datos))
@@ -730,10 +728,8 @@ def _json_http(url, datos=None, timeout=120):
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 espera = 60.0
-                try:
+                with contextlib.suppress(TypeError, ValueError):
                     espera = max(60.0, float(e.headers.get("Retry-After") or 60))
-                except (TypeError, ValueError):
-                    pass
                 log(f"429: espero {espera:.0f}s")
                 time.sleep(espera)
                 continue

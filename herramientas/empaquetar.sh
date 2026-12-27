@@ -61,16 +61,34 @@ if [ "$PROBAR" = "0" ]; then
 fi
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+PID=""
+# Detiene el servidor de prueba y ESPERA a que termine. Antes el `kill` le llegaba a la
+# subshell y no a python: el servidor seguía vivo bajando iconos dentro de $TMP mientras
+# el trap lo borraba, y `rm -rf` fallaba con «Directory not empty» (CI 3.13, PR #19).
+# Idempotente: se puede llamar dos veces (aquí y en el trap) sin efecto.
+parar_servidor() {
+  [ -n "$PID" ] || return 0
+  kill "$PID" 2>/dev/null || true
+  for _ in $(seq 100); do               # hasta 10 s para que cierre solo
+    kill -0 "$PID" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -9 "$PID" 2>/dev/null || true
+  wait "$PID" 2>/dev/null || true
+  PID=""
+}
+trap 'parar_servidor; rm -rf "$TMP" 2>/dev/null || rm -rf "$TMP" || true' EXIT
 echo "probando el paquete en $TMP"
 tar xzf "$ARCHIVO" -C "$TMP"
 PUERTO=8098
-( cd "$TMP/$NOMBRE" && python3 run.py --fuente simulado --puerto $PUERTO \
-    > "$TMP/arranque.log" 2>&1 & echo $! > "$TMP/pid" )
+# `exec`: el PID de la subshell pasa a ser el de python, así `kill` y `wait` lo alcanzan.
+( cd "$TMP/$NOMBRE" && exec python3 run.py --fuente simulado --puerto $PUERTO ) \
+    > "$TMP/arranque.log" 2>&1 &
+PID=$!
 sleep 8
 CODIGO=$(curl -s -o "$TMP/estado.json" -w '%{http_code}' --max-time 3 \
          "http://127.0.0.1:$PUERTO/api/estado" || echo 000)
-kill "$(cat "$TMP/pid")" 2>/dev/null || true
+parar_servidor
 
 if [ "$CODIGO" != "200" ]; then
   echo "  FALLA: /api/estado devolvió $CODIGO" >&2

@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import consulta  # noqa: E402
+from personal import decodificar_slot  # noqa: E402
 
 RAIZ = consulta.RAIZ
 CORPUS = RAIZ / "data" / "replay_cache.json"
@@ -42,23 +43,6 @@ CUENTA_STEAM = 76561197960265728
 def leer_rows(ruta: Path) -> list[dict]:
     with open(ruta, encoding="utf-8") as f:
         return [json.loads(linea) for linea in f if linea.strip()]
-
-
-def decodificar_slot(texto: str | None) -> int | None:
-    """`m_unLobbyPlayerSlot` llega como 8 bytes little-endian, en dos formas.
-
-    - columna binaria cruda: el JSON trae 16 caracteres hex, `"0300000000000000"`;
-    - casteada a VARCHAR: trae los 8 bytes de verdad, `"\x03\x00..."`.
-    """
-    if not texto:
-        return None
-    limpio = texto.strip()
-    if len(limpio) == 16 and all(c in "0123456789abcdefABCDEF" for c in limpio):
-        return int.from_bytes(bytes.fromhex(limpio), "little")
-    crudo = texto.encode("utf-8", "surrogateescape")[:8]
-    if len(crudo) < 8:
-        return None
-    return int.from_bytes(crudo, "little")
 
 
 def partir(rows: list[dict]) -> tuple[dict, dict, list[dict], list[tuple[int, int]]]:

@@ -82,10 +82,9 @@ def main():
             else:
                 consecutivo = consecutivo + 1 if iid == previo else 1
             if (fijado is None or consecutivo >= args.repeticiones
-                    or t - desde >= args.ventana):
-                if iid != fijado:
-                    fijado, desde = iid, t
-                    consecutivo = 0
+                    or t - desde >= args.ventana) and iid != fijado:
+                fijado, desde = iid, t
+                consecutivo = 0
             estabilizada.append(fijado)
             previo = iid
         for a, b in zip(estabilizada, estabilizada[1:]):

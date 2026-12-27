@@ -95,11 +95,13 @@ class ProveedorOpenAICompatible:
     """
 
     def __init__(self, base_url: str, modelo: str, clave_env: str, nombre: str,
-                 soporta_herramientas: bool = True, parametros_extra: dict | None = None):
+                 soporta_herramientas: bool = True, parametros_extra: dict | None = None,
+                 cabeceras_extra: dict | None = None):
         self.base_url = base_url.rstrip("/")
         self.modelo = modelo
         self.clave_env = clave_env
         self.nombre = nombre
+        self.cabeceras_extra = dict(cabeceras_extra or {})
         # El Qwen local (llama-server) devuelve HTTP 500 si se le manda el bloque
         # `tools`: verificado el 2026-11-07. Como último recurso responde sin
         # herramientas, con el resumen de estado que ya va en el prompt.
@@ -132,9 +134,9 @@ class ProveedorOpenAICompatible:
             method="POST",
             headers={
                 "Content-Type": "application/json",
-                # Sin esto, Command Code devuelve 403 (verificado 2026-11-07).
                 "User-Agent": AGENTE_USUARIO,
                 "Authorization": "Bearer " + clave,
+                **self.cabeceras_extra,
             },
         )
         try:
@@ -203,7 +205,7 @@ class ProveedorOpenAICompatible:
 #                33 kB, así que el límite viejo ya no aplica.
 # Queda solo commandcode. Si algún día vuelven los créditos, basta con reordenar esta
 # tupla: `cadena_vision()` filtra por disponibilidad y no hay nada más que tocar.
-ORDEN_VISION = ("commandcode",)
+ORDEN_VISION = ("opencode-go",)
 
 
 def cadena_vision() -> list[ProveedorOpenAICompatible]:
@@ -254,27 +256,18 @@ class RespaldoVision:
 
 
 def cadena_por_defecto() -> list[ProveedorOpenAICompatible]:
-    """Command Code, Hugging Face y, de último, el Qwen local.
+    """OpenCode Go (DeepSeek V4.1 Flash) y, de último, el Qwen local.
 
-    El tercero es el salvavidas gratis: si la cuota o la red fallan, el
-    informe de partida se sigue pudiendo generar con el resumen que ya está en la base. Está apagado cuando
-    llama-server no corre (el proveedor simplemente falla y se reporta el error).
-
-    Ojo: ese modelo ocupa ~5.4 GB de VRAM, así que **no debe estar levantado mientras
-    se juega** (`systemctl --user stop llama-server`).
+    OpenCode Go exige la cabecera `x-opencode-session`; sin ella responde 400.
+    El salvavidas local sigue apagado cuando llama-server no corre.
     """
     return [
         ProveedorOpenAICompatible(
-            "https://api.commandcode.ai/provider/v1",
-            "deepseek/deepseek-v4.1-flash",
-            "COMMAND_CODE_API_KEY",
-            "commandcode",
-        ),
-        ProveedorOpenAICompatible(
-            "https://router.huggingface.co/v1",
-            "deepseek-ai/DeepSeek-V4.1-Flash",
-            "HUGGINGFACE_API_KEY",
-            "huggingface",
+            "https://opencode.ai/inference/go/openai/v1",
+            "deepseek-v4.1-flash",
+            "OPENCODE_GO_API_KEY",
+            "opencode-go",
+            cabeceras_extra={"x-opencode-session": "abrams-coach"},
         ),
         ProveedorOpenAICompatible(
             "http://127.0.0.1:8080/v1",
@@ -289,13 +282,9 @@ def cadena_por_defecto() -> list[ProveedorOpenAICompatible]:
 
 
 def proveedor_flash() -> ProveedorOpenAICompatible | None:
-    """El proveedor de DS 4.1 Flash de la cadena por defecto (Command Code).
-
-    Se usa cuando hace falta una respuesta suelta y no toda la cadena: si no hay
-    clave, quien llama lo dice claro en vez de inventar un veredicto.
-    """
+    """El proveedor de DS 4.1 Flash de la cadena por defecto (OpenCode Go)."""
     for proveedor in cadena_por_defecto():
-        if proveedor.nombre == "commandcode":
+        if proveedor.nombre == "opencode-go":
             return proveedor
     return None
 

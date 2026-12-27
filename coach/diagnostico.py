@@ -16,6 +16,7 @@ Sin saber si lo mataron o se cayó solo, la causa no se puede encontrar.
 Además, `kill -USR1 <pid>` vuelca la pila de todos los hilos al mismo archivo sin matar el
 proceso: sirve para ver dónde se quedó colgado.
 """
+import contextlib
 import atexit
 import faulthandler
 import os
@@ -104,11 +105,9 @@ def activar(nombre="panel", archivo=None):
     faulthandler.enable(file=_ARCHIVO, all_threads=True)
     sigusr1 = getattr(signal, "SIGUSR1", None)       # no existe en Windows
     if sigusr1 is not None:
-        try:
+        with contextlib.suppress(AttributeError, ValueError, OSError):
             faulthandler.register(sigusr1, file=_ARCHIVO, all_threads=True,
                                   chain=False)
-        except (AttributeError, ValueError, OSError):
-            pass
 
     sys.excepthook = _excepcion
     threading.excepthook = _excepcion_hilo
@@ -117,10 +116,8 @@ def activar(nombre="panel", archivo=None):
         numero = getattr(signal, nombre_senal, None)   # SIGHUP no existe en Windows
         if numero is None:
             continue
-        try:
+        with contextlib.suppress(ValueError, OSError):
             signal.signal(numero, _manejador_senal)
-        except (ValueError, OSError):
-            pass
 
     _anotar(f"arranque {nombre}: padre {os.getppid()} · {sys.executable} "
             f"{' '.join(sys.argv[1:])}")

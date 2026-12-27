@@ -26,7 +26,6 @@ FRANJA = RAIZ / "data" / "poblacion" / "franja-abrams-2026-12-05.json"
 CACHE = RAIZ / "data" / "replay_cache.json"
 CATALOGO = RAIZ / "data" / "catalogo.json"
 VENTANA_S = 100          # «primer ítem» = comprado con las almas de salida
-HUEVO = "2462046703"
 
 
 def _json(ruta: Path):

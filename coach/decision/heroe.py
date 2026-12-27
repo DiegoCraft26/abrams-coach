@@ -1,6 +1,6 @@
 """Datos por héroe, en archivos y no en el código.
 
-Hoy solo hay Abrams: los hitos de almas, las fases por coste y la apertura vivían escritos
+Antes solo había Abrams: los hitos de almas, las fases por coste y la apertura vivían escritos
 dentro de `coach/decision/patrones.py` y `coach/motor.py`, así que añadir un héroe obligaba
 a tocar el motor. Ahora cada héroe es un JSON en `data/heroes/` con su fuente y su fecha.
 

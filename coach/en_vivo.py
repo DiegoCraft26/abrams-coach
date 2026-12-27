@@ -26,6 +26,7 @@ try:  # también se corre como script suelto (`python3 coach/iconos.py`)
     from . import identidad
 except ImportError:  # sin paquete: el script está en coach/
     import identidad
+import http.client
 import json
 import os
 import threading
@@ -539,6 +540,11 @@ class Escucha:
         self.estados = 0             # estados publicados (para saber si sirvió conectar)
         self.reintentos = 0          # reconexiones hechas (para el diagnóstico)
         self.ts_estado = None
+        # Mayor adelanto visto en esta conexión: t de partida − reloj de pared al recibir
+        # el estado. Con un stream sano se mantiene; si el servidor entrega a 0.25× el
+        # adelanto actual cae sin parar (151347617: 19 min de atraso sin ninguna alarma).
+        self._adelanto_max = None
+        self._adelanto_ult = None
         self._parar = threading.Event()
         self._hilo = None
         self._heroes = _heroes()
@@ -580,10 +586,21 @@ class Escucha:
         # que hayas salido de la partida. Sin esto el panel parpadeaba entre «en vivo» y
         # «tu cuenta no está en ella» cada pocos segundos (visto el 2026-11-09 en partida).
         if estado.get("yo") is None and (self.estado or {}).get("yo"):
-            estado["yo"] = self.estado["yo"]
+            yo = estado["yo"] = self.estado["yo"]
+            # Sin los equipos, el motor decidía ese ciclo como si no hubiera rivales.
+            if yo.get("equipo") is not None:
+                estado["aliados"] = [j for j in estado["jugadores"]
+                                     if j["equipo"] == yo["equipo"]]
+                estado["enemigos"] = [j for j in estado["jugadores"]
+                                      if j["equipo"] != yo["equipo"]]
         self.estado = estado
         self.estados += 1
         self.ts_estado = time.time()
+        if estado.get("t") is not None:
+            adelanto = float(estado["t"]) - self.ts_estado
+            self._adelanto_ult = adelanto
+            if self._adelanto_max is None or adelanto > self._adelanto_max:
+                self._adelanto_max = adelanto
         DIARIO.senal(self.match_id, estado["tick"])
         return estado
 
@@ -609,6 +626,8 @@ class Escucha:
                     continue
                 gasto_ficha = True
             self._anotar_apertura()
+            # El atraso se mide desde que abre ESTA conexión: la anterior no cuenta.
+            self._adelanto_max = self._adelanto_ult = None
             abierta = False
             try:
                 with _abrir(self._url(), timeout=60,
@@ -665,7 +684,10 @@ class Escucha:
             except urllib.error.HTTPError as exc:
                 self.error = f"HTTP {exc.code} del stream"
                 DIARIO.error(f"stream {self.match_id}: HTTP {exc.code}")
-            except (urllib.error.URLError, OSError, ValueError) as exc:
+            except (urllib.error.URLError, OSError, ValueError,
+                    http.client.HTTPException) as exc:
+                # HTTPException: un corte a mitad de un chunk lanza IncompleteRead, que no
+                # es OSError; mataba el hilo y el stream no se reconectaba nunca.
                 self.error = f"{type(exc).__name__}: {exc}"
                 DIARIO.error(f"stream {self.match_id}: {self.error}")
                 # Solo se devuelve la ficha si la conexión NO llegó a abrirse. Si el
@@ -707,6 +729,19 @@ class Escucha:
     def edad_s(self):
         """Segundos desde el último estado publicado (None si nunca hubo)."""
         return None if self.ts_estado is None else round(time.time() - self.ts_estado, 1)
+
+    def atraso_s(self):
+        """Segundos que la partida se ha quedado atrás del reloj real en esta conexión.
+
+        Compara cuánto avanzó la pared y cuánto el reloj de la partida desde el mejor
+        punto de la conexión (así el historial que el stream repite al conectar, que
+        corre más rápido que la pared, no tapa un atraso posterior). Un stream sano da
+        ≈0; uno que entrega a 0.25× crece 45 s por minuto. No mide datos PARADOS (eso
+        ya lo avisa `run.py` por el tick): solo usa estados recibidos.
+        """
+        if self._adelanto_max is None or self._adelanto_ult is None:
+            return 0.0
+        return max(0.0, self._adelanto_max - self._adelanto_ult)
 
     def resumen(self):
         """Una línea para logs."""

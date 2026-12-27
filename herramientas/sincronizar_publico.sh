@@ -32,7 +32,9 @@ PUB=${ABRAMS_PUBLICO:-$HOME/Desktop/Chat/abrams-coach-publico}
 SECO=0
 [ "${1:-}" = "--dry-run" ] && SECO=1
 
-[ -d "$PRIV/.git" ] || { echo "no parece el repo privado: $PRIV" >&2; exit 1; }
+# El privado puede ser un worktree (`.git` es un archivo). El público no: ese archivo lleva
+# la ruta de casa, y el saneado del paso 4 lo reescribiría y rompería el worktree.
+[ -e "$PRIV/.git" ] || { echo "no parece el repo privado: $PRIV" >&2; exit 1; }
 [ -d "$PUB/.git" ] || { echo "no parece el repo público: $PUB" >&2; exit 1; }
 
 RSYNC=(rsync -a --delete --exclude='__pycache__/' --exclude='*.pyc' --exclude='*.pyo')

@@ -4,11 +4,15 @@ Qué cambia, por qué, cómo se reproduce y qué **no** se puede afirmar todaví
 aquí no coincide con el código, manda el código y este documento está mal: ábrele un
 issue con la versión (`abrams-coach estado`).
 
+> **Estado: frente de ítems cerrado.** El panel no enseña evidencia ni desempate por ítem
+> (`coach/valor.py:FRENTE_ITEMS_ABIERTO = False`, `modo()` = CIEGO). Lo de abajo describe el
+> diseño y la medición; ver «Cierre del frente de ítems».
+
 ## En una línea
 
 Cada compra de Abrams en 20 500 partidas reales se usa para estimar **cuánto sube la
 probabilidad de ganar comprar ese ítem en ese estado, contra la compra alternativa**, con
-su intervalo y su muestra; y el panel lo enseña solo cuando hay evidencia suficiente.
+su intervalo y su muestra. El panel no lo enseña mientras el frente siga cerrado.
 
 ## De dónde salen los números
 
@@ -18,7 +22,7 @@ su intervalo y su muestra; y el panel lo enseña solo cuando hay evidencia sufic
 | Estimador | `herramientas/lab/estimador.py` | AIPW + modelo logístico del desenlace + bootstrap agrupado por partida → `datos/modelo_v2.json` |
 | Verdad conocida | `herramientas/lab/sintetico.py` | Genera un corpus donde el efecto se elige, para medir si el estimador miente |
 | Puertas | `herramientas/lab/validar.py` | Sesgo, cobertura, falsos positivos y sensibilidad a un confusor |
-| Consumo | `coach/valor.py` | Lee el artefacto, valida el hash y sirve la evidencia al motor y al panel |
+| Consumo | `coach/valor.py` | Lee el artefacto y valida el hash; con el frente abierto sirve la evidencia al motor y al panel |
 
 ```bash
 python3 herramientas/lab/corpus.py                       # congela el corpus (hash + conteos)
@@ -79,7 +83,7 @@ no decide y otro que sí:
   acuerdo de signo **90.5 %** (19 de 21). Spellbreaker y Hunter's Aura cambian de signo:
   esos no pueden mandar.
 
-Por eso el motor publica `decision.desempate` («el laboratorio prefiere X») **solo** si
+Por eso, con el frente abierto, el motor publica `desempate` («el laboratorio prefiere X») **solo** si
 el ítem replicó su signo, su cota inferior supera +0.5 pp y la diferencia de score ya era
 un empate. No se reordena: mover la recomendación exige mover a la vez el camino, la
 venta, los componentes y las alternativas.
@@ -92,9 +96,8 @@ Informe completo: `informes/lab/G4-POLITICA.md`.
    compra. No hay MMR en la base (`badge` nulo en 88 %). Cada cifra sale con su E-value:
    con el corpus actual el mejor hallazgo tiene E-value ≈ 1.2, o sea que un confusor
    moderado lo explica entero. Por eso el panel no dice «mejora tu winrate».
-2. **No reordena el ranking.** El artefacto se adjunta a la recomendación, el desacuerdo
-   se anota en telemetría (`valor_desacuerdo`) y un empate puede llevar el aviso
-   `desempate` si el ítem replicó fuera de muestra. G4 (ver arriba) no autorizó más.
+2. **No reordena el ranking.** Con el frente cerrado tampoco adjunta evidencia ni
+   `desempate`; solo anota el desacuerdo en telemetría (`valor_desacuerdo`).
 3. **No reajusta la propensión con celdas finas**: son franjas de tiempo × riqueza ×
    inventario. Con celdas más finas cada una tendría una sola compra.
 4. **Un solo parche y un solo día** en el corpus. Toda generalización temporal es una
@@ -102,7 +105,8 @@ Informe completo: `informes/lab/G4-POLITICA.md`.
 
 ## Modo CIEGO
 
-Si `datos/modelo_v2.json` no existe, o su `sha256` no corresponde al corpus congelado, el
+Es el modo actual por el cierre del frente. También lo sería si `datos/modelo_v2.json` no
+existe o su `sha256` no corresponde al corpus congelado. En CIEGO el
 motor **no usa ningún número** de efecto: sigue recomendando con la heurística de siempre
 y el panel no enseña evidencia. Es preferible quedarse sin el dato a enseñar el de otra
 muestra. `coach/valor.py:modo()` lo dice, y `resumen()` lo publica para el diagnóstico.
@@ -169,5 +173,7 @@ grande.
 Lo que el panel puede seguir haciendo, y es lo que hace: **camino por héroe** (heurística
 medida contra partidas), **reglas de ritmo y participación** (validadas en 3 538 partidas),
 **aviso de riesgo** y **la nota de después**. Lo que no: enseñar «evidencia» por ítem.
-Ese frente queda cerrado con datos, no por pereza. Informe:
+Ese frente queda cerrado con datos, no por pereza. En código es
+`coach/valor.py:FRENTE_ITEMS_ABIERTO = False`; las tablas de etiquetas y G4 de arriba solo
+rigen si se reabre, y reabrirlo exige datos nuevos, no solo un artefacto que cargue. Informe:
 `informes/lab/PARCHES-MODELO-2026-11-18.md`.

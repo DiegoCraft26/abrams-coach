@@ -3,6 +3,7 @@
 Son los bloques que estaban sueltos al principio de run.py. Sin dependencias de
 la app: solo `systemctl`/`ps` para mirar el entorno y el catálogo para el demo.
 """
+import contextlib
 import glob
 import json
 import os
@@ -35,13 +36,11 @@ def aviso_vram():
             return
         vram = 0
         for ruta in glob.glob("/sys/class/drm/card*/device/mem_info_vram_used"):
-            try:
+            with contextlib.suppress(Exception):
                 vram = max(vram, int(open(ruta).read()) / 1048576)
-            except Exception:
-                pass
         print(f"AVISO: llama-server está activo y usa {vram:.0f} MB de VRAM.")
         print("       Eso le quita memoria a Deadlock. Páralo con:")
-        print("       ./modo_juego.sh on   (o systemctl --user stop llama-server)")
+        print("       systemctl --user stop llama-server")
     except Exception:
         pass
 

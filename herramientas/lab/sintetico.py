@@ -60,7 +60,7 @@ def efecto_verdadero(theta, frecuencia):
 
 
 def generar(n_partidas=8000, compras_por_partida=1, theta=None, semilla=11,
-            confundido=False, ruido_inventario=0.0):
+            confundido=False):
     """Genera un corpus con la forma de `lab.db` y devuelve (datos, verdad).
 
     `theta` es el vector de efectos por ítem en la escala probit. `confundido=True`

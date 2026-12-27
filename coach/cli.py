@@ -20,6 +20,7 @@ Nada de esto toca el juego: solo arranca procesos propios y mira su puerto local
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -256,10 +257,8 @@ def _terminar(proceso):
         proceso.terminate()
         proceso.wait(timeout=10)
     except (OSError, subprocess.SubprocessError):
-        try:
+        with contextlib.suppress(OSError):
             proceso.kill()
-        except OSError:
-            pass
 
 
 def _matar_pid(pid):
@@ -312,10 +311,8 @@ def _sesion(fuente, args, heroe=None):
     finally:
         _terminar(propio)
         for ruta in (PID_COACH, PID_PANEL):
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(ruta)
-            except OSError:
-                pass
     return 0
 
 
@@ -358,10 +355,8 @@ def cmd_parar():
     for ruta in (PID_PANEL, PID_COACH):
         if _matar_pid(_leer_pid(ruta)):
             hecho = True
-        try:
+        with contextlib.suppress(OSError):
             os.remove(ruta)
-        except OSError:
-            pass
     print("coach y panel cerrados" if hecho else "no había nada que cerrar")
     return 0
 
