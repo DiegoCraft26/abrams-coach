@@ -147,7 +147,7 @@ Game art is not distributed: on first run the app fetches ~9 MB of icons from th
 | [docs/DATOS-DEL-JUEGO.md](docs/DATOS-DEL-JUEGO.md) | what the game exposes and what it doesn't |
 | [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/PRUEBA-WINDOWS.md](docs/PRUEBA-WINDOWS.md) | the Windows port: status, and the first-day test script |
 | [ROADMAP.md](ROADMAP.md) | what's next, and what is explicitly not |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | how to run the tests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to help, and how to run the tests |
 
 ## Development
 
@@ -159,6 +159,10 @@ python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partid
 ```
 
 CI runs on Ubuntu 24.04 with GTK under Xvfb, on Python 3.11, 3.12 and 3.13: it downloads the icons, runs the full suite and the paint gate for the UI. Locally: 510+ tests, and the tests that need local data say so instead of failing silently.
+
+## Contributing
+
+I'm looking for people to help, in English or Spanish. Start with a [good first issue](https://github.com/DiegoCraft26/abrams-coach/labels/good%20first%20issue), or look at [help wanted](https://github.com/DiegoCraft26/abrams-coach/labels/help%20wanted) if you have a Windows PC with the game or a desktop other than KDE. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run everything without the game.
 
 ## Privacy
 

@@ -1,3 +1,31 @@
+# Contributing to Deadlock Coach
+
+*[En español más abajo](#contribuir-a-deadlock-coach).*
+
+Help is welcome, in English or Spanish. You don't need to know the whole project: pick an issue, comment on it so nobody else starts the same one, and ask there if you get stuck.
+
+- [Good first issues](https://github.com/DiegoCraft26/abrams-coach/labels/good%20first%20issue): small, and each one names the files to look at.
+- [Help wanted](https://github.com/DiegoCraft26/abrams-coach/labels/help%20wanted): larger, or they need hardware I don't have, such as a Windows PC with the game.
+
+You can run most of it without the game:
+
+```bash
+git clone https://github.com/DiegoCraft26/abrams-coach.git && cd abrams-coach
+python3 run.py --fuente simulado --acelerar 0    # sample match, for the UI
+python3 -m pytest -q                             # full test suite
+```
+
+Four rules:
+
+1. Only screen pixels and public APIs. No reading game memory, no injection, no macros. Pull requests that cross that line are closed.
+2. No personal data and no Valve art in the repo.
+3. New dependencies need a reason.
+4. If you change the engine, run `python3 herramientas/evaluar_motor.py --partidas 60` before and after, and paste both results in the pull request.
+
+The existing code and comments are in Spanish. English is fine in issues, pull requests and new code. If you used an AI tool, say so and make sure you can explain the change.
+
+---
+
 # Contribuir a Deadlock Coach
 
 Gracias por tomarte el tiempo. El proyecto es pequeño y las reglas son cortas.
@@ -14,7 +42,8 @@ Gracias por tomarte el tiempo. El proyecto es pequeño y las reglas son cortas.
 
 ## Reglas del proyecto
 
-1. **Español** en código, comentarios, mensajes y documentación.
+1. **Español o inglés.** El código y los comentarios actuales están en español; el inglés
+   también vale en issues, PR y código nuevo.
 2. **Nada de memoria del juego, inyección, overlays ni macros.** Solo píxeles de la
    pantalla y APIs públicas. Un PR que cruce esa línea se cierra.
 3. **Nada de datos personales ni arte de Valve** en el repo: ni cuentas, ni match_id
