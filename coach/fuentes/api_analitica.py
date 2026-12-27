@@ -19,6 +19,7 @@ Todo se puede falsear (`transporte=`) para probarlo sin red.
 from __future__ import annotations
 from .. import identidad
 
+import contextlib
 import hashlib
 import json
 import os
@@ -190,10 +191,8 @@ def pedir(ruta, timeout=60.0, transporte=None, forzar=False, ttl_s=None, solo_ca
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 espera = 60.0
-                try:
+                with contextlib.suppress(TypeError, ValueError):
                     espera = float(exc.headers.get("retry-after") or 60.0)
-                except (TypeError, ValueError):
-                    pass
                 _estado["hasta"] = time.time() + espera
             _estado["errores"] += 1
             _guardar_estado()

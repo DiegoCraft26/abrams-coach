@@ -256,14 +256,6 @@ def frescura():
         return None
 
 
-def fase_fresca(max_s=90.0):
-    """La fase, solo si el log se escribió hace menos de `max_s` segundos."""
-    f = frescura()
-    if f is None or f > max_s:
-        return None
-    return fase()
-
-
 def estado_ui(max_s=90.0):
     """('menu' | 'partida' | None, frescura_s): lo que el panel puede afirmar sin capturar.
 

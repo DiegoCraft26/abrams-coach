@@ -38,8 +38,8 @@ class Falso(P.ProveedorOpenAICompatible):
 
 
 def test_el_orden_de_vision_es_el_medido():
-    """Solo commandcode: huggingface devuelve 402 (sin créditos) desde el 2026-11-15."""
-    assert [p.nombre for p in P.cadena_vision()] == ["commandcode"]
+    """Solo opencode-go: el vision de DS4.1 Flash responde y acepta imágenes."""
+    assert [p.nombre for p in P.cadena_vision()] == ["opencode-go"]
 
 
 def test_el_local_no_entra_en_la_cadena_de_vision():

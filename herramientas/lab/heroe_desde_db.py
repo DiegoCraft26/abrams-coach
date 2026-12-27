@@ -6,9 +6,13 @@ Abrams porque sus datos venían de una guía. Esto deriva **solo la apertura** d
 base mide: los cinco ítems más comprados en los primeros diez minutos.
 
 Lo que **no** deriva, y por eso el JSON no los lleva: los hitos de almas y las fases. Para
-Abrams salen de una guía con fuente y fecha; para otro héroe no hay fuente equivalente, y
-`coach/decision/heroe.py` ya tiene un respaldo por si faltan. Inventar umbrales de almas
-para un héroe que no se midió sería peor que usar el respaldo y decirlo.
+Abrams salen de una guía con fuente y fecha; aquí no hay de dónde sacarlos.
+
+Estado: el conocimiento de los 44 héroes lo genera `herramientas/construir_heroes.py` (API).
+Este script se conserva porque es lo que reproduce, desde `datos/lab.db` (local, sin
+versionar), la `apertura` de Haze, Rat King y Graves, que `construir_heroes.py` respeta y el
+motor sigue sumando a la medida con la API. Con `--guardar` sobre un JSON existente solo se
+reemplaza `apertura`: hitos, fases, ritmo, `medido` y notas se quedan como estaban.
 
 Uso:
     python3 herramientas/lab/heroe_desde_db.py --heroe 13
@@ -115,6 +119,9 @@ def main(argv=None) -> int:
             return 2
         os.makedirs(SALIDA, exist_ok=True)
         ruta = os.path.join(SALIDA, f"{doc['clave']}.json")
+        if os.path.exists(ruta):      # no pisar lo que puso construir_heroes.py
+            with open(ruta, encoding="utf-8") as f:
+                doc = {**json.load(f), "apertura": doc["apertura"]}
         with open(ruta, "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, indent=1)
         print(f"guardado en {ruta}")

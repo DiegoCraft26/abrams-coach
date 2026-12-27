@@ -30,6 +30,7 @@ Uso:
     else:
         esperar(cuota.faltan_s("espectador"))
 """
+import contextlib
 import json
 import os
 import threading
@@ -141,10 +142,8 @@ def _guardar_disco():
         # completa en cada arranque.
         global _ultimo_fallo
         _ultimo_fallo = f"{type(exc).__name__}: {exc}"[:200]
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(temporal)
-        except OSError:
-            pass
 
 
 def _balde(nombre):

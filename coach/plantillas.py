@@ -8,7 +8,9 @@ comparan por distancia normalizada.
 Todo el módulo trabaja sobre máscaras binarias de float en [0,1]:
   0 = fondo, 1 = tinta.
 """
+import operator
 import os
+
 import numpy as np
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -67,23 +69,69 @@ def distancia(a, b):
 
 
 class Banco:
-    """Conjunto de ejemplos por clase. Una clase es un carácter: '0'..'9' o ':'."""
+    """Conjunto de ejemplos por clase. Una clase es un carácter: '0'..'9' o ':'.
+
+    `costo` compara contra una matriz (N, 16, 24) por clase que se arma una vez. La matriz
+    se rehace sola si la lista de `ejemplos` cambia (agregar, quitar o reemplazar máscaras,
+    también desde fuera). Lo único que no se detecta es editar los píxeles de una máscara
+    ya guardada: en ese caso hay que llamar a `invalidar()`.
+    """
 
     def __init__(self, ejemplos=None):
         self.ejemplos = ejemplos or {}      # clase -> lista de máscaras normalizadas
+        self._matrices = {}                 # clase -> (máscaras, matriz, orden)
 
     def clases(self):
         return sorted(self.ejemplos)
 
     def agregar(self, clase, mask):
         self.ejemplos.setdefault(clase, []).append(normalizar(mask))
+        self.invalidar(clase)
+
+    def invalidar(self, clase=None):
+        """Olvida la matriz de `clase`, o todas si no se indica ninguna."""
+        if clase is None:
+            self._matrices.clear()
+        else:
+            self._matrices.pop(clase, None)
+
+    def _matriz(self, clase, ej):
+        """(matriz, orden) con los ejemplos de `clase`, o (None, None) si no son apilables.
+
+        `distancia()` suma los píxeles en el orden en que están en memoria, y ese orden
+        decide el último bit. `normalizar` devuelve casi siempre orden Fortran ('F'), así
+        que la matriz respeta el de los ejemplos: (N, 16, 24) si es 'C' y la misma con cada
+        glifo traspuesto, (N, 24, 16), si es 'F'. Si la clase mezcla órdenes o hay algo que
+        no sea float32 de tamaño FORMA, no se apila y `costo` va ejemplo por ejemplo.
+        """
+        guardada = self._matrices.get(clase)
+        if (guardada is not None and len(guardada[0]) == len(ej)
+                and all(map(operator.is_, guardada[0], ej))):
+            return guardada[1], guardada[2]
+        matriz = orden = None
+        if all(isinstance(e, np.ndarray) and e.shape == FORMA and e.dtype == np.float32
+               for e in ej):
+            if all(e.flags.c_contiguous for e in ej):
+                matriz, orden = np.array(ej, order="C"), "C"
+            elif all(e.flags.f_contiguous for e in ej):
+                matriz, orden = np.array([e.T for e in ej], order="C"), "F"
+        self._matrices[clase] = (tuple(ej), matriz, orden)
+        return matriz, orden
 
     def costo(self, mask_norm, clase):
         """Costo de que `mask_norm` sea `clase`: mínimo contra todos sus ejemplos."""
         ej = self.ejemplos.get(clase)
         if not ej:
             return 1.0
-        return min(distancia(mask_norm, e) for e in ej)
+        matriz, orden = self._matriz(clase, ej)
+        if (matriz is None or not isinstance(mask_norm, np.ndarray)
+                or mask_norm.shape != FORMA or not mask_norm.flags[orden + "_CONTIGUOUS"]):
+            return min(distancia(mask_norm, e) for e in ej)
+        glifo = mask_norm if orden == "C" else mask_norm.T
+        # Una fila contigua por ejemplo: numpy la suma igual que el `.mean()` de
+        # `distancia()`, así que el resultado es el mismo bit a bit.
+        difs = np.abs(glifo - matriz).reshape(len(matriz), -1)
+        return min(difs.mean(axis=1).tolist())
 
     def mejor(self, mask_norm, clases=None):
         """Devuelve (clase, costo) de la mejor coincidencia."""

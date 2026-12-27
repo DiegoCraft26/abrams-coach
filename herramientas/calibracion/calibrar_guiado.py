@@ -5,17 +5,17 @@ Cada paso captura una sola imagen, detecta la cuadrícula, la refina y guarda so
 salió bien. Se puede correr por partes: si un paso falla, los demás siguen.
 """
 import json, os, sys
+# Este script vive en herramientas/calibracion/: la raíz del repo está 3
+# niveles arriba del archivo, no en su directorio. Se define antes de
+# usarla en sys.path para que el script arranque.
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 from coach import lector, deteccion, autocalibrado, refinar as refino
-
-# Este script vive en herramientas/calibracion/: la raíz del repo está 2
-# niveles arriba, no en el directorio del archivo.
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SALIDA = os.path.join(RAIZ, "salida", "calibracion")
 
 
-def capturar_y_detectar(nombre, nx_esperado=None):
+def capturar_y_detectar(nombre):
     os.makedirs(SALIDA, exist_ok=True)
     ruta = lector.capturar(os.path.join(SALIDA, f"{nombre}.png"))
     auto = autocalibrado.detectar_rejilla(ruta)

@@ -177,6 +177,7 @@ Deadlock Coach · el ciclo de una sesión
 AYUDA
     ;;
   api)
+    shift
     exec "$PY" herramientas/probar_vivo.py "$@"
     ;;
   medir)

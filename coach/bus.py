@@ -1,6 +1,7 @@
 """Bus de estado en memoria con suscriptores, thread-safe, sin dependencias."""
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -54,10 +55,8 @@ class Bus:
 
         def desuscribir() -> None:
             with self._lock:
-                try:
+                with contextlib.suppress(ValueError):
                     self._suscriptores.remove(fn)
-                except ValueError:
-                    pass
 
         return desuscribir
 

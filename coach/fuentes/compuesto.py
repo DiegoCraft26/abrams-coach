@@ -9,6 +9,7 @@ Reglas del proyecto:
 """
 from __future__ import annotations
 
+import contextlib
 from typing import Any, Callable
 
 
@@ -129,10 +130,8 @@ class FuenteCompuesta:
             self._registrar(f"gana {nombre}: primera fuente con estado válido")
 
         for fn in list(self._callbacks):
-            try:
+            with contextlib.suppress(Exception):
                 fn(ganador_estado)
-            except Exception:
-                pass
         return ganador_estado
 
     def suscribir(self, fn: Callable[[dict[str, Any]], None]) -> None:
@@ -141,8 +140,6 @@ class FuenteCompuesta:
 
     def cerrar(self) -> None:
         for fuente in self.fuentes:
-            try:
+            with contextlib.suppress(Exception):
                 fuente.cerrar()
-            except Exception:
-                pass
         self._callbacks.clear()

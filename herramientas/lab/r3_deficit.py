@@ -42,18 +42,6 @@ def tramo(d):
     return "+6k o más"
 
 
-def nw_en(anclas, t):
-    """Último net worth conocido del jugador en o antes de t."""
-    if not anclas:
-        return None
-    previo = None
-    for ta, nw in anclas:
-        if ta > t:
-            break
-        previo = nw
-    return previo if previo is not None else anclas[0][1]
-
-
 def main():
     ap = argparse.ArgumentParser(description="ΔW por déficit de equipo (R3)")
     ap.add_argument("--db", default=db.RUTA)

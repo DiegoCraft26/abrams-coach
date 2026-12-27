@@ -75,16 +75,6 @@ def banda_almas(lum):
     return int(filas.min()), int(filas.max()), cajas
 
 
-def binarizar(crop):
-    """Máscara float 0..1 de tinta sobre fondo oscuro."""
-    c = crop.astype(np.float32)
-    lo, hi = float(c.min()), float(c.max())
-    if hi - lo < 25:
-        return np.zeros_like(c, dtype=np.float32)
-    thr = lo + (hi - lo) * 0.55
-    return ((c > thr).astype(np.float32))
-
-
 def partir_conocido(mask, etiquetas, banco, ancho_min=3, ancho_max=13):
     """Parte un trozo pegajoso sabiendo qué dígitos contiene.
 

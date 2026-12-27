@@ -148,14 +148,6 @@ def global_():
         return _INSTANCIA
 
 
-def parar_global():
-    global _INSTANCIA
-    with _LOCK:
-        if _INSTANCIA is not None:
-            _INSTANCIA.parar()
-            _INSTANCIA = None
-
-
 def metricas_si_arriba():
     """Métricas de la captura si ya está arriba; {} si no. No la arranca.
 

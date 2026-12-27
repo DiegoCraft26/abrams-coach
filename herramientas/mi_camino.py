@@ -148,9 +148,13 @@ def _pasar_por_motor(config_json=None):
             if previo is not None and actual and r.get("t") is not None:
                 nuevos = actual - previo
                 if nuevos:
-                    estado = {"t": r.get("t"), "yo": {"heroe": "Abrams",
-                              "almas": r.get("almas") or 0,
-                              "items": sorted(previo)}}
+                    # Reloj con el que decidió el motor (Issue #4); las filas viejas
+                    # no traen `t_motor` y siguen con `t`. El héroe es el de la fila
+                    # (Issue #13); las filas viejas sin héroe eran de Abrams.
+                    estado = {"t": r.get("t_motor", r.get("t")),
+                              "yo": {"heroe": r.get("heroe") or "Abrams",
+                                     "almas": r.get("almas") or 0,
+                                     "items": sorted(previo)}}
                     rec = motor.analizar_dict(estado)
                     lista = [x.get("nombre") for x in (rec.get("recomendaciones") or [])]
                     for iid in nuevos:

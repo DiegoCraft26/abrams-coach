@@ -8,6 +8,7 @@ Reglas que impone:
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -80,10 +81,8 @@ def _escribir_json(ruta, dato):
             json.dump(dato, f, ensure_ascii=False)
         os.replace(tmp, ruta)
     except BaseException:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 

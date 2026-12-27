@@ -21,6 +21,7 @@ Este módulo no toca el juego: solo resuelve rutas y arma líneas de órdenes.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import runpy
 import sys
@@ -95,10 +96,8 @@ def ruta_usuario(*partes: str, crear: bool = False) -> Path:
     """`raiz_usuario()/partes...`; con `crear=True` crea la carpeta padre (best-effort)."""
     ruta = raiz_usuario().joinpath(*partes)
     if crear:
-        try:
+        with contextlib.suppress(OSError):
             ruta.parent.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            pass
     return ruta
 
 

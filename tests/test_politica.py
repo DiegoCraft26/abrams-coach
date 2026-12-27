@@ -245,3 +245,64 @@ def test_vender_para_pagar_ordena_vender_cuando_la_venta_alcanza():
     assert 600 + d["devuelve"] >= d["item"]["costo"]
     assert "vende" in d["motivo"].lower()
     assert r["camino"][0].get("vende") == v["nombre"]
+
+
+# ------------------------------------------------------------ P1 (auditoría 2026-12-09)
+FIXTURE_151347617 = os.path.join(RAIZ, "tests", "fixtures", "estado_ultimo_151347617.json")
+
+
+def _estado_151347617():
+    """Estado publicado en 151347617 (t 1557.4): oro 2 499, almas planas en 26 499."""
+    with open(FIXTURE_151347617, encoding="utf-8") as f:
+        d = json.load(f)["datos"]
+    yo = {"heroe": d["heroe"], "almas": d["almas"], "oro": d["oro"],
+          "items": [x["id"] for x in d["inventario"]]}
+    return {"t": d["t"], "yo": yo, "enemigos": d["enemigos"], "aliados": d["aliados"],
+            "historial": d["historial"], "fuente": d["fuente"],
+            "confianza": d["confianza"], "notas": d["notas"]}
+
+
+def test_pasado_el_ultimo_hito_la_tasa_no_cae_al_piso():
+    """Los hitos acaban en t=1500: la pendiente daba 0 y el ETA usaba 4 almas/s."""
+    from coach.decision import camino as camino_mod, heroe as heroes
+    h = heroes.cargar("abrams")
+    antes = camino_mod.tasa_almas(M.conoc, h, 1440)
+    for t in (1500, 1557.4, 2200, 3000):
+        tasa = camino_mod.tasa_almas(M.conoc, h, t)
+        assert tasa > 10, f"t={t}: tasa {tasa} (el piso es 4.0)"
+        assert abs(tasa - antes) < 1e-6, "pasado el último hito se usa la pendiente del último tramo"
+
+
+def test_151347617_no_recomienda_debuff_reducer_por_la_tasa_piso():
+    """Auditoría 2026-12-09 §0: sin tasa medida (almas planas) y t>1500 el ETA con 4/s
+    hundía a Berserker/Spellbreaker y ganaba Debuff Reducer (1 600)."""
+    r = M.analizar_dict(_estado_151347617())
+    item = r["decision"]["item"]
+    assert item["nombre"] != "Debuff Reducer", r["decision"]
+    assert item["costo"] > 1600, r["decision"]
+
+
+# ------------------------------------------------------------ P3 (auditoría 2026-12-09)
+def _estado_151322366(t, almas, oro):
+    """151322366, min 9: solo Restorative Shot + Lifestrike y el bolsillo lleno."""
+    ids = {v.get("nombre"): k for k, v in M.conoc["items"].items()}
+    return {"t": t, "yo": {"heroe": "Abrams", "almas": almas, "oro": oro,
+                           "items": [ids["Restorative Shot"], ids["Lifestrike"]]},
+            "aliados": [{"almas": almas}],
+            "enemigos": [{"heroe": h, "almas": almas} for h in ("haze", "seven", "lash")],
+            "confianza": 1.0}
+
+
+def test_151322366_con_oro_para_un_core_no_fuerza_la_apertura():
+    """Con 3 364-3 760 de oro a los 9 min pedía Close Quarters (800): la rampa de
+    apertura castigaba −4.45 pts a todo lo que no fuera apertura sin mirar el bolsillo."""
+    for t, almas, oro in ((536, 7364, 3364), (542, 7436, 3436), (572, 7760, 3760)):
+        item = M.analizar_dict(_estado_151322366(t, almas, oro))["decision"]["item"]
+        assert item["nombre"] != "Close Quarters", (t, oro, item)
+        assert item["costo"] > 800, (t, oro, item)
+
+
+def test_sin_oro_para_un_core_la_apertura_sigue_mandando():
+    """Control: el mismo minuto con 1 436 de oro sigue pidiendo la pieza de apertura."""
+    item = M.analizar_dict(_estado_151322366(542, 5436, 1436))["decision"]["item"]
+    assert item["costo"] <= 800, item

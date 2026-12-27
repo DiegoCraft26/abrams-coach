@@ -1,7 +1,7 @@
 # Hoja de ruta
 
-Estado: **v1.0**. El ciclo diario está completo (listo → plan → panel/overlay → nota →
-sesión), los datos por héroe y por parche existen, y el motor de ítems se cerró como
+Estado: **v1.3.1** publicada (lo posterior, en `CHANGELOG.md`). El ciclo diario está
+completo (listo → plan → panel/overlay → nota → sesión), los datos por héroe y por parche existen, y el motor de ítems se cerró como
 resultado negativo. Uso local de una persona. Este documento dice qué viene, en qué orden y
 con qué criterio se considera terminado. Las fechas son objetivos, no promesas; lo que no se
 mida no se marca como hecho.
@@ -60,10 +60,11 @@ mida no se marca como hecho.
   máquina Windows no se puede cerrar.
 - **Overlay en partida real**: probado con un proceso falso, no con Deadlock abierto.
 
-- **Aviso de riesgo en vivo.** Las reglas de muerte y participación están validadas en
-  3 538 partidas (≤6 muertes: 76.9 % vs 36.2 %; ≥0.40 participación: 70.9 % vs 12.8 %). El
-  panel ya recibe K/D/A del broadcast: puede enseñar el umbral y avisar cuando se cruza, con
-  el dato histórico como contexto, no como predicción. Sin inventar: si no hay KDA, no hay aviso.
+- **Aviso de riesgo en vivo · hecho.** El motor publica `riesgo` (`coach/motor.py`,
+  `riesgo_de`) con las dos reglas validadas en 3 538 partidas (≤6 muertes: 76.9 % vs 36.2 %;
+  ≥0.40 participación: 70.9 % vs 12.8 %), como contexto histórico y no como predicción. Sin
+  KDA, antes del minuto 5 o con datos viejos no hay aviso. Se ve en el panel web y en el GTK
+  (`coach/ui/componentes/riesgo.py`). Fijado en `tests/test_riesgo.py`.
 
 ## Lo que queda de la v0.8
 
@@ -76,16 +77,19 @@ mida no se marca como hecho.
 - **MMR.** `partidas_api.badge` es nulo en el 88 %; sin MMR no hay instrumento para el
   confusor de habilidad y el E-value del mejor hallazgo es 1.36. Es la prioridad 1 de
   datos, no de código.
-- **Migrar `/v1/sql` a DuckDB.** Está deprecado por la API y el código que lo usa tiene
-  cuenta atrás.
+- **Migrar `/v1/sql` a DuckDB · ya no aplica al repo.** La API lo da por deprecado, pero
+  ningún script versionado lo llama (comprobado el 2026-12-22); lo que consulta el lago en
+  `herramientas/lab/` y `herramientas/banco/` ya usa `duckdb`.
 
 ## Lo que queda de la v0.6
 
 - **Medición en partida real**: `herramientas/medir_impacto.py` mide GPU, CPU y RAM sin
   overlays; falta correrlo con el juego abierto y ver el fin de partida en el log.
-- **Economía por héroe**: la apertura y el camino ya salen de los datos de cada héroe, pero
-  el ranking de ítems y los contras siguen siendo de Abrams. Para generalizarlos hace falta
-  bajar timelines de otros héroes (`archivo_abrams.py --heroe <id> --con-items`).
+- **Economía por héroe**: hecho en la v1.2.0 para el ranking. Los 44 héroes tienen sus
+  ítems, flujo y WPA por ventana en `data/conocimiento/<id>.json`, y el motor usa los del
+  héroe que juegas. Lo que sigue siendo solo de Abrams son los `counters` y `pares`
+  ítem×enemigo; los demás héroes usan las heurísticas de composición de
+  `situacionales.py`, que desde el Issue #17 clasifican a todos los héroes.
 - **Plantilla completa con muestra**: con 151 653 partidas la comp más repetida sale 18
   veces; a 300–400k empezaría a repetir en serio.
 
@@ -101,7 +105,7 @@ Lo que sí se puede es dejar de depender de él para lo que cambia cada segundo.
 | Paso | Qué | Salida medible |
 |---|---|---|
 | F1.1 | ~~Medir la cadena completa y mostrar cada latencia por separado~~ | **hecho**: el pie muestra captura, lectura y cuánto va el TV por detrás |
-| F1.2 | ~~Reloj y oro del HUD por visión a 2–5 Hz~~ | **hecho**: lectura en 127 ms, 7.9 lecturas/s; falta validar con captura real |
+| F1.2 | ~~Reloj y oro del HUD por visión a 2–5 Hz~~ | **hecho**: lectura en 127 ms, 7.9 lecturas/s (medición de noviembre); Tesseract recibe el PNG por stdin y corre con `OMP_THREAD_LIMIT=1`, igual que en el marcador; falta validar con captura real |
 | F1.3 | Inventario propio por plantillas (fila inferior del HUD) | 12 slots reconocidos con ≥ 95 % en capturas reales |
 | F1.4 | Proyección entre actualizaciones (almas extrapoladas por ritmo) | el panel marca "proyectado" y corrige al llegar el dato |
 | F1.5 | ~~Captura compartida a un solo proceso~~ | **hecho**: `coach/fuentes/captura.py`, una captura por ciclo |
@@ -113,8 +117,8 @@ en los 20–25 s del broadcast, pero etiquetado con su edad real.
 
 | Paso | Qué | Salida medible |
 |---|---|---|
-| F2.1 | Localizar el bloque de oro por color (teal) en vez de caja fija | funciona a 1080p, 1440p y con HUD desplazado |
-| F2.2 | Marcador (12 almas) con tesseract preprocesado, 1 llamada | 12/12 números, ≤ 200 ms (ya medido: 130 ms) |
+| F2.1 | Localizar el bloque de oro por color (teal) en vez de caja fija | **a medias**: `hud_rapido.detectar_bloque_oro` existe, pero `color_oro` viene en `null` y se usa la caja fija; falta que funcione a 1080p, 1440p y con HUD desplazado |
+| F2.2 | ~~Marcador (12 almas) con tesseract preprocesado, 1 llamada~~ | **hecho**: es la vía principal de `coach/marcador.py`, con las plantillas de respaldo; 12/12 en 128 ms sobre una captura (2026-11-07); falta medirlo con más capturas |
 | F2.3 | Ítems del enemigo por template matching de la fila del marcador | top-6 de cada enemigo, ≥ 90 % |
 | F2.4 | FPS desde fuera del juego, sin overlay | fuente fiable o se descarta y se dice |
 | F2.5 | Marco de referencia por resolución y por parche | detectar cambio de HUD en vez de fallar en silencio |
@@ -126,20 +130,21 @@ en los 20–25 s del broadcast, pero etiquetado con su edad real.
 | F3.1 | Instalador de una línea para Arch/CachyOS y Debian/Ubuntu | instalación limpia en una VM sin pasos manuales |
 | F3.2 | Configuración guiada (detecta monitor y resolución) | `abrams-coach configurar` deja todo listo |
 | F3.3 | Documentación de usuario separada de la de ingeniería | alguien sin contexto puede usarla leyendo un archivo |
-| F3.4 | Licencia y política de datos | cero telemetría, cero cuentas, cero subida de capturas |
-| F3.5 | Empaquetado (AppImage o tarball + PKGBUILD) y releases con notas | descarga y ejecuta sin compilar |
+| F3.4 | Licencia y política de datos | **a medias**: `LICENSE` (MIT) y `POLITICA.md` existen; falta cubrir la visión, que con credencial configurada manda recortes de pantalla al proveedor del modelo (`--sin-vision` la apaga). Meta: cero telemetría, cero cuentas, cero subida de capturas |
+| F3.5 | Empaquetado (AppImage o tarball + PKGBUILD) y releases con notas | **a medias**: `herramientas/empaquetar.sh` construye y prueba el tarball; faltan PKGBUILD o AppImage. Meta: descarga y ejecuta sin compilar |
 
 ### F4 · Más héroes
 
-Hoy todo el conocimiento está atado a Abrams: apertura, hitos de almas y matchups. El motor
-ya es genérico; lo que falta es el dato por héroe.
+Desde la v1.2.0 la apertura, los hitos de almas, el flujo y el ranking de ítems salen de
+los datos de cada uno de los 44 héroes. Queda atado a Abrams el dato de matchups ítem×enemigo
+(`counters` y `pares`); los demás héroes usan las heurísticas de composición.
 
 | Paso | Qué | Salida medible |
 |---|---|---|
 | F4.1 | ~~Separar `data/heroes/abrams.json` del código~~ | **hecho**: el motor lee el héroe del estado y cae a Abrams si no hay datos |
-| F4.2 | Segunda base: 3 héroes con datos completos | apertura, hitos y counters por héroe |
-| F4.3 | Selector de héroe en la app (auto por cuenta, manual si falla) | detecta el héroe del broadcast |
-| F4.4 | Cobertura de 10 héroes | ≥ 1,000 partidas reales por héroe |
+| F4.2 | Segunda base: 3 héroes con datos completos | **hecho (v1.2.0) salvo counters**: apertura, hitos y ranking para los 44; counters ítem×enemigo solo de Abrams |
+| F4.3 | Selector de héroe en la app (auto por cuenta, manual si falla) | **auto hecho (v1.2.0)**: el héroe se reconoce por nombre, id o nombre interno del console.log; falta el selector manual |
+| F4.4 | Cobertura de 10 héroes | **hecho en datos de población**: los 44 parten de ≥ 20 000 partidas cada uno (`partidas_base`) |
 
 ### F5 · Inteligencia sin teclado
 
@@ -147,7 +152,7 @@ El chat se descartó: en partida no se puede escribir. La IA se usa donde no est
 
 | Paso | Qué | Salida medible |
 |---|---|---|
-| F5.1 | Informe de partida automático al terminar (SQLite + modelo) | un resumen por partida, con qué se compró y qué se recomendó |
+| F5.1 | Informe de partida automático al terminar (SQLite + modelo) | **a medias**: `partida.sh fin` archiva y genera el informe con lo recomendado (`herramientas/informe_partida.py`); falta que diga qué se compró |
 | F5.2 | Explicación precalculada de alternativas | cada recomendación trae por qué no las otras dos |
 | F5.3 | Avisos proactivos en el panel (una línea, sin interacción) | cuando cambia la amenaza o se cruza un hito |
 

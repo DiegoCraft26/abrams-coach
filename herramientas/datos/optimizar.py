@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Bucle de mejora: busca pesos que maximicen el acierto contra partidas reales."""
-import json, random, sys, time
-sys.path.insert(0, ".")
-from coach import evaluador
-from coach.motor_api import Motor
+import json, os, random, sys, time
 
 # Este script vive en herramientas/datos/: la raíz del repo está 3
 # niveles arriba, no en el directorio del archivo.
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, RAIZ)
+from coach import evaluador
+from coach.motor_api import Motor
+
 
 ESPACIO = {
     "w_lift":    [0.3, 0.6, 1.0, 1.4],
@@ -48,7 +49,9 @@ def main():
     print(f"\nmejor: top3 {mejor[0]*100:.1f}% · top1 {mejor[1]*100:.1f}%")
     print("config:", json.dumps(mejor[2], indent=1))
     print(f"({time.time()-t0:.0f} s)")
-    json.dump(mejor[2], open("data/mejor_config.json", "w"), indent=1)
+    # Ruta absoluta desde RAIZ: escribir en «data/» relativo dependía del directorio actual.
+    with open(os.path.join(RAIZ, "data", "mejor_config.json"), "w") as f:
+        json.dump(mejor[2], f, indent=1)
 
 
 if __name__ == "__main__":

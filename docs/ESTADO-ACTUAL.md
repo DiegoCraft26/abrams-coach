@@ -1,23 +1,24 @@
 # Estado actual — Deadlock Coach (para retomar sin leer el chat)
 
-Actualizado: **2026-11-18 ~14:00 CST** (ronda 32). Si algo de aquí no coincide con el código o con un
+Actualizado: **2026-12-21** (filas contrastadas con el código, Issue #25; el detalle de abajo conserva la ronda 32 del 2026-11-18). Versión publicada: **1.3.1**. Si algo de aquí no coincide con el código o con un
 informe, manda el código: abre un issue y corrige este archivo.
 
 ## Qué es hoy
 
-Panel de decisiones para Deadlock, solo Abrams medido, en español. Lee la partida por
+Panel de decisiones para Deadlock, multi-héroe (44 héroes con conocimiento propio en
+`data/conocimiento/`, Issue #13), en español. Lee la partida por
 broadcast (1.3 s con URL) y por HUD (OCR a 2 Hz); la app vive en el segundo monitor y ahora
 también como **overlay** en el borde derecho del HUD.
 
 | Pieza | Estado | Dónde |
 |---|---|---|
-| Motor v2 (valor medido por compra) | **cerrado como resultado negativo**: con 20 parches y 63 680 compras ningún ítem tiene efecto demostrado ni réplica. El panel funciona con camino y reglas | `docs/MOTOR-V2.md` |
-| Datos por héroe | **4 héroes**: Abrams (guía) + Haze, Rat King y Graves (apertura medida en `lab.db`) | `data/heroes/` |
+| Motor v2 (valor medido por compra) | **cerrado como resultado negativo**: con 20 parches y 63 680 compras ningún ítem tiene efecto demostrado ni réplica. No confundir con la **política v2** (`motor.politica: v2`), que es la que decide hoy, con el conocimiento de cada héroe. El panel no enseña evidencia ni desempate por ítem (`valor.modo()` = CIEGO); el artefacto de noviembre se conserva solo para diagnóstico y telemetría | `docs/MOTOR-V2.md`, `coach/decision/politica.py`, `coach/valor.py` |
+| Datos por héroe | **44 héroes** en `data/heroes/`; Abrams conserva su guía y Haze, Rat King y Graves su apertura de `lab.db` (con la medida de la API aparte, en `medido`); el resto lo genera `construir_heroes.py` | `data/heroes/`, `data/conocimiento/` |
 | Tarjeta 420×160 (solo certeza) | hecho, commit `0831d22` | `coach/ui/tarjeta.py`, `capturas/tarjeta-*` |
 | Overlay layer-shell (KDE) | funciona, pero **apagado por defecto** desde el 2026-11-18: se enciende con `esperar --overlay`. Respeta `~/.abrams-silencio` | `herramientas/overlay.py`, `herramientas/vigilar.py` |
 | Panel web `/panel` | hecho; sin «faltan/te alcanza», chip de riesgo en vivo y, sin partida, la última nota | `coach/ui/web.py` |
 | Panel GTK4 | hecho, pesado (127 MB) | `coach/ui/app.py` |
-| Datos multi-héroe en la PC | hecho (8 300 partidas, 4 héroes) | `~/abrams-coach` en `pc` |
+| Corpus de laboratorio multi-héroe en la PC (noviembre; no es el conocimiento actual) | hecho (8 300 partidas, 4 héroes) | `~/abrams-coach` en `pc` |
 | Ingesta de demos | mapeo resuelto y piloto 100 % (71/71). **Bloqueada por la cuota de la API** (429 en cadena desde las 13:00) | `herramientas/demos/` |
 | Corpus por parche | **9 731 partidas en 20 parches**, 1,8 M compras con net worth al comprar | `datos/historico.db`, `docs/DATOS-DEL-JUEGO.md` |
 | Windows | overlay y captura **ejecutados bajo Wine** (10 comprobaciones; GDI 27,7 ms/cuadro). Sin probar en Windows nativo | `docs/WINDOWS.md`, `herramientas/probar_windows_wine.sh` |
@@ -36,7 +37,7 @@ de 8 jugadores que son otro modo). Base: 20 500 partidas, 235 011 jugadores.
   [52,1; 55,2]; en la banda baja 55,2 %.
 - **Motor de ítems**: cerrado. 63 680 compras en 20 parches, 13/97 IC fuera de cero (7–11
   esperados por azar), réplica entre parches Spearman 0,091 y placebo 0,159 → el límite es
-  la muestra. **El artefacto está invalidado y el motor corre en CIEGO** a propósito.
+  la muestra. Sin ítems con efecto demostrado (ver la fila del motor v2 arriba).
 - Overlay: ~0 % CPU, **126 MB** RSS. Servidor simulado: 1 % CPU, 37 MB.
 - Suite: **528 pruebas** en verde (con `gi` + `pytest` vía `PYTHONPATH=/tmp/pytestlib`).
 
@@ -95,7 +96,6 @@ alternativas: 99.88 %. Tabla: `datos/demos_norm.csv.gz` (regenerable con
 
 ## En curso
 
-- Mapeo `purchaser_player_slot` ↔ `player_slot` y piloto de 5 demos (agente).
 - QA de UI: nombres truncados en los tiles y tipografía (siguiente ciclo).
 - Investigación de escalada de rango (qué hacen los que suben rápido).
 

@@ -37,7 +37,6 @@ sys.path.insert(0, RAIZ)
 API = "https://api.deadlock-api.com"
 H = {"User-Agent": "abrams-coach/1.0", "Accept": "application/json"}
 HEROE = 6                      # Abrams
-DESDE_DEFECTO = 1791676800     # 2026-10-11, el mínimo que acepta la API
 GUARDADO = os.path.join(RAIZ, "data", "tesoros")
 
 

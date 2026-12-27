@@ -696,7 +696,7 @@ def main(argv: list[str] | None = None) -> int:
     parada_suave = False
     aviso_cola = False
 
-    def pedir_parada(signum, frame):  # noqa: ANN001
+    def pedir_parada(signum, _frame):  # noqa: ANN001
         nonlocal parada_suave
         parada_suave = True
         _PARADA.set()

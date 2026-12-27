@@ -134,11 +134,6 @@ def tramos_precio(cat, ids, cortes=CORTES_PRECIO):
                       dtype=np.int8)
 
 
-def _matriz_accion(base, accion_item):
-    """Concatena el estado con las covariables del ítem, para todas las filas."""
-    return np.hstack([base, np.broadcast_to(accion_item, (len(base), len(accion_item)))])
-
-
 def ajustar_logistico(X, y, ridge=RIDGE, iteraciones=8, pesos=None):
     """IRLS ponderado con regularización de cresta. Devuelve los coeficientes.
 

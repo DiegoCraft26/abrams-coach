@@ -14,10 +14,11 @@ nada: las suites que no son gráficas siguen corriendo igual.
 Para forzar la pantalla de verdad (alguien mirando la UI a propósito): ABRAMS_UI_REAL=1.
 """
 import atexit
+import itertools
 import os
+import select
 import subprocess
 import sys
-import time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if RAIZ not in sys.path:
@@ -28,11 +29,13 @@ XVFB = os.environ.get("ABRAMS_XVFB") or os.path.expanduser(
 _xvfb = None
 
 
-def _display_libre():
+def _displays_libres():
+    """Números sin socket ni candado. `.tX<n>-lock` es el candado a medio crear de Xorg: si
+    quedó huérfano, Xvfb espera 6 s antes de borrarlo, más de lo que se le espera aquí."""
     for n in range(90, 121):
-        if not os.path.exists(f"/tmp/.X11-unix/X{n}"):
-            return n
-    return None
+        if not any(os.path.exists(r) for r in (
+                f"/tmp/.X11-unix/X{n}", f"/tmp/.X{n}-lock", f"/tmp/.tX{n}-lock")):
+            yield n
 
 
 def _matar_xvfb():
@@ -48,30 +51,42 @@ def _matar_xvfb():
 
 def _levantar_xvfb():
     """Un X virtual propio para toda la sesión de pytest. Devuelve el DISPLAY o None."""
-    global _xvfb
     if os.environ.get("ABRAMS_UI_REAL") == "1":
         return None
     if not (os.path.exists(XVFB) and os.access(XVFB, os.X_OK)):
         return None
-    numero = _display_libre()
-    if numero is None:
-        return None
+    for numero in itertools.islice(_displays_libres(), 8):
+        if _arrancar_xvfb(numero):
+            atexit.register(_matar_xvfb)
+            return f":{numero}"
+    print("[conftest] Xvfb está instalado pero no arrancó: no hay pantalla virtual",
+          file=sys.stderr)
+    return None
+
+
+def _arrancar_xvfb(numero):
+    """True si ESTE Xvfb quedó listo. Avisa él mismo por `-displayfd`: mirar el socket
+    confundía el propio con el de otra sesión que ganó el mismo número a la vez."""
+    global _xvfb
+    leer, escribir = os.pipe()
     try:
         _xvfb = subprocess.Popen(
-            [XVFB, f":{numero}", "-screen", "0", "1920x1080x24", "-nolisten", "tcp"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [XVFB, f":{numero}", "-screen", "0", "1920x1080x24", "-nolisten", "tcp",
+             "-displayfd", str(escribir)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, pass_fds=(escribir,))
     except OSError:
-        _xvfb = None
-        return None
-    for _ in range(50):
-        if os.path.exists(f"/tmp/.X11-unix/X{numero}"):
-            break
-        time.sleep(0.1)
-    else:
-        _matar_xvfb()
-        return None
-    atexit.register(_matar_xvfb)
-    return f":{numero}"
+        os.close(escribir)
+        os.close(leer)
+        return False
+    os.close(escribir)
+    try:
+        listo, _, _ = select.select([leer], [], [], 5)
+        if listo and os.read(leer, 16).strip() == str(numero).encode():
+            return True
+    finally:
+        os.close(leer)
+    _matar_xvfb()
+    return False
 
 
 # Los archivos de salida (telemetría, último estado) van a un temporal: si las pruebas

@@ -255,7 +255,7 @@ es una hipótesis, no un resultado**: la fase (a) la mide o la tumba.
 
 dxcam entra solo en la fase (a) porque expone los dos backends y devuelve `numpy` sin
 escribir ctypes; sus wheels cubren CPython **3.10–3.14**
-([README](https://github.com/ra1nty/DXcam)), que encaja con el `>= 3.11` del proyecto
+([README](https://github.com/ra1nty/DXcam)), que encaja con el `>= 3.12` del proyecto
 ([../requirements.txt](../requirements.txt)). Si en la fase (a) dxcam estorba (por ejemplo,
 porque necesitamos `DuplicateOutput1` o los rectángulos sucios), se baja a un envoltorio
 propio de ctypes sobre las mismas cuatro llamadas. **Decisión de implementación, reversible,
@@ -515,7 +515,7 @@ input" [F](https://store.steampowered.com/subscriber_agreement/).
 Lo que no existe, y hay que decirlo: **no hay política publicada de Valve específica para
 Deadlock sobre overlays o lectores de pantalla**, y en la investigación previa del repo
 tampoco se encontró respuesta por escrito de soporte
-([informes/meta-abrams-2026-11-18.md](../informes/meta-abrams-2026-11-18.md), §4).
+(`informes/meta-abrams-2026-11-18.md` §4, informe local no versionado).
 Es "riesgo no cuantificado", no "riesgo cero". Nadie fuera de Valve puede prometer que no
 hay ban.
 

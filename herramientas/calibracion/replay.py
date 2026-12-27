@@ -6,12 +6,13 @@ reconstruye el estado en cada momento y compara la recomendación con lo que el 
 compró de verdad.
 """
 import argparse, json, os, sys, urllib.parse, urllib.request
+# Este script vive en herramientas/calibracion/: la raíz del repo está 3
+# niveles arriba del archivo, no en su directorio. Se define antes de
+# usarla en sys.path para que el script arranque.
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 from coach.motor_api import Motor
-
-# Este script vive en herramientas/calibracion/: la raíz del repo está 2
-# niveles arriba, no en el directorio del archivo.
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from herramientas.evaluar_motor import almas_en
 
 API = "https://api.deadlock-api.com"
 H = {"User-Agent": "abrams-coach/1.0", "Accept": "application/json"}
@@ -69,21 +70,6 @@ def partidas_con_abrams(cuantas, ruta_cache=os.path.join(DIR, "data", "replay_ca
         })
         json.dump(cache, open(ruta_cache, "w"))
     return cache[:cuantas]
-
-
-def almas_en(stats, t):
-    """Interpola el net worth en el segundo t."""
-    if not stats:
-        return None
-    if t <= stats[0]["t"]:
-        return stats[0]["neto"]
-    for a, b in zip(stats, stats[1:]):
-        if a["t"] <= t <= b["t"]:
-            if b["t"] == a["t"]:
-                return b["neto"]
-            f = (t - a["t"]) / (b["t"] - a["t"])
-            return int(a["neto"] + f * (b["neto"] - a["neto"]))
-    return stats[-1]["neto"]
 
 
 def estado_en(partida, t, heroes_por_id):

@@ -11,7 +11,6 @@ leía 1.18 GB en una sola llamada contra un techo de 1 GB/minuto):
 """
 import os
 import sys
-import time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)

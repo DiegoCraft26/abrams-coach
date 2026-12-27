@@ -57,9 +57,9 @@ fuentes:
     frecuencia_hz: 2
 
 agente:
-  modelo: "deepseek/deepseek-v4.1-flash"
-  proveedor: "commandcode"
-  fallback: "huggingface"
+  modelo: "deepseek-v4.1-flash"
+  proveedor: "opencode-go"
+  fallback: "local-llama"
   presupuesto_llamadas_min: 6
   presupuesto_llamadas_sesion: 120
   cache_s: 300

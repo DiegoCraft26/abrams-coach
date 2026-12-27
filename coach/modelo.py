@@ -21,10 +21,6 @@ NOMBRES = [
 ]
 
 
-def _slot_libre(estado, item_slot, cap, usados):
-    return (cap.get(item_slot, 4) - usados.get(item_slot, 0)) / 4.0
-
-
 def caracteristicas(estado, iid, d, conoc, cat, cfg, contexto):
     """Vector de rasgos de una decisión. `contexto` trae lo precalculado del estado."""
     residual = d["lift_residual"] * 100

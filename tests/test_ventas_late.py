@@ -96,7 +96,15 @@ def test_vender_para_pagar_cuando_el_bolsillo_no_alcanza():
 def test_prioridad_ordena_por_residual():
     r = M.analizar_dict(_estado(_inventario_lleno(), 2000))
     ventas = r.get("ventas") or []
-    pp = [v["pp"] for v in ventas]
+    # Política v2 (motor.py, «del_camino + resto»): primero van las ventas que pide el
+    # propio camino (llevan `para`: qué paso abren), y solo después el resto por residual.
+    # Antes de P1 (auditoría 2026-12-09) la tasa de almas caía al piso de 4/s a t>1500 y
+    # el camino a t=2000 nunca llegaba a un paso sin hueco, así que la lista salía
+    # ordenada entera por casualidad. El invariante real es este:
+    del_camino = [v for v in ventas if v.get("para")]
+    resto = [v for v in ventas if not v.get("para")]
+    assert ventas[:len(del_camino)] == del_camino, "una venta del camino quedó detrás del resto"
+    pp = [v["pp"] for v in resto]
     assert pp == sorted(pp), "la lista de venta no va de peor a mejor residual"
 
 

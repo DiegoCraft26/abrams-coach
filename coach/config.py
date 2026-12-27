@@ -72,9 +72,9 @@ _FUENTES_DEFECTO = {
 }
 
 _AGENTE_DEFECTO = {
-    "modelo": "deepseek/deepseek-v4.1-flash",
-    "proveedor": "commandcode",
-    "fallback": "huggingface",
+    "modelo": "deepseek-v4.1-flash",
+    "proveedor": "opencode-go",
+    "fallback": "local-llama",
     "presupuesto_llamadas_min": 6,
     "presupuesto_llamadas_sesion": 120,
     "cache_s": 300,
@@ -172,17 +172,6 @@ class Config:
 
     def __repr__(self):
         return f"Config(motor={self.motor!r}, ui={self.ui!r}, ...)"
-
-
-def _num(v, defecto=None):
-    try:
-        if isinstance(v, bool):
-            return defecto
-        if v is None:
-            return defecto
-        return float(v)
-    except (TypeError, ValueError):
-        return defecto
 
 
 def _validar_rango(seccion, clave, valor_defecto, rango, avisos, prefijo):

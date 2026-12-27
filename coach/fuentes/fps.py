@@ -3,7 +3,8 @@
 Estado: **fuente opcional, apagada por defecto**. La única vía precisa que no inyecta nada
 es que el propio juego escriba su contador en un archivo (`cl_showfps` en la consola de
 Source 2 con registro a archivo) y que esta app lo lea. Eso hay que activarlo en el juego y
-está verificado solo a medias: ver `informes/investigacion-fps.md`.
+está verificado solo a medias: ver `informes/investigacion-fps.md`
+(informe local, no versionado).
 
 Si no hay archivo configurado, `leer()` devuelve None y el panel no muestra FPS. No se
 estima a partir de la utilización de la GPU: eso mide motores ocupados, no cuadros.

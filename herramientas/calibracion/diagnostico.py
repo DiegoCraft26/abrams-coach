@@ -4,12 +4,12 @@
 Sirve para saber, sin jugar una partida completa, si la app ve la pantalla.
 """
 import json, os, sys, time
+# Este script vive en herramientas/calibracion/: la raíz del repo está 3
+# niveles arriba del archivo, no en su directorio. Se define antes de
+# usarla en sys.path para que el script arranque.
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 from coach import lector, deteccion, autocalibrado
-
-# Este script vive en herramientas/calibracion/: la raíz del repo está 2
-# niveles arriba, no en el directorio del archivo.
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SALIDA = os.path.join(RAIZ, "salida", "diagnostico")
 

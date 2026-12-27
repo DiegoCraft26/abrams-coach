@@ -5,7 +5,8 @@ No prueba «que todo está bien»: prueba que el parseo de lotes no inventó ni 
 en una partida concreta, y que start_time del historial coincide con el del metadata.
 """
 import json, sqlite3, os, urllib.request, datetime as dt
-RAIZ = "/home/pcserver/abrams-coach"
+from pathlib import Path
+RAIZ = str(Path(__file__).resolve().parents[2])
 con = sqlite3.connect(os.path.join(RAIZ, "datos/historico.db"))
 mid = con.execute("SELECT match_id FROM compras GROUP BY match_id ORDER BY count(*) DESC LIMIT 1").fetchone()[0]
 print("partida de prueba:", mid)

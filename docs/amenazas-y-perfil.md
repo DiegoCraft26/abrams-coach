@@ -40,6 +40,51 @@ compra cuando el rival que lo justifica ya está ganando.
 `contra_composicion` gana `urgente`, `contra_quien` y `peso_amenaza`, y los urgentes se
 ordenan primero. El panel dice «frena a Haze: va por encima».
 
+### Héroes clasificados sin activar (Issue #35, 2026-12-21)
+
+La activación completa de los tags de `nurse_harrow`, `paradox`, `rat_king`, `silver`, `venator`
+y `vyper` (PR #18) no pasaba la puerta de `CALIDAD.md`. La clasificación de kits se conserva,
+pero solo la cura de `nurse_harrow` puntúa. El resto está en `situacionales.SIN_ACTIVAR`,
+que el motor no lee:
+
+| héroe | activo | clasificado sin activar |
+|---|---|---|
+| nurse_harrow | heal | cc |
+| paradox | – | spirit, cc, movilidad |
+| silver | – | cc, movilidad |
+| venator | – | cc, movilidad |
+| vyper | – | spirit, cc, movilidad |
+| rat_king | – | – (`SIN_AMENAZA`) |
+
+A/B de las 16 combinaciones de señales (una señal activa = para todos los héroes de la tabla
+que la tienen). Banco: 8 800 estados, `--max-por-heroe 200`, semilla 7. `evaluar_motor.py
+--partidas 200`: 2 158 estados. `PYTHONHASHSEED=0`; la latencia se midió con 8 corridas en
+paralelo.
+
+| tags activos en los 6 | invar.+excep. | atasco barato / oro % | rareza % | flip % | acuerdo gana / pierde % (k) | residual pp | ΔW pp | diversidad | estabilidad % | ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ninguno | 0+0 | 40.58/16.73 | 4.52 | 7.0 | 17.58/15.13 (742/693) | +0.0170 | +0.52 | 28 | 49.6 | 4.27 |
+| heal | 0+0 | 40.53/16.73 | 4.52 | 6.97 | 17.58/15.11 (742/692) | +0.0170 | +0.52 | 28 | 49.6 | 4.65 |
+| spirit | 0+0 | 40.36/17.01 | 4.65 | 7.19 | 17.35/15.13 (732/693) | +0.0165 | +0.48 | 28 | 49.5 | 4.61 |
+| cc | 0+0 | 42.64/17.9 | 4.36 | 7.04 | 17.25/14.78 (728/677) | +0.0169 | +0.51 | 29 | 49.6 | 4.48 |
+| movilidad | 0+0 | 41.15/16.95 | 4.82 | 6.86 | 17.58/14.93 (742/684) | +0.0170 | +0.52 | 28 | 49.5 | 4.32 |
+| heal+spirit | 0+0 | 40.31/17.01 | 4.65 | 7.15 | 17.35/15.11 (732/692) | +0.0165 | +0.48 | 28 | 49.5 | 4.64 |
+| heal+cc | 0+0 | 42.59/17.9 | 4.36 | 7.0 | 17.25/14.78 (728/677) | +0.0169 | +0.51 | 29 | 49.6 | 4.59 |
+| heal+movilidad | 0+0 | 41.1/16.95 | 4.82 | 6.82 | 17.58/14.91 (742/683) | +0.0170 | +0.52 | 28 | 49.5 | 4.78 |
+| spirit+cc | 0+0 | 42.42/18.07 | 4.47 | 7.19 | 17.01/14.78 (718/677) | +0.0164 | +0.47 | 29 | 49.6 | 4.22 |
+| spirit+movilidad | 0+0 | 40.85/17.18 | 4.9 | 7.08 | 17.35/14.98 (732/686) | +0.0164 | +0.48 | 28 | 49.5 | 4.28 |
+| cc+movilidad | 0+0 | 43.05/18.12 | 4.6 | 6.86 | 17.25/14.65 (728/671) | +0.0169 | +0.51 | 29 | 49.6 | 4.4 |
+| heal+spirit+cc | 0+0 | 42.37/18.07 | 4.47 | 7.15 | 17.01/14.78 (718/677) | +0.0164 | +0.47 | 29 | 49.6 | 4.64 |
+| heal+spirit+movilidad | 0+0 | 40.8/17.18 | 4.9 | 7.04 | 17.35/14.96 (732/685) | +0.0164 | +0.48 | 28 | 49.5 | 4.55 |
+| heal+cc+movilidad | 0+0 | 42.99/18.12 | 4.6 | 6.82 | 17.25/14.65 (728/671) | +0.0169 | +0.51 | 29 | 49.6 | 4.61 |
+| spirit+cc+movilidad | 0+0 | 42.75/18.23 | 4.66 | 7.04 | 17.01/14.69 (718/673) | +0.0164 | +0.48 | 29 | 49.5 | 4.44 |
+| heal+spirit+cc+movilidad | 0+0 | 42.69/18.23 | 4.66 | 7.0 | 17.01/14.69 (718/673) | +0.0164 | +0.48 | 29 | 49.5 | 4.44 |
+
+`spirit` sola baja el residual 2.9 %. `cc` cumple los criterios numéricos, pero sube el atasco
+barato 2 puntos y baja el acuerdo. `movilidad` cumple, pero baja el acuerdo de las partidas
+perdidas y sube atasco y rareza. `heal` deja todo igual (±1 acierto). Para activar otra señal
+hay que repetir el A/B.
+
 ## 3. Perfil del camino (`coach/decision/perfil.py`)
 
 `camino.construir()` cacheaba un único camino por héroe: la misma compra en las 50

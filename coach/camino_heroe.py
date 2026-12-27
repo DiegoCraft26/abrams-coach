@@ -106,20 +106,12 @@ def derivar(partidas, catalogo=None, solo_ganadoras=False, top=10, min_n=MIN_N):
     return salida
 
 
-def desde_archivo(heroe, carpeta=None, solo_ganadoras=True):
-    """Deriva el camino leyendo el archivo local de ese héroe (timelines con compras)."""
-    from . import items_comp
-
-    partidas = items_comp.cargar(carpeta=carpeta, heroe=heroe)
-    return derivar(partidas, solo_ganadoras=solo_ganadoras)
-
-
 def plan_para(hero_id, t_s, cuantos=5, camino=None):
     """Los ítems del tramo en el que va la partida, en el formato del panel.
 
-    Es lo que el coach puede ofrecer a un héroe que no es Abrams: el motor de economía
-    solo tiene la ruta de Abrams, pero el camino observado de ese héroe sí existe y sirve
-    para decir «en tu minuto 14 se compra esto», con su muestra y sin puntuación inventada.
+    Es el respaldo para un héroe que el motor v2 no conoce (sin
+    `data/conocimiento/<id>.json` propio): el camino observado de ese héroe sirve para
+    decir «en tu minuto 14 se compra esto», con su muestra y sin puntuación inventada.
     Devuelve None si no hay camino guardado para ese héroe.
     """
     datos = camino if camino is not None else cargar(hero_id)
@@ -136,11 +128,39 @@ def plan_para(hero_id, t_s, cuantos=5, camino=None):
     return salida or None
 
 
-def aplicar_a_salida(salida, heroe_jugado):
-    """Si el héroe no es Abrams, cambia el plan por su camino observado.
+def ajustar_por_heroe(salida, heroe_jugado):
+    """Decide en el bucle vivo si la salida del motor vale para el héroe que se juega.
 
-    Devuelve True si aplicó algo. Se saca del bucle para poder probarlo: en el bucle
-    quedaba enterrado y solo se podía comprobar abriendo el panel en una partida.
+    Devuelve qué hizo:
+      None        Abrams o sin héroe: la salida queda tal cual (como siempre).
+      "motor"     el héroe tiene su propio conocimiento: el motor v2 ya decidió con sus
+                  datos (`Motor.conocimiento_para`), así que recomendaciones, decisión y
+                  plan se quedan como los dio el motor, sin aviso.
+      "respaldo"  héroe no reconocido o sin datos propios: el motor decidió con los
+                  datos de respaldo (los de Abrams), así que se avisa y se pone el camino
+                  observado de ese héroe si existe. Es el comportamiento de antes.
+    """
+    if not isinstance(salida, dict) or not heroe_jugado:
+        return None
+    nombre = str(heroe_jugado).strip().lower()
+    if nombre in ("abrams", "6", ""):
+        return None
+    from . import conocimiento_heroe
+    if conocimiento_heroe.tiene_propio(heroe_jugado):
+        return "motor"
+    salida["aviso_heroe"] = f"motor solo Abrams · juegas {heroe_jugado}"
+    try:
+        aplicar_a_salida(salida, heroe_jugado)
+    except Exception:                                     # noqa: BLE001
+        pass
+    return "respaldo"
+
+
+def aplicar_a_salida(salida, heroe_jugado):
+    """Cambia el plan por el camino observado del héroe (respaldo sin datos propios).
+
+    Devuelve True si aplicó algo. Solo lo llama `ajustar_por_heroe` para héroes que el
+    motor v2 no conoce; por sí sola no mira si el héroe tiene conocimiento propio.
     """
     if not isinstance(salida, dict) or not heroe_jugado:
         return False
@@ -151,12 +171,14 @@ def aplicar_a_salida(salida, heroe_jugado):
     hero_id = int(nombre) if nombre.isdigit() else historico.nombre_a_id().get(nombre)
     if not hero_id:
         return False
-    plan = plan_para(hero_id, salida.get("t"))
+    # Reloj del motor (API) si lo hay: el camino observado sale de partidas de la API
+    # (Issue #4). Sin HUD `t_motor` no existe y se usa `t`, como antes.
+    plan = plan_para(hero_id, salida.get("t_motor", salida.get("t")))
     if not plan:
         return False
     salida["plan"] = plan
-    # Las recomendaciones del motor son de Abrams: con otro héroe se quitan en vez de
-    # mezclar consejos de un héroe con la partida de otro.
+    # Sin datos propios el motor decidió con los de Abrams: sus recomendaciones se quitan
+    # en vez de mezclar consejos de un héroe con la partida de otro.
     salida["recomendaciones"] = []
     salida["fuente_plan"] = f"camino de {heroe_jugado}"
     estado = dict(salida.get("estado") or {})

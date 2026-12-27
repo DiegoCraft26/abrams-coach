@@ -14,6 +14,7 @@ Al terminar la partida: cierra el coach, archiva en SQLite y escribe el informe.
 El overlay NO se abre solo: es opt-in (`--overlay`) desde el 2026-11-18, cuando quedó
 claro que el panel del segundo monitor basta y la tarjeta encima del HUD no aporta.
 """
+import contextlib
 import argparse
 import os
 import signal
@@ -183,6 +184,11 @@ def _es_panel(pid):
 
     En Windows no hay /proc: el panel es una ventana web y basta con que el pid viva.
     """
+    return _es_script(pid, b"panel_nativo.py")
+
+
+def _es_script(pid, script):
+    """True si el pid vive, no es zombi y su línea de órdenes nombra `script`."""
     if _es_windows():
         return _pid_vivo_windows(pid)
     try:
@@ -191,7 +197,7 @@ def _es_panel(pid):
         if estado == "Z":
             return False
         with open(f"/proc/{pid}/cmdline", "rb") as f:
-            return b"panel_nativo.py" in f.read()
+            return script in f.read()
     except (OSError, IndexError):
         return False
 
@@ -265,17 +271,7 @@ def panel_vivo():
 
 def _es_overlay(pid):
     """True si ese pid es el overlay y sigue vivo (misma trampa de zombis que el panel)."""
-    if _es_windows():
-        return _pid_vivo_windows(pid)
-    try:
-        with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as f:
-            estado = f.read().rsplit(")", 1)[-1].split()[0]
-        if estado == "Z":
-            return False
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
-            return b"overlay.py" in f.read()
-    except (OSError, IndexError):
-        return False
+    return _es_script(pid, b"overlay.py")
 
 
 def overlay_vivo():
@@ -400,11 +396,9 @@ def lanzar_nota():
         "notify-send -a 'Deadlock Coach' -i input-gaming \"$(head -4 salida/ultima_nota.txt)\" "
         "|| true; fi"
     )
-    try:
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
         subprocess.Popen(["bash", "-c", script], cwd=RAIZ, start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
-        pass
 
 
 def juego_abierto():
@@ -510,10 +504,8 @@ def main():
             dentro = False
             registrar("Deadlock cerrado: cerrando y archivando")
             for p in procesos:
-                try:
+                with contextlib.suppress(OSError):
                     p.terminate()
-                except OSError:
-                    pass
             procesos = []
             time.sleep(3)
             try:

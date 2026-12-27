@@ -51,7 +51,6 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 CACHE_POR_DEFECTO = RAIZ / "data" / "demos_cache"
@@ -79,11 +78,10 @@ def api_key() -> str | None:
 TIPOS_OK = {"done"}
 TIPOS_MUERTOS = {"failed", "error", "cancelled", "expired"}
 
-# Ticks por segundo del demo y desfase medido entre el tick 0 del demo y el reloj
-# de la partida (el que usa `data/replay_cache.json` y `/v1/matches/{id}/metadata`).
-# El valor exacto se recalcula en `piloto.py`; aquí es solo para leer los ticks.
+# Ticks por segundo del demo. El desfase entre el tick 0 y el reloj de la partida
+# (el que usa `data/replay_cache.json` y `/v1/matches/{id}/metadata`) se
+# calcula en `piloto.py`; aquí es solo para leer los ticks.
 TPS = 64
-DESFASE_S = 33.3
 
 _impresion = threading.Lock()
 
@@ -91,11 +89,6 @@ _impresion = threading.Lock()
 def log(msg: str) -> None:
     with _impresion:
         print(msg, file=sys.stderr, flush=True)
-
-
-def a_segundos(tick: int) -> float:
-    """Tick del demo -> segundo del reloj de la partida (aproximado)."""
-    return tick / TPS - DESFASE_S
 
 
 def ticks_pausados(pausas: list[tuple[int, int]], tick: int) -> int:

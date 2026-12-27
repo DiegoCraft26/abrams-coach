@@ -12,6 +12,7 @@ Uso:
     python3 herramientas/colocar_panel.py HDMI-A-1        # por nombre de salida
     python3 herramientas/colocar_panel.py --listar        # ver salidas disponibles
 """
+import contextlib
 import argparse
 import os
 import re
@@ -92,10 +93,8 @@ def salidas():
             nombre = partes[2] if len(partes) > 2 else None
             actual = {"nombre": nombre, "prioridad": 99}
         elif actual and limpia.startswith("priority"):
-            try:
+            with contextlib.suppress(IndexError, ValueError):
                 actual["prioridad"] = int(limpia.split()[1])
-            except (IndexError, ValueError):
-                pass
         elif actual and limpia.startswith("Geometry:"):
             geo = limpia.split("Geometry:")[1].split()
             try:
@@ -135,10 +134,8 @@ def colocar(salida=None, ancho=900, alto=1020, espera=0.0):
         _dbus("loadScript", ruta, NOMBRE_SCRIPT)
         _dbus("start")
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(ruta)
-        except OSError:
-            pass
     time.sleep(0.3)
     _dbus("unloadScript", NOMBRE_SCRIPT)
     return salida

@@ -4,6 +4,7 @@ Es rápida pero frágil; su resultado debe contrastarse con la API cuando exista
 """
 from __future__ import annotations
 
+import contextlib
 import subprocess
 from typing import Any, Callable
 
@@ -52,10 +53,8 @@ class FuenteHud:
         }
         self.ultimo_error = None
         for fn in list(self._callbacks):
-            try:
+            with contextlib.suppress(Exception):
                 fn(estado)
-            except Exception:
-                pass
         return estado
 
     def validar_contra(self, estado_api: dict[str, Any] | None, tolerancia: float = 0.30) -> bool:

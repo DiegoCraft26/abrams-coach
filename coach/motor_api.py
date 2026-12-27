@@ -1,5 +1,5 @@
 """Puente: carga datos y expone analizar(estado_dict)."""
-import os, time
+import time
 from . import catalogo, conocimiento_heroe, motor
 from .estado import Estado, validar
 
@@ -64,10 +64,7 @@ def _es_vivo(d):
     if not isinstance(d, dict) or d.get("rancio"):
         return False
     edad = d.get("edad_s")
-    if isinstance(edad, (int, float)) and not isinstance(edad, bool) \
-            and edad > motor.EDAD_RANCIO_S:
-        return False
-    return True
+    return not (isinstance(edad, (int, float)) and not isinstance(edad, bool) and edad > motor.EDAD_RANCIO_S)
 
 
 class Motor:
@@ -86,6 +83,13 @@ class Motor:
         # compras casi empatadas (histéresis dentro del motor, no sobre la tarjeta sola).
         self.memoria = {}
         self._hero_memoria = None
+        # El ajuste de counters de Abrams (~20 ms) se hacía en la PRIMERA decisión, que
+        # así pasaba de 20 ms. Se adelanta a la construcción, que ocurre al arrancar. Es
+        # un caché: no cambia ninguna decisión, y si fallara la decisión lo recalcula.
+        try:
+            motor.interaccion_counters(self.conoc)
+        except Exception:                                 # noqa: BLE001
+            pass
 
     def conocimiento_para(self, heroe):
         """Conocimiento del héroe del estado; Abrams si no se reconoce o no hay héroe."""

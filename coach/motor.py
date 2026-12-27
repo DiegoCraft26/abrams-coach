@@ -1,6 +1,8 @@
 """Motor de decisión: qué comprar, qué vender y si farmear o pelear."""
+import contextlib
 import json
 import os
+from dataclasses import replace
 
 from .decision import camino as camino_mod
 from .decision import amenazas as amenazas_mod
@@ -28,8 +30,10 @@ def mapa_componentes():
         try:
             with open(os.path.join(_RAIZ, "data", "componentes.json"), encoding="utf-8") as f:
                 _cache_componentes = json.load(f)
-        except Exception:
-            _cache_componentes = {}
+        except Exception:                                  # noqa: BLE001
+            # Un fallo no se cachea: si el archivo se estaba reescribiendo, la próxima
+            # lectura lo recupera en vez de perder los descuentos toda la sesión.
+            return {}
     return _cache_componentes
 
 
@@ -73,6 +77,7 @@ CFG_DEFECTO = {
     "w_presupuesto": 0.30,       # castigo por gastar más de lo que falta para el hito
     "w_recuperacion": 0.90,      # castigo a ítems caros cuando vas atrás
     "recuperacion_desde": 3200,   # coste a partir del cual cuenta como "caro" yendo atrás
+    "apertura_bolsillo_max": 3200,  # con este oro la apertura deja de pesar (P3, 2026-12-09)
     "contexto_activo": True,     # ganancias por contexto y señales de composición
     "w_balance": 0.45,           # premia rellenar el slot más flojo del build
     # --- scoring por contexto (docs/experto/scoring.md) ---
@@ -108,7 +113,7 @@ def economia(estado: Estado):
 
 def estado_tactico(estado: Estado, econ, cfg=CFG_DEFECTO):
     """Devuelve FARM / PELEAR / EQUILIBRIO con un motivo en una línea."""
-    if estado.t < cfg["fase_minima_s"]:
+    if (estado.t or 0.0) < cfg["fase_minima_s"]:
         # El motivo se enseña al lado de una recomendación real: decir "sin recomendación
 # todavía" ahí se contradecía con el "COMPRA AHORA" de arriba (visto en partida).
         return {"estado": "INICIO", "motivo": "fase inicial: build de apertura", "objetivo": None}
@@ -125,6 +130,12 @@ def estado_tactico(estado: Estado, econ, cfg=CFG_DEFECTO):
                 "objetivo": "busca pelea y objetivos"}
     return {"estado": "EQUILIBRIO", "motivo": f"diferencia de almas {int(p*100):+d}%: ni atrás ni arriba",
             "objetivo": "sigue el ritmo, no fuerces"}
+
+
+def _residual_de(info):
+    """`lift_residual` del ítem; sin dato (ausente o None) cuenta como el peor posible."""
+    v = (info or {}).get("lift_residual")
+    return -1.0 if v is None else v
 
 
 def _slots_usados(estado, cat):
@@ -161,7 +172,7 @@ def ganancias_contexto(estado: Estado, econ, heroes_enemigos, cfg=CFG_DEFECTO):
     """
     # Mismo bloque de 10 s que usa el resto del motor: sin esto, dos consultas separadas
     # por 4 s caen a lados distintos de la rampa y la recomendación cambia (QA 2026-11-07).
-    t = (int(max(0.0, float(estado.t))) // 10) * 10.0
+    t = (int(max(0.0, float(estado.t or 0.0))) // 10) * 10.0
     fase_pct = t / cfg["duracion_tipica_s"] * 100.0
     early = _acotar(1 - (fase_pct - 25) / 25)     # 1 hasta el 25 %, 0 desde el 50 %
     late = _acotar((fase_pct - 45) / 25)          # 0 hasta el 45 %, 1 desde el 70 %
@@ -209,7 +220,13 @@ def motivo_ganancia(gan):
     return "coeficiente ajustado ×{:.2f}: {}".format(gan["lift"], " y ".join(partes))
 
 
-_INTER = {"clave": None, "datos": {}}
+# Caché de `interaccion_counters` por objeto `counters` (uno por héroe, porque
+# `conocimiento_heroe.cargar` ya devuelve siempre el mismo dict). Antes guardaba una sola
+# entrada: al alternar héroes (banco multi-héroe, evaluar_motor, un héroe sin counters y
+# luego Abrams) se rehacía el ajuste de 60 vueltas, ~50 ms, en cada cambio. Se guarda la
+# referencia junto al resultado para que el `id()` no pueda reutilizarse con otro objeto.
+_INTER: dict = {}
+_INTER_MAX = 64
 
 
 def interaccion_counters(conoc):
@@ -227,9 +244,11 @@ def interaccion_counters(conoc):
     el término baja de ~2.6 pp mediano a ~0.3 pp, que es lo que hay de señal real
     (desvío 0.67 pp contra 0.43 pp de ruido muestral). Ítems sin datos suficientes valen 0.
     """
-    clave = id(conoc.get("counters"))
-    if _INTER["clave"] == clave:
-        return _INTER["datos"]
+    counters = conoc.get("counters")
+    clave = id(counters)
+    guardado = _INTER.get(clave)
+    if guardado is not None and guardado[0] is counters:
+        return guardado[1]
     celdas, n_de = {}, {}
     for eid, por_item in (conoc.get("counters") or {}).items():
         for iid, v in por_item.items():
@@ -240,14 +259,20 @@ def interaccion_counters(conoc):
     enemigos = sorted({e for i in items for e in celdas[i]})
     m_i = {i: 0.0 for i in items}
     m_e = {e: 0.0 for e in enemigos}
+    # Lo que no cambia entre vueltas se arma una sola vez (antes se recalculaba en cada
+    # una de las 60). Mismo orden de suma que antes, así que el resultado es idéntico bit
+    # a bit: `test_rendimiento_equivalencia.py` lo comprueba contra la fórmula original.
+    filas_i = [(i, [(e, n_de[i][e], celdas[i][e]) for e in celdas[i]],
+                sum(n_de[i].values())) for i in items]
+    filas_e = []
+    for e in enemigos:
+        pares = [(i, n_de[i][e], celdas[i][e]) for i in items if e in celdas[i]]
+        filas_e.append((e, pares, sum(n for _, n, _ in pares)))
     for _ in range(60):
-        for i in items:
-            den = sum(n_de[i].values())
-            m_i[i] = sum(n_de[i][e] * (celdas[i][e] - m_e[e]) for e in celdas[i]) / den
-        for e in enemigos:
-            pares = [(i, n_de[i][e]) for i in items if e in celdas[i]]
-            den = sum(n for _, n in pares)
-            m_e[e] = (sum(n * (celdas[i][e] - m_i[i]) for i, n in pares) / den) if den else 0.0
+        for i, pares, den in filas_i:
+            m_i[i] = sum(n * (v - m_e[e]) for e, n, v in pares) / den
+        for e, pares, den in filas_e:
+            m_e[e] = (sum(n * (v - m_i[i]) for i, n, v in pares) / den) if den else 0.0
     datos = {}
     for eid, por_item in (conoc.get("counters") or {}).items():
         fila = {}
@@ -255,7 +280,11 @@ def interaccion_counters(conoc):
             if iid in m_i and v.get("delta") is not None:
                 fila[iid] = float(v["delta"]) - m_i[iid] - m_e.get(eid, 0.0)
         datos[eid] = fila
-    _INTER.update({"clave": clave, "datos": datos})
+    if len(_INTER) >= _INTER_MAX:
+        # Varias hebras pueden expulsar a la vez: la que llega tarde no debe tronar.
+        with contextlib.suppress(StopIteration, RuntimeError):
+            _INTER.pop(next(iter(_INTER)), None)
+    _INTER[clave] = (counters, datos)
     return datos
 
 
@@ -265,7 +294,7 @@ def _bonus_counter(item_id, enemigos_heroes, conoc, cfg, indice=None):
     inter = interaccion_counters(conoc)
     for h in enemigos_heroes:
         hid = str(indice.get(str(h).lower().replace(" ", "_").replace("-", "_"), str(h)))
-        d = conoc["counters"].get(hid, {}).get(str(item_id))
+        d = ((conoc.get("counters") or {}).get(hid) or {}).get(str(item_id))
         efecto = inter.get(hid, {}).get(str(item_id))
         if d and efecto is not None:
             peso = min(1.0, (d.get("n") or 0) / 5000.0)   # poca muestra, poco peso
@@ -287,6 +316,28 @@ def _bonus_cadena(item_id, poseidos, conoc):
         for x in lista:
             if x["id"] == str(item_id):
                 mejor = max(mejor, x["n"]/total)
+    return mejor
+
+
+def mapa_cadena(poseidos, conoc):
+    """{ítem: `_bonus_cadena(ítem, poseidos, conoc)`} para todos los ítems de una vez.
+
+    `puntuar` pedía la cadena ítem por ítem y cada consulta recorría todas las listas de
+    «siguiente» de lo que ya llevas (≈30 % del motor). Aquí se recorren una sola vez; como
+    es un máximo de los mismos cocientes, el valor de cada ítem es exactamente el mismo.
+    Un ítem que no aparece vale 0.0, igual que en `_bonus_cadena`.
+    """
+    sig = (conoc.get("flujo") or {}).get("siguiente") or {}
+    mejor = {}
+    for poseido in poseidos:
+        lista = sig.get(str(poseido))
+        if not lista:
+            continue
+        total = sum(x["n"] for x in lista) or 1
+        for x in lista:
+            v = x["n"]/total
+            if v > mejor.get(x["id"], 0.0):
+                mejor[x["id"]] = v
     return mejor
 
 
@@ -389,7 +440,7 @@ def candidatos(estado: Estado, conoc, cat, cfg=CFG_DEFECTO, limite=3, heroe=None
     # dos consultas separadas por 4 s caían a lados distintos de la rampa de apertura y
     # el ítem recomendado cambiaba (invariante 3 del QA, 2026-11-07). Con el bloque de
     # 10 s, "casi el mismo momento" da exactamente la misma recomendación.
-    t_efectivo = (int(max(0.0, float(estado.t))) // 10) * 10.0
+    t_efectivo = (int(max(0.0, float(estado.t or 0.0))) // 10) * 10.0
     col, en_fase = fase_flujo(t_efectivo, conoc)
     apertura = apertura_ids(conoc, heroe)
     peso_ap = peso_apertura(t_efectivo, cfg) if apertura else 0.0
@@ -599,11 +650,11 @@ def candidatos(estado: Estado, conoc, cat, cfg=CFG_DEFECTO, limite=3, heroe=None
 
 def _peor_vendible(estado, conoc, cat, cfg, slot):
     """El peor ítem del slot que además se vende de verdad en partidas reales."""
-    t_rel = (estado.t / cfg["duracion_tipica_s"]) * 100.0
+    t_rel = ((estado.t or 0.0) / cfg["duracion_tipica_s"]) * 100.0
     en_slot = [str(i) for i in estado.yo.items if (cat.get(str(i)) or {}).get("slot") == slot]
     if not en_slot:
         return None, None
-    en_slot.sort(key=lambda i: conoc["items"].get(i, {}).get("lift_residual", -1))
+    en_slot.sort(key=lambda i: _residual_de(conoc["items"].get(i)))
     for cand in en_slot:
         info = conoc["items"].get(cand, {})
         if info.get("tasa_venta", 0) < cfg["venta_minima_tasa"]:
@@ -675,7 +726,7 @@ def sugerir_venta(estado: Estado, conoc, cat, cfg=CFG_DEFECTO, filas=None):
         peor, info_peor = _peor_vendible(estado, conoc, cat, cfg, f["slot"])
         if not peor or peor == f["id"]:
             continue
-        mejora_pp = (f["residual"] - info_peor.get("lift_residual", -1)) * 100
+        mejora_pp = (f["residual"] - _residual_de(info_peor)) * 100
         if mejora_pp < cfg["venta_margen_pp"]:
             continue
         nombre_peor = info_peor.get("nombre", peor)
@@ -788,11 +839,9 @@ def _decision_legacy(estado, conoc, cat, cfg, h, amenazas, perfil):
     # entre la lectura y el cálculo, se descarta.
     if venta and str(venta.get("vender")) not in poseidos:
         venta = None
-    almas = estado.yo.almas or 0
     # Counter de composición: se calcula con la misma señal de datos que el ranking
     # (matchup de 1.9 M de partidas) y la composición enemiga. Si un rival va por
     # encima, su counter pesa más y se nombra.
-    heroes_enemigos = [j.heroe for j in estado.enemigos if j.heroe]
     contra = _contra_del_estado(estado, conoc, cfg, amenazas["lista"])
     tasa_medida = tasa_almas_historial(getattr(estado, "historial", None))
     decision = camino_mod.decidir(estado, conoc, cat, cfg, heroe=h, venta=venta,
@@ -828,9 +877,7 @@ def _decision_legacy(estado, conoc, cat, cfg, h, amenazas, perfil):
             # pieza) no llega al inventario final. Superior Cooldown: 5.1 % lo compra, 3.0 %
             # lo conserva (41 % lo vende o lo funde); el juez del data lake cuenta lo final.
             tasa_v = (conoc["items"].get(str(x["id"]), {}).get("tasa_venta") or 0)
-            if base_n and (x.get("n") or 0) * (1 - tasa_v) / base_n < pick_min:
-                return False
-            return True
+            return not (base_n and (x.get("n") or 0) * (1 - tasa_v) / base_n < pick_min)
 
         f = next((x for x in filas
                   if str(x["id"]) not in poseidos and _vale(x)), None)
@@ -861,6 +908,10 @@ def _decision_legacy(estado, conoc, cat, cfg, h, amenazas, perfil):
 
 def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
     cfg = cfg or CFG_DEFECTO
+    if estado.t is None:
+        # Sin reloj se decide como al inicio (igual que `Estado.desde_dict`), sin tocar
+        # el estado de quien llama.
+        estado = replace(estado, t=0.0)
     # El héroe sale del estado. Si no hay datos suyos en data/heroes/, se usan los de
     # Abrams: la app nunca se queda sin decidir.
     h = heroes.cargar(estado.yo.heroe or "abrams")
@@ -869,7 +920,7 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
     # Amenazas primero: quién del otro equipo está por encima condiciona la compra, y
     # tanto el ranking como el camino necesitan ese dato antes de puntuar nada.
     amenazas = amenazas_mod.evaluar(estado)
-    t_ef = (int(max(0.0, float(estado.t))) // 10) * 10.0
+    t_ef = (int(max(0.0, float(estado.t or 0.0))) // 10) * 10.0
     perfil = perfil_mod.calcular(estado, econ, amenazas, t_ef=t_ef,
                                  poseidos={str(i) for i in estado.yo.items})
     v2 = (cfg.get("politica") or "v2") == "v2"
@@ -921,6 +972,14 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
     if venta and decision.get("item") and str(venta.get("comprar")) != str(decision["item"]["id"]):
         venta = None
 
+    def _slot_item(iid):
+        # Un ítem comprable puede no tener muestra en el conocimiento del héroe y aun así
+        # ocupa su hueco: entonces el slot sale del catálogo (como en `candidatos`).
+        return (conoc["items"].get(iid) or {}).get("slot") or (cat.get(iid) or {}).get("slot")
+
+    def _costo_item(iid):
+        return (conoc["items"].get(iid) or {}).get("costo") or (cat.get(iid) or {}).get("costo") or 0
+
     def _venta_para(iid, exigir_mejora):
         """La venta concreta para meter `iid`: qué sale, de qué slot y por qué.
 
@@ -929,11 +988,10 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
         el peor vendible del slot y no se afirma ninguna mejora.
         """
         iid = str(iid)
-        slot = (conoc["items"].get(iid) or {}).get("slot")
+        slot = _slot_item(iid)
         if not slot:
             return None
-        usados = sum(1 for i in poseidos
-                     if (conoc["items"].get(i) or {}).get("slot") == slot)
+        usados = sum(1 for i in poseidos if _slot_item(i) == slot)
         if usados < 4:
             return None
         peor, info_peor = _peor_vendible(estado, conoc, cat, cfg, slot)
@@ -942,7 +1000,7 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
         nombre_peor = (info_peor or {}).get("nombre", peor)
         tasa = ((info_peor or {}).get("tasa_venta") or 0) * 100
         mio = (conoc["items"].get(iid) or {}).get("lift_residual") or 0.0
-        mejora = (mio - (info_peor or {}).get("lift_residual", -1.0)) * 100
+        mejora = (mio - _residual_de(info_peor)) * 100
         if exigir_mejora and mejora < cfg["venta_margen_pp"]:
             return None
         entra = (decision.get("item") or {}).get("nombre") or iid
@@ -1144,8 +1202,9 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
             inventario.append({"id": str(iid), "nombre": str(iid), "valor": None,
                                "icono": f"/icono/{iid}"})
             continue
+        residual = info.get("lift_residual")
         inventario.append({"id": str(iid), "nombre": info["nombre"],
-                           "valor": round(info["lift_residual"]*100, 2),
+                           "valor": round(residual*100, 2) if residual is not None else None,
                            "slot": info["slot"], "icono": f"/icono/{iid}"})
     contexto_fase = explicador.explicar_estado(econ, tactico, estado.t, estado.yo.almas, h)
     # Consejo de composición: va aparte del ranking porque los datos de residual de estos
@@ -1170,12 +1229,10 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
         # salían cuentas imposibles como «vitalidad 6/4» (visto el 2026-11-09). El juego
         # no puede tener más de 4: se acota, y el número crudo queda en `brutos` para
         # quien quiera mirar la fuente.
-        brutos = sum(1 for iid in poseidos
-                     if (conoc["items"].get(iid) or {}).get("slot") == categoria)
+        brutos = sum(1 for iid in poseidos if _slot_item(iid) == categoria)
         usados = min(int(tope), brutos)
-        gastado_cat = sum((conoc["items"].get(iid) or {}).get("costo") or 0
-                          for iid in poseidos
-                          if (conoc["items"].get(iid) or {}).get("slot") == categoria)
+        gastado_cat = sum(_costo_item(iid) for iid in poseidos
+                          if _slot_item(iid) == categoria)
         slots[categoria] = {"usados": usados, "total": int(tope),
                             "libres": max(0, int(tope) - usados),
                             "brutos": brutos}
@@ -1209,19 +1266,22 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
             cola = previo[previo.find(" · "):] if " · " in previo else ""
             decision = {**decision, "motivo": venta["motivo"] + cola}
 
-    # Evidencia medida del motor v2: se adjunta a la recomendación, no la reordena.
-    # El efecto estimado es de 1-2 pp con intervalo ancho; usarlo para reescribir el
-    # ranking sería cambiar una heurística medible por otra peor medida. Primero se
-    # acumula el desacuerdo en telemetría y se decide con datos (puerta G4).
+    # Laboratorio del motor v2: nunca reordena. El frente de ítems está cerrado (ver
+    # `coach/valor.py`), así que `evidencia` y `desempate` salen en None; quedan el
+    # diagnóstico (`valor_modelo`) y el desacuerdo en telemetría.
     evidencia = None
     desacuerdo = None
     valor_modelo = None
     try:
+        from . import conocimiento_heroe
         from . import valor as valor_mod
         # La evidencia del laboratorio (AIPW sobre partidas de Abrams, noviembre) es solo de
         # Abrams: con otro héroe enseñaría el efecto de un ítem en un personaje que no es el suyo.
         if getattr(h, "datos", {}).get("clave") != "abrams":
             raise LookupError("evidencia del laboratorio: solo Abrams")
+        # `heroes.cargar` cae a Abrams con un héroe que no conoce: su clave no basta.
+        if estado.yo.heroe and conocimiento_heroe.nombre_canonico(estado.yo.heroe) != "Abrams":
+            raise LookupError("evidencia del laboratorio: héroe sin datos propios")
         valor_modelo = valor_mod.resumen()
         if top:
             evidencia = valor_mod.evidencia(top[0]["id"])
@@ -1280,6 +1340,10 @@ def recomendar(estado: Estado, conoc, cat, cfg=None, vivo=True, memoria=None):
         "inventario": ventas_mod.anotar(inventario, ventas),
         "almas": estado.yo.almas,
         "tasa_almas_s": round(tasa_medida, 2) if tasa_medida else None,
+        # La tasa con la que de verdad se calcularon los ETA (medida o, sin ella, la
+        # pendiente de la referencia): la auditoría 2026-12-09 no pudo confirmar el piso
+        # de 4/s porque solo se guardaba la medida.
+        "tasa_usada_s": round(camino_mod.tasa_almas(conoc, h, estado.t, real=tasa_medida), 2),
         "objetivos": objetivos,
         "confianza": estado.confianza,
         "notas": estado.notas,

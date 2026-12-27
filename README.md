@@ -7,7 +7,7 @@
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
 [![version](https://img.shields.io/badge/version-1.3.1-blue)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![platform](https://img.shields.io/badge/platform-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#platforms)
 
 [Español](README.es.md) · [Docs](docs/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
@@ -125,7 +125,7 @@ The KDE requirement is real: capture goes through `org.kde.KWin.ScreenShot2` (~4
 
 ## Requirements
 
-Python 3.11+, GTK 4 with PyGObject, Pillow, NumPy, PyYAML, `tesseract` and `spectacle`.
+Python 3.12+, GTK 4 with PyGObject, Pillow, NumPy, PyYAML, `tesseract` and `spectacle`.
 
 ```bash
 # Arch / CachyOS / Manjaro (tested)

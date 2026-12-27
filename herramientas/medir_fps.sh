@@ -2,16 +2,17 @@
 # medir_fps.sh — benchmark reproducible de Deadlock con MangoHud.
 #
 # Para qué: Diego siente que el juego "iba mejor antes". Sin números no se decide.
-# Esto saca un CSV de frametimes por partida, y otro script compara p50/p95/p99 y
-# el 1% low entre dos configuraciones.
+# Esto pide a MangoHud un CSV de frametimes por partida. El repo no trae comparador:
+# p50/p95/p99 y el 1% low entre dos configuraciones se sacan a mano de los CSV.
 #
 # Uso:
-#   herramientas/medir_fps.sh                 # mide el setup actual (con gamescope)
-#   herramientas/medir_fps.sh --directo       # mide SIN gamescope (A/B)
+#   herramientas/medir_fps.sh                 # etiqueta «gamescope»
+#   herramientas/medir_fps.sh directo         # etiqueta «directo» (A/B)
 #
-# Luego: herramientas/comparar_fps.py  salida/fps/*.csv
+# La etiqueta solo sale en el mensaje: quitar o poner gamescope se hace a mano en las
+# opciones de lanzamiento de Steam. Los CSV quedan en salida/fps/ con el nombre de MangoHud.
 #
-# NO arranca el coach. Si el coach corre, se para: contamina la medida.
+# NO arranca ni para el coach. Ciérralo antes: contamina la medida.
 set -uo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 SAL="$RAIZ/salida/fps"; mkdir -p "$SAL"

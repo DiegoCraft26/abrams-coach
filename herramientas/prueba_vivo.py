@@ -19,6 +19,7 @@ No decide si el resultado es bueno: deja los números y las transiciones. La com
 con «sin coach» se hace corriendo esto dos veces, una con el coach ya encendido y otra
 justo después de apagarlo.
 """
+import contextlib
 import argparse
 import json
 import os
@@ -191,10 +192,8 @@ def main():
     if propio:
         print("cerrando el coach que arrancó esta prueba…")
         for pid, _, _ in _procesos()[0]:
-            try:
+            with contextlib.suppress(OSError):
                 os.kill(pid, 15)
-            except OSError:
-                pass
     return 0
 
 

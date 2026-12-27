@@ -11,6 +11,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
 import run as R  # noqa: E402
+from coach import nucleo_vivo  # noqa: E402
 
 HECHOS = {}
 
@@ -38,6 +39,18 @@ def estado_de_prueba():
 
 
 def main():
+    # Sin héroe en el broadcast, `estado_desde_vivo` lo saca del console.log del juego. El
+    # log REAL de la máquina hacía fallar «sin yo no hay héroe» si se había jugado en los
+    # últimos 15 min (`log_juego.VIEJO_S`): aquí no hay log.
+    original = nucleo_vivo._heroe_del_log
+    nucleo_vivo._heroe_del_log = lambda: None
+    try:
+        return _comprobar()
+    finally:
+        nucleo_vivo._heroe_del_log = original
+
+
+def _comprobar():
     print("estado desde el modo vivo")
     est = estado_de_prueba()
     d = R.estado_desde_vivo(est, cuenta=5000)
@@ -85,10 +98,10 @@ if __name__ == "__main__":
 
 
 def test_suite():
-    """Entrada para `pytest -q`.
+    assert main() == 0
 
-    Las suites están escritas como scripts con `main()` que devuelve el número de
-    fallos. Este envoltorio las expone a pytest sin cambiar su comportamiento
-    (siguen corriendo también con `python3 tests/<archivo>.py`).
-    """
+
+def test_no_depende_del_console_log_de_la_maquina(monkeypatch):
+    from coach.fuentes import log_juego
+    monkeypatch.setattr(log_juego, "heroe", lambda: "Haze")
     assert main() == 0

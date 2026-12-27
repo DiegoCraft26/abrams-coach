@@ -2,8 +2,8 @@
 """Panel nativo GTK4 del Deadlock Coach.
 
 Este archivo es solo el punto de entrada: la ventana, los componentes y el tema viven en
-`coach/ui/`. Se mantiene el nombre y los argumentos para no romper `arrancar.sh`,
-`modo_juego.sh` ni los hábitos de la sesión anterior.
+`coach/ui/`. Se mantiene el nombre y los argumentos para no romper `arrancar.sh`
+ni los hábitos de la sesión anterior.
 
 Uso:
     python3 panel_nativo.py                     # panel contra http://127.0.0.1:8090

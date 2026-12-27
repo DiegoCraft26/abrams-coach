@@ -62,7 +62,7 @@ Formas de reiniciar:
 
 ```bash
 herramientas/partida.sh prep pegado   # modo app: la ventana manda y al cerrarla se apaga
-herramientas/arrancar.sh vivo         # en segundo plano, para terminal
+./arrancar.sh vivo                    # en segundo plano, para terminal
 ```
 
 `arrancar.sh` ya mata el PID anterior (`/tmp/abrams-coach.pid`) y rota el log. Dos
