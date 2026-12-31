@@ -199,7 +199,7 @@ python3 coach/iconos.py                                   # fetch game art (once
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-CI runs on Ubuntu 24.04 with GTK under Xvfb, on Windows and on macOS. It downloads the icons, runs the full suite, the paint gate for the UI and the platform checks for capture. Locally: 540+ tests, and the tests that need local data say so instead of failing silently.
+CI runs on Ubuntu 24.04 with GTK under Xvfb and in Python 3.12, 3.13 and 3.14, plus a Windows job on every push. The macOS job runs on the daily schedule or on manual dispatch (`gh workflow run ci --ref main`), because GitHub does not always have a free macOS runner. It downloads the icons, runs the full suite, the paint gate for the UI and the platform checks for capture. Locally: 540+ tests, and the tests that need local data say so instead of failing silently.
 
 ## Contributing
 

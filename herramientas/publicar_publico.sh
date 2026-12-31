@@ -122,14 +122,35 @@ ARGS=()
 ABRAMS_PRIVADO="$PRIV" ABRAMS_PUBLICO="$PUB" \
   bash "$PRIV/herramientas/sincronizar_publico.sh" "${ARGS[@]}"
 RC=$?
-[ "$RC" -eq 0 ] || { echo "la sincronización falló; el público no se toca" >&2; exit "$RC"; }
+if [ "$RC" -ne 0 ]; then
+  echo "la sincronización falló; restauro el público al último commit (estaba limpio)" >&2
+  git -C "$PUB" reset --hard -q HEAD || true
+  git -C "$PUB" clean -fdq || true
+  exit "$RC"
+fi
 
 if [ "$SECO" = 1 ]; then
   echo "--seco: no se hizo commit ni push"
   exit 0
 fi
 
+# Si una corrida anterior commiteó y falló el push, el árbol está limpio pero HEAD va
+# delante del remoto. Se reintenta el push antes de decir «al día».
+git -C "$PUB" fetch -q origin "$RAMA" 2>/dev/null || true
+if git -C "$PUB" rev-parse --verify "refs/remotes/origin/$RAMA" >/dev/null 2>&1; then
+  ADELANTE="$(git -C "$PUB" rev-list --count "origin/$RAMA..HEAD" 2>/dev/null || echo 1)"
+else
+  ADELANTE=1
+fi
 if [ -z "$(git -C "$PUB" status --porcelain --untracked-files=normal)" ]; then
+  if [ "${ADELANTE:-0}" -gt 0 ]; then
+    if git -C "$PUB" push origin "$RAMA"; then
+      echo "reintento de push: publicado $(git -C "$PUB" log -1 --format='%h %s')"
+      exit 0
+    fi
+    echo "FALLA el reintento de push del público" >&2
+    exit 1
+  fi
   echo "el público ya está al día"
   exit 0
 fi

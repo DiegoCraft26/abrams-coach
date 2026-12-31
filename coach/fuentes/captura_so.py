@@ -107,10 +107,12 @@ def _fabrica(nombre):
         return C.captura_spectacle()
     if nombre == "mss":
         return C.CapturaMSS("mss")
-    if nombre in ("macos", "screencapture"):
+    if nombre == "macos":
         mss = C.CapturaMSS("mss-macos")
         if mss.disponible():
             return mss
+        return C.captura_screencapture()
+    if nombre == "screencapture":
         return C.captura_screencapture()
     if nombre == "import":
         return C.captura_import()

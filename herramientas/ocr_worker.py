@@ -1,6 +1,6 @@
 """Servidor de OCR para delegar la lectura del HUD a otra máquina.
 
-Corre en la PC que NO juega (<pc-auxiliar>) y hace lo único caro del ciclo: tesseract.
+Corre en la PC que NO juega (192.168.1.81) y hace lo único caro del ciclo: tesseract.
 El cliente (`coach/fuentes/hud_remoto.py`) le manda los tres recortes ya hechos —reloj,
 banda de oro y caja de oro— y aquí se reensamblan en un marco falso para reutilizar
 `hud_rapido.leer` tal cual: la misma lógica, el mismo parseo, los mismos umbrales. No hay

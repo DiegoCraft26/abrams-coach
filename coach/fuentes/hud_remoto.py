@@ -5,7 +5,7 @@ HUD (~90-250 ms por lectura). La captura por región de KWin, en cambio, cuesta 
 Repartir así deja lo barato en la PC que juega y lo caro en la PC que no juega:
 
     [PC de Diego]  captura por caja (1-3 ms) + PNG de 2-15 kB  ->  LAN (~5 ms)
-    [<pc-auxiliar>] tesseract + parseo (300-500 ms)             ->  JSON
+    [192.168.1.81] tesseract + parseo (300-500 ms)             ->  JSON
 
 Lo que viaja son los tres recortes del HUD (reloj, banda de oro, oro), no el cuadro de
 2560x1440: mandar la pantalla entera costaría ~2 MB por lectura y no hace falta.

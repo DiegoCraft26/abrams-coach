@@ -232,7 +232,7 @@ python3 coach/iconos.py                                   # baja el arte (una ve
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.12, 3.13 y 3.14, y además en Windows y macOS: baja los iconos, ejecuta la suite completa, la puerta de pintado de la UI y las pruebas de los backends de captura. En local: 540+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
+La CI corre en Ubuntu 24.04 con GTK bajo Xvfb y en Python 3.12, 3.13 y 3.14, además de un job de Windows en cada push. El job de macOS corre en el schedule diario o a mano (`gh workflow run ci --ref main`), porque GitHub no siempre tiene una Mac libre. Baja los iconos, ejecuta la suite completa, la puerta de pintado de la UI y las pruebas de los backends de captura. En local: 540+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
 
 ## Privacidad
 

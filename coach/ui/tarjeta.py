@@ -527,6 +527,11 @@ _JS = """
     if (!rec) {
       if (!Object.keys(d).length) {
         vacia("SIN COACH", "Sin coach", "todavía no hay datos", d);
+      } else if (d.rancio) {
+        // Mismo orden que el render del servidor: si los datos están viejos, eso manda
+        // sobre «sin partida»; si no, el primer poll contradice la primera pintura.
+        vacia("ÚLTIMO DATO", "Sin datos frescos",
+          "el coach dejó de publicar", d);
       } else if (d.listo === false) {
         vacia("SIN PARTIDA", "Esperando partida",
           "aún no hay datos del coach", d);

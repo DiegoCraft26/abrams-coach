@@ -17,10 +17,10 @@ echo "Deadlock Coach · comprobación del entorno"
 
 if command -v python3 >/dev/null; then
   ver=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-  if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+  if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
     ok "python3 $ver"
   else
-    falta "python3 $ver (hace falta 3.11 o más)" "python3"
+    falta "python3 $ver (hace falta 3.12 o más)" "python3"
   fi
 else
   falta "python3" "python3"

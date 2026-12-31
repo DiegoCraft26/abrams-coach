@@ -79,7 +79,7 @@ Reglas de redacción que sí importan con modelos pequeños/rápidos:
 - El principal reserva `coach/ui/**`, `coach/motor.py`, `datos/**` y `data/**` para no
   chocar; los agentes trabajan en `herramientas/**`, `docs/**`, `informes/**` o en la PC.
 - Un agente que se queda sin criterio de aceptación se detiene y pregunta; no adivina.
-- La PC headless (`pc`, <pc-auxiliar>) es el recurso de cómputo por defecto: ingesta,
+- La PC headless (`pc`, 192.168.1.81) es el recurso de cómputo por defecto: ingesta,
   pruebas pesadas, builds. El escritorio se reserva para pantalla y juego.
 
 ## 7. Presupuesto y parada

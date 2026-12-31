@@ -71,7 +71,7 @@
 ### Incluido en v1.4.0 — 2026-12-14
 
 - **Agente de informe migrado a OpenCode Go**: `deepseek-v4.1-flash` con cabecera `x-opencode-session` y credencial `OPENCODE_GO_API_KEY`; se retiraron las rutas muertas de Command Code/Hugging Face (el salvavidas local queda como `local-llama`).
-- **Path del laboratorio** `herramientas/lab/validar_parches.py`: ya no asume `/home/pcserver/abrams-coach`; usa la raíz del repo.
+- **Path del laboratorio** `herramientas/lab/validar_parches.py`: ya no asume `/home/<usuario>/abrams-coach`; usa la raíz del repo.
 - **Docs/limpieza:** `ESTADO-ACTUAL` marcado como histórico + versión 1.3.1; `.gitignore` ignora `grabaciones` (symlink local) y respaldos `datos/*.respaldo-*`.
 
 ### Incluido en v1.4.0 — mantenimiento (2026-12-13)

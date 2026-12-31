@@ -36,6 +36,12 @@ SECO=0
 # la ruta de casa, y el saneado del paso 4 lo reescribiría y rompería el worktree.
 [ -e "$PRIV/.git" ] || { echo "no parece el repo privado: $PRIV" >&2; exit 1; }
 [ -d "$PUB/.git" ] || { echo "no parece el repo público: $PUB" >&2; exit 1; }
+# Sincronizar un repo consigo mismo con rsync --delete lo borraría. Se corta aquí también
+# (no solo en publicar_publico.sh) porque este script se puede llamar directo.
+PRIV_REAL="$(cd "$PRIV" && pwd -P)"
+PUB_REAL="$(cd "$PUB" && pwd -P)"
+[ "$PRIV_REAL" != "$PUB_REAL" ] || {
+    echo "privado y público son el mismo repo ($PRIV_REAL): no hago nada" >&2; exit 1; }
 
 RSYNC=(rsync -a --delete --exclude='__pycache__/' --exclude='*.pyc' --exclude='*.pyo')
 [ "$SECO" = 1 ] && RSYNC+=(--dry-run --itemize-changes)
@@ -108,42 +114,97 @@ fi
 # usuario literales ni se auto-sanee al copiarse al repo público.
 PAT_IP='192\.168\.1\.8''1'
 PAT_HOME='/home/diegocraft''26'
-PAT_PRIV="${PAT_IP}\|${PAT_HOME}"
-if [ "$SECO" = 0 ]; then
-    { grep -rIl "$PAT_PRIV" --exclude-dir=.git --exclude-dir=capturas "$PUB" 2>/dev/null || true; } |
-    while IFS= read -r f; do
-        [ -n "$f" ] || continue
-        sed -i "s|${PAT_IP}|<pc-auxiliar>|g; s|${PAT_HOME}|/home/<usuario>|g" "$f"
-        echo "saneado: ${f#"$PUB"/}"
-    done
+LISTA=$(mktemp)
+git -C "$PUB" ls-files -co --exclude-standard > "$LISTA"
 
+# Solo lo que git publicaría: versionado o sin versionar pero no ignorado. Lo ignorado
+# (salida/, restos locales del clon) no viaja y no cuenta. La lectura se hace en Python
+# (no `xargs -d` ni `sed -i` sin sufijo) para que funcione igual en BSD/macOS.
+if [ "$SECO" = 0 ]; then
+    python3 - "$PUB" "$LISTA" "$PAT_IP" "$PAT_HOME" <<'PY'
+import os
+import sys
+
+pub, lista, ip, home = sys.argv[1:]
+for rel in open(lista, encoding="utf-8"):
+    rel = rel.rstrip("\n")
+    if not rel:
+        continue
+    ruta = os.path.join(pub, rel)
+    if not os.path.isfile(ruta):
+        continue
+    try:
+        with open(ruta, "rb") as f:
+            datos = f.read()
+    except OSError:
+        continue
+    if b"\0" in datos:                       # binario: no se toca ni se escanea como texto
+        continue
+    texto = datos.decode("utf-8", "ignore")
+    nuevo = texto.replace(ip, "<pc-auxiliar>").replace(home, "/home/<usuario>")
+    if nuevo != texto:
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(nuevo)
+        print("saneado: " + rel)
+PY
+fi
+
+FALLO=0
+if [ "$SECO" = 0 ]; then
     # Puerta de privacidad estricta: si algo se coló, esto falla (exit 1) y no se publica.
-    #  - texto: la IP de la LAN y la ruta de casa no pueden quedar en ningún archivo;
+    #  - texto: IP de LAN/ruta de casa genéricas, correos personales y credenciales;
     #  - archivos: ni `.cuenta`, ni bases de datos locales (coach.db, lab.db), ni el corpus
-    #    de réplicas, ni las cachés/datos personales, aparezcan donde aparezcan. Que el código
-    #    o el .gitignore NOMBREN `lab.db` es legítimo: lo que no puede viajar son los archivos.
-    FALLO=0
-    # Solo lo que git publicaría: versionado o sin versionar pero no ignorado. Lo ignorado
-    # (salida/, restos locales del clon) no viaja y no cuenta.
-    LISTA=$(mktemp)
-    git -C "$PUB" ls-files -co --exclude-standard > "$LISTA"
-    if (cd "$PUB" && xargs -d '\n' -a "$LISTA" grep -Il "$PAT_PRIV" 2>/dev/null | grep .); then
-        echo "PRIVACIDAD: quedan la IP de la LAN o la ruta de casa en los archivos de arriba" >&2
-        FALLO=1
-    fi
-    # Secretos: además de datos personales, lo que nunca debe viajar es una credencial.
-    # Patrones estrechos (no cualquier palabra con «key») para no marcar documentación:
-    # tokens clásicos de GitHub, claves de OpenAI/Anthropic/AWS, claves privadas y Slack.
-    PAT_SECRETOS='gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
-    SECRETOS=$(cd "$PUB" && xargs -d '\n' -a "$LISTA" grep -IlE "$PAT_SECRETOS" 2>/dev/null || true)
-    if [ -n "$SECRETOS" ]; then
-        echo "PRIVACIDAD: hay un patrón de credencial en estos archivos del público:" >&2
-        echo "$SECRETOS" | sed 's/^/  /' >&2
-        FALLO=1
-    fi
+    #    de réplicas, ni las cachés/datos personales, aparezcan donde aparezcan.
+    python3 - "$PUB" "$LISTA" "$PAT_IP" "$PAT_HOME" <<'PY'
+import os
+import re
+import sys
+
+pub, lista, ip_literal, home_literal = sys.argv[1:]
+RUTAS = {
+    "IP de LAN/ruta de casa": re.compile(
+        re.escape(ip_literal) + r"|" + re.escape(home_literal) + r"|"
+        r"\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.){2}\d{1,3}|"
+        r"172\.(?:1[6-9]|2\d|3[01])\.(?:\d{1,3}\.){2}\d{1,3})\b|"
+        r"/home/(?!<)[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+"),
+    "credencial": re.compile(
+        r"(?i)(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+        r"sk-(?:ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|"
+        r"xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
+        r"https://discord(?:app)?\.com/api/webhooks/|"
+        r"AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|"
+        r"(?:api[_-]?key|secret|token|password)\s*[:=]\s*[\"']?[A-Za-z0-9_\-]{24,})"),
+}
+CORREO = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+errores = []
+for rel in open(lista, encoding="utf-8"):
+    rel = rel.rstrip("\n")
+    if not rel or rel == "herramientas/sincronizar_publico.sh":
+        continue
+    ruta = os.path.join(pub, rel)
+    try:
+        with open(ruta, "rb") as f:
+            datos = f.read()
+    except OSError:
+        continue
+    if b"\0" in datos:
+        continue
+    texto = datos.decode("utf-8", "ignore")
+    for nombre, patron in RUTAS.items():
+        if patron.search(texto):
+            errores.append(f"{rel}: {nombre}")
+    for m in CORREO.findall(texto):
+        if not m.lower().endswith(("users.noreply.github.com", "noreply.github.com")):
+            errores.append(f"{rel}: correo ({m})")
+if errores:
+    print("PRIVACIDAD: hay datos que no deben viajar en el repo público:", file=sys.stderr)
+    for e in errores[:30]:
+        print("  " + e, file=sys.stderr)
+    sys.exit(1)
+PY
+    [ $? -eq 0 ] || FALLO=1
     PROHIBIDOS=$(grep -E '(^|/)(\.cuenta|coach\.db[^/]*|lab\.db[^/]*|[^/]*\.db|replay_cache\.json|api_cache|demos_cache|grabaciones|informes|salida)(/|$)|^datos/|^data/(archivo|iconos)/' "$LISTA" |
         grep -vE '^datos/(modelo_v2|corpus)\.json$|^salida/\.gitkeep$|^informes/(lab|pc)/' || true)
-    rm -f "$LISTA"
     if [ -n "$PROHIBIDOS" ]; then
         echo "PRIVACIDAD: el repo público tiene rutas que no deben viajar:" >&2
         echo "$PROHIBIDOS" | sed 's/^/  /' >&2
@@ -153,10 +214,13 @@ if [ "$SECO" = 0 ]; then
         echo "PRIVACIDAD: data/replay_cache.json existe en el público" >&2
         FALLO=1
     fi
-    if [ "$FALLO" = 1 ]; then
-        echo "sincronización ABORTADA: corrige lo anterior; no publiques este árbol." >&2
-        exit 1
-    fi
+fi
+rm -f "$LISTA"
+if [ "$FALLO" = 1 ]; then
+    echo "sincronización ABORTADA: corrige lo anterior; no publiques este árbol." >&2
+    exit 1
+fi
+if [ "$SECO" = 0 ]; then
     echo "puerta de privacidad: ok"
 fi
 

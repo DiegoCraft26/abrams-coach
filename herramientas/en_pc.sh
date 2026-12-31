@@ -1,5 +1,5 @@
 #!/bin/bash
-# Corre una herramienta del coach en la PC (<pc-auxiliar>), no en la de jugar.
+# Corre una herramienta del coach en la PC (192.168.1.81), no en la de jugar.
 #
 # Para qué: el banco de 626 partidas, tesoros, el meta por parche y los informes no
 # necesitan la pantalla y comen CPU durante minutos. Ahí la PC de 4 hilos tarda ~2x más,
