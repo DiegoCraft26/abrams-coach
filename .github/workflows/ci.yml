@@ -142,7 +142,7 @@ jobs:
   # runner no hay permiso de Grabación de pantalla (TCC) para leer el escritorio real, así
   # que la captura se prueba con dobles; lo que pide permiso se dice, no se finge.
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     env:
       PYTHONUTF8: "1"
