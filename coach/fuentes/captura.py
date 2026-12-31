@@ -49,7 +49,16 @@ class CapturaCompartida:
         # backend de este sistema/escritorio aquí y, si no hay ninguno, esta línea lanza
         # con el motivo (mejor al arrancar que un cuadro vacío durante la partida).
         if backend is None and comando is None and captura_so is not None:
-            backend = captura_so.backend()
+            try:
+                backend = captura_so.backend()
+            except RuntimeError:
+                # En Windows la falta de captura debe verse al arrancar. En Linux/macOS
+                # una máquina sin backend (CI sin pantalla, GNOME sin gnome-screenshot)
+                # puede construir el objeto y simplemente no publicar cuadros; el
+                # diagnóstico real lo da `listo`, no un traceback en un test o en el hilo.
+                if sys.platform.startswith("win"):
+                    raise
+                backend = None
         self.backend = backend
         self.lock = threading.Lock()
         self.cuadro = None          # PIL.Image del último cuadro válido
@@ -77,6 +86,8 @@ class CapturaCompartida:
         if self.backend is not None:
             im = self.backend()
             return im.convert("RGB") if im is not None else None
+        if self.comando is None:
+            return None
         subprocess.run((self.comando or ESPECTACLE) + [self.ruta], check=True, timeout=10,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cuadro = Image.open(self.ruta)
