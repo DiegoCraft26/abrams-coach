@@ -92,6 +92,13 @@ fi
 
 [ -e "$PRIV/.git" ] || { echo "no parece el repo privado: $PRIV" >&2; exit 1; }
 [ -d "$PUB/.git" ]   || { echo "no parece el repo público: $PUB" >&2; exit 1; }
+# En la copia pública este script existe, pero ahí `PRIV` sería el propio público:
+# sincronizar un repo consigo mismo con rsync --delete es una forma de borrarlo. Se corta.
+PRIV_REAL="$(cd "$PRIV" && pwd -P)"; PUB_REAL="$(cd "$PUB" && pwd -P)"
+if [ "$PRIV_REAL" = "$PUB_REAL" ]; then
+  echo "privado y público son el mismo repo ($PRIV_REAL): no hago nada" >&2
+  exit 1
+fi
 
 echo "== $(date '+%F %T') =="
 echo "privado : $PRIV ($(git -C "$PRIV" log -1 --format='%h %ad %s' --date=short 2>/dev/null || echo 'sin commits'))"
