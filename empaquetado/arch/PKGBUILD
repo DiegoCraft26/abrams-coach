@@ -21,6 +21,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 package() {
+  cd "$srcdir/abrams-coach-$pkgver"
   local dest="$pkgdir/usr/lib/$pkgname"
   install -d "$dest"
   cp -a coach herramientas data datos config "$dest/"
