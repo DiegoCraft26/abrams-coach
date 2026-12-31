@@ -1,0 +1,57 @@
+# Maintainer: Diego Craft <DiegoCraft26@users.noreply.github.com>
+# PKGBUILD for Deadlock Coach (Arch Linux). Build from the public repo:
+#   cd empaquetado/arch && makepkg -si
+#
+# The app is a user-space coach: it only reads the screen with the desktop's capture API
+# and OCR. GTK 4 is needed for the native panel; `deadlock-coach jugar --web` uses the
+# browser panel if you prefer.
+pkgname=deadlock-coach
+pkgver=1.4.0
+pkgrel=1
+pkgdesc="Second-monitor coach for Deadlock: reads your HUD (no memory reading, no injection)"
+arch=('any')
+url="https://github.com/DiegoCraft26/abrams-coach"
+license=('MIT')
+depends=('python' 'python-pillow' 'python-numpy' 'python-yaml' 'python-gobject' 'gtk4'
+         'tesseract' 'python-mss')
+optdepends=('grim: capture on Sway/Hyprland/wlroots'
+            'gnome-screenshot: capture on GNOME'
+            'spectacle: KDE backup capture')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  local dest="$pkgdir/usr/lib/$pkgname"
+  install -d "$dest"
+  cp -a coach herramientas data datos config "$dest/"
+  install -m 755 run.py deadlock_coach.py panel_nativo.py "$dest/"
+  install -m 644 README.md README.es.md CHANGELOG.md LICENSE NOTICE POLITICA.md "$dest/"
+  rm -rf "$dest/data/archivo" "$dest/data/iconos" "$dest/data/api_cache" \
+         "$dest/data/demos_cache" "$dest/data/replay_cache.json"
+  rm -rf "$dest/datos/lab.db" "$dest/datos/coach.db" "$dest/datos/corpus.db" 2>/dev/null || true
+
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/deadlock-coach" <<'EOF'
+#!/bin/sh
+# Keep user state (salida/, datos/, .cuenta) outside the read-only package directory.
+export DEADLOCK_COACH_HOME="${DEADLOCK_COACH_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/deadlock-coach}"
+exec /usr/bin/python3 /usr/lib/deadlock-coach/deadlock_coach.py "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/deadlock-coach"
+  ln -s deadlock-coach "$pkgdir/usr/bin/abrams-coach"
+
+  install -d "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/deadlock-coach.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Deadlock Coach
+Comment=Second-monitor coach for Deadlock
+Exec=deadlock-coach jugar
+Icon=applications-games
+Terminal=false
+Categories=Game;
+EOF
+
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  install -m 644 LICENSE NOTICE "$pkgdir/usr/share/licenses/$pkgname/"
+}

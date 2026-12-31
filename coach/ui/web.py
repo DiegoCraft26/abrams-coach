@@ -32,41 +32,54 @@ PAGINA = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deadlock Coach</title>
 <style>
-  /* Tokens con rol, no con hex suelto: los mismos valores que tema.css del panel GTK,
-     para que sean el mismo producto y no dos primos con paletas parecidas. */
+  /* Deadlock Coach · "Telégrafo oculto": grafito cálido, latón, pergamino y la
+     tríada de la tienda (arma=oro, vitalidad=verde, espíritu=violeta). Mismos hex que
+     coach/ui/tema.css (la única fuente de verdad del tema): si cambian allí, el test
+     de contrato obliga a cambiarlos aquí. */
   :root{
-    /* Valores copiados de coach/ui/tema.css (la única fuente de verdad del tema):
-       si cambian allí, el test de contrato obliga a cambiarlos aquí. */
-    --bg:#0A0C10; --surface:#141821; --surface-2:#1B2029;
-    --line:#232936; --line-2:#2B3342;
-    --fg:#E8ECF3; --fg-2:#B7C0CE; --fg-3:#8B95A5;
-    --ok:#5FD08A; --warn:#F2B544; --bad:#EF6B6B; --info:#7FB6F2; --gold:#E9C46A;
-    --ok-bg:rgba(95,208,138,.12); --warn-bg:rgba(242,181,68,.12);
-    --bad-bg:rgba(239,107,107,.12);
-    /* Rampa de tres tamaños. Cinco tamaños para siete zonas es ruido tipográfico. */
+    --bg:#0E1015; --surface:#161A22; --surface-2:#1D232E;
+    --line:#2A303D; --line-2:#394253;
+    --fg:#F0E6D2; --fg-2:#B8A88A; --fg-3:#9A917F;
+    --ok:#47B879; --warn:#E8823A; --bad:#E55050; --info:#A86CE4; --gold:#E8B038;
+    --ok-bg:rgba(71,184,121,.12); --warn-bg:rgba(232,130,58,.12);
+    --bad-bg:rgba(229,80,80,.12);
     --t-xs:12px; --t-sm:14px; --t-lg:20px; --t-xl:30px;
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
-    --r1:6px; --r2:10px; --r3:999px;
+    --r1:2px; --r2:3px; --r3:2px;
     --stack:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
   }
   * { box-sizing: border-box; }
   html{ color-scheme: dark }
   body{
     margin:0; min-height:100dvh; display:grid; grid-template-rows:auto 1fr auto;
-    background:var(--bg); color:var(--fg);
+    background-color:var(--bg); color:var(--fg);
+    background-image:
+      radial-gradient(1100px 650px at 88% -12%, rgba(232,176,56,.10), transparent 62%),
+      radial-gradient(900px 600px at -10% 105%, rgba(168,108,228,.08), transparent 58%),
+      repeating-linear-gradient(118deg, rgba(240,230,210,.018) 0 1px, transparent 1px 44px);
     font:var(--t-sm)/1.45 var(--stack);
   }
   header{
     position:sticky; top:0; z-index:2; display:flex; align-items:center;
     gap:var(--s3); padding:var(--s3) var(--s4); flex-wrap:wrap;
-    background:var(--surface); border-bottom:1px solid var(--line);
+    background-image:linear-gradient(180deg,#1B212C 0%,#13171F 100%);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 1px 0 rgba(232,176,56,.18);
   }
+  .marca{ display:flex; flex-direction:column; line-height:1; padding-right:var(--s3);
+          border-right:1px solid var(--line-2); }
+  .marca span{ font:700 10px/1.1 var(--mono); letter-spacing:.24em; text-transform:uppercase;
+               color:var(--gold); }
+  .marca b{ font:700 17px/1.15 var(--serif); letter-spacing:.02em; color:var(--fg); }
   header .hud{ margin-left:auto; display:flex; gap:var(--s2); align-items:center }
-  .chip { border:1px solid var(--line); border-radius:var(--r3); padding:2px 10px;
-          font-size:var(--t-xs); color:var(--fg-3); white-space:nowrap; }
+  .chip { border:1px solid var(--line-2); border-radius:var(--r3); padding:2px 10px;
+          font:600 var(--t-xs)/1.4 var(--mono); letter-spacing:.02em;
+          color:var(--fg-3); white-space:nowrap; background:rgba(14,16,21,.55); }
   .chip.vivo { color:var(--ok); border-color:#2f6b4c; }
   .chip.viejo { color:var(--warn); border-color:#6b532f; }
-  .chip.local { color:var(--info); border-color:#2f4d6b; }
+  .chip.local { color:var(--info); border-color:#4c3a68; }
   /* Amenaza: el enemigo que no se busca solo. Rojo porque es lo único que, si se
      ignora, cuesta la partida. */
   .chip.peligro { color:var(--bad); border-color:var(--bad); background:var(--bad-bg); }
@@ -93,20 +106,22 @@ PAGINA = """<!DOCTYPE html>
   .razon { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
            overflow:hidden; }
   /* Próximos pasos: tiles que se reparten el ancho; 5 en ancho, 4 bajo 640 y 3 bajo 480
-     (igual que el panel nativo). Solo el tile «ahora» va en verde. */
+     (igual que el panel nativo). Solo el tile «ahora» va en oro. */
   .camino { display:grid; gap:var(--s2);
             grid-template-columns:repeat(auto-fit, minmax(0, 1fr));
             grid-auto-flow:column; }
-  .camino .paso { background:var(--surface); border:1px solid var(--line);
-                  border-radius:var(--r2); padding:var(--s2); text-align:center;
-                  min-width:0; font-size:var(--t-xs); }
+  .camino .paso { background-image:linear-gradient(180deg,#1A202B,#151920);
+                  border:1px solid var(--line); border-top:2px solid var(--line-2);
+                  border-radius:var(--r1); padding:var(--s2); text-align:center;
+                  min-width:0; font-size:var(--t-sm); }
   .camino .paso img { width:28px; height:28px; border-radius:var(--r1);
-                      background:#0b0d11; }
+                      background:#0b0d12; border:1px solid var(--line); }
   .camino .paso .n { color:var(--fg); overflow-wrap:anywhere; display:-webkit-box;
                      -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .camino .paso .c { color:var(--fg-3); font-variant-numeric:tabular-nums; }
+  .camino .paso .c { color:var(--fg-3); font-family:var(--mono); font-variant-numeric:tabular-nums; }
   .camino .paso .v { color:var(--warn); font-size:var(--t-sm); overflow-wrap:anywhere; }
-  .camino .paso.ahora { border-color:var(--ok); background:#16221D; }
+  .camino .paso.ahora { border-color:var(--gold); border-top-color:var(--gold);
+                        background-image:linear-gradient(180deg,#2A2416,#1C180F); }
   .camino .paso.tienes { opacity:.5 }
   .camino:empty, .caja.sin-camino { display:none }
   @media (max-width:640px){ .camino .paso:nth-child(n+5){ display:none } }
@@ -118,17 +133,31 @@ PAGINA = """<!DOCTYPE html>
     .rec img{ width:48px; height:48px }
     .rec .nombre{ font-size:var(--t-lg) }
   }
-  .caja { background:var(--surface); border:1px solid var(--line);
-          border-radius:var(--r2); padding:var(--s4); }
-  h2 { font-size:var(--t-xs); font-weight:700; text-transform:uppercase;
-       letter-spacing:.06em; color:var(--fg-3); margin:0 0 var(--s3); }
+  .caja { position:relative; background-color:var(--surface);
+          background-image:linear-gradient(180deg,#1A202B 0%,#161A22 100%);
+          border:1px solid var(--line); border-top:2px solid var(--line-2);
+          border-radius:var(--r2); padding:var(--s4);
+          box-shadow:inset 0 0 0 1px rgba(0,0,0,.28); }
+  .caja::before, .caja::after{ content:""; position:absolute; width:9px; height:9px;
+          border:1px solid rgba(232,176,56,.55); pointer-events:none; }
+  .caja::before{ top:5px; left:5px; border-right:0; border-bottom:0; }
+  .caja::after{ bottom:5px; right:5px; border-left:0; border-top:0; }
+  .caja-accion{ border-top-color:var(--gold); }
+  .caja-accion h2{ font-family:var(--stack); font-size:var(--t-sm); font-weight:800;
+       color:var(--gold); border-bottom:2px solid rgba(232,176,56,.45); }
+  h2 { font-family:var(--serif); font-size:12px; font-weight:700; text-transform:uppercase;
+       letter-spacing:.18em; color:var(--fg-2); margin:0 0 var(--s3);
+       padding-bottom:var(--s2); border-bottom:1px solid rgba(184,168,138,.22); }
+  h2:not(:empty)::before{ content:"◆"; color:var(--gold); font-size:10px;
+       vertical-align:middle; margin-right:8px; letter-spacing:0; }
   /* La acción es la única dominante del panel. */
   .rec { display:flex; gap:var(--s3); align-items:center; min-height:64px; }
-  .rec img { width:56px; height:56px; border-radius:10px; background:#0b0d11;
-             flex:0 0 auto; }
-  .rec .nombre { font-size:var(--t-xl); font-weight:800; line-height:1.1; }
-  .rec .precio { color:var(--gold); font-variant-numeric:tabular-nums;
-                 margin-top:var(--s1); }
+  .rec img { width:56px; height:56px; border-radius:var(--r1); background:#0b0d12;
+             border:1px solid var(--line-2); flex:0 0 auto; }
+  .rec .nombre { font-family:var(--serif); font-size:var(--t-xl); font-weight:700;
+                 line-height:1.08; letter-spacing:-.01em; }
+  .rec .precio { color:var(--gold); font-family:var(--mono); font-weight:700;
+                 font-variant-numeric:tabular-nums; margin-top:var(--s1); }
   .faltan { color:var(--fg-2); font-variant-numeric:tabular-nums; }
   .razon { color:var(--fg-2); font-size:var(--t-sm); margin:var(--s3) 0 0;
            white-space:pre-line; }
@@ -143,23 +172,25 @@ PAGINA = """<!DOCTYPE html>
   .evidencia b { color:var(--fg-2); font-weight:700 }
   .evidencia.contra { color:var(--warn) }
   .etiqueta { border:1px solid var(--line-2); border-radius:var(--r3);
-              padding:0 6px; margin-right:var(--s2); font-size:var(--t-xs); }
+              padding:0 6px; margin-right:var(--s2); font-size:var(--t-xs);
+              font-family:var(--mono); }
   .etiqueta.medido { color:var(--ok); border-color:#2f6b4c }
   .etiqueta.preliminar { color:var(--warn); border-color:#6b532f }
   .etiqueta.debil { color:var(--fg-3) }
   .inv { display:flex; gap:var(--s1); flex-wrap:wrap; margin-top:var(--s4); }
   .inv .slot { width:36px; height:36px; border-radius:var(--r1);
-               border:2px solid var(--line); background:#0b0d11; position:relative; }
-  .inv .slot img { width:100%; height:100%; border-radius:5px; }
+               border:1px solid var(--line); background:#0b0d12; position:relative; }
+  .inv .slot img { width:100%; height:100%; border-radius:1px; }
   /* Color de venta: rojo = sale primero, ámbar = candidato. */
-  .inv .slot.vender-ahora { border-color:var(--bad); }
-  .inv .slot.vender-luego { border-color:var(--warn); }
+  .inv .slot.vender-ahora { border-color:var(--bad); border-width:2px; }
+  .inv .slot.vender-luego { border-color:var(--warn); border-width:2px; }
   .inv .slot em { position:absolute; bottom:-5px; right:0; font-size:10px;
                   font-style:normal; color:var(--bad); background:var(--surface);
-                  padding:0 2px; border-radius:3px; }
+                  padding:0 2px; border-radius:var(--r1); }
   .vacio { color:var(--fg-3); min-height:56px; display:flex; align-items:center; }
   footer { border-top:1px solid var(--line); padding:var(--s3) var(--s4);
-           color:var(--fg-3); font-size:var(--t-xs);
+           background:rgba(14,16,21,.5);
+           color:var(--fg-3); font-family:var(--mono); font-size:var(--t-xs);
            display:flex; gap:var(--s4); flex-wrap:wrap; }
   img.roto { visibility:hidden }
   /* Sin coach no se finge que hay datos: se atenúa y se dice qué pasa. */
@@ -171,6 +202,7 @@ PAGINA = """<!DOCTYPE html>
 </head>
 <body>
 <header>
+  <div class="marca"><span>Deadlock</span><b>Coach</b></div>
   <span id="conexion" class="chip">conectando…</span>
   <div class="hud">
     <span id="amenaza" class="chip oculto"></span>
@@ -180,7 +212,7 @@ PAGINA = """<!DOCTYPE html>
 </header>
 
 <main>
-  <section class="caja">
+  <section class="caja caja-accion">
     <h2 id="titulo">Compra</h2>
     <div id="rec" class="rec"><span class="vacio">sin recomendación</span></div>
     <p id="razon" class="razon"></p>

@@ -5,22 +5,22 @@
 **A second-monitor coach for Deadlock — every hero.** It reads your HUD from the screen, decides what to buy next (one coherent recommendation, per hero, from public win-probability data), and tells you which rule cost you the game. Formerly *Abrams Coach*; the `abrams-coach` command still works next to `deadlock-coach`.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-1.3.1-blue)](CHANGELOG.md)
+[![release](https://img.shields.io/github/v/release/DiegoCraft26/abrams-coach?sort=semver)](https://github.com/DiegoCraft26/abrams-coach/releases/latest)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![platform](https://img.shields.io/badge/platform-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#platforms)
+[![platforms](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-informational)](#platforms)
 
-[Español](README.es.md) · [Docs](docs/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[Español](README.es.md) · [Docs](docs/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
 ![Panel in demo mode at 1280x720](capturas/ui-1280x720.png)
 
-<sub>Demo mode (`abrams-coach demo`) with sample data. The panel is the same one you get in a match; the header says `en vivo` (live) or `pantalla` (screen) and enemy souls come from the broadcast.</sub>
+<sub>Demo mode (`deadlock-coach demo`) with sample data. The panel is the same one you get in a match; the header says `en vivo` (live) or `pantalla` (screen) and enemy souls come from the broadcast.</sub>
 
 ## What it is
 
-- **Reads your screen, not the game.** Capture goes through KWin (D-Bus) and OCR. No memory reads, no injection, no hooks, no macros, no overlay inside Deadlock.
+- **Reads your screen, not the game.** Capture goes through your desktop's screenshot API (KWin on KDE, `grim` on Sway/Hyprland, `gnome-screenshot` on GNOME, `mss` on X11, DXGI/GDI on Windows, `mss`/`screencapture` on macOS) and OCR. No memory reads, no injection, no hooks, no macros, no overlay inside Deadlock.
 - **Tells you the next step,** not a score: a build path with `BUY / SAVE / SELL`, how much you're short, and an ETA in seconds.
 - **Warns you at six deaths** — one of the two rules with a demonstrated effect on winning.
 - **Writes the post-game note:** which rule you missed, with the population behind it and your own history.
@@ -28,9 +28,11 @@
 
 ## Quick start
 
+Pick your system. Every installer stays in user space: no administrator rights, no Python needed on Windows.
+
 ### Windows (preview)
 
-1. **Download the installer:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([all downloads](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No administrator rights and no Python needed; installs to `%LOCALAPPDATA%\DeadlockCoach\app`.
+1. **Download the installer:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([all downloads](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). Installs to `%LOCALAPPDATA%\DeadlockCoach\app`.
 2. **Use it like any app:** open **Deadlock Coach** from your Desktop or Start Menu whenever you want to play, and close the window with **X** when you're done (nothing stays running in the background).
 
 <details>
@@ -47,18 +49,64 @@
 
 </details>
 
-### Linux (KDE)
+### Linux
+
+**One line** (clones the repo to `~/.local/share/deadlock-coach` and runs the installer):
 
 ```bash
-git clone https://github.com/DiegoCraft26/abrams-coach.git
-cd abrams-coach
-./instalar.sh          # checks dependencies, no sudo, no package installs
+curl -fsSL https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/instalar-remoto.sh | bash
 abrams-coach demo      # panel with sample data, without opening the game
 abrams-coach listo     # pre-flight: account, network, capture, overlay, disk
 abrams-coach jugar     # opens the coach and the panel for a real match
 ```
 
+The installer checks your distro's packages and offers to run the install command with you (it asks first). GTK 4 is optional: if it is missing, `abrams-coach` opens the **web panel** instead.
+
+Or from a clone:
+
+```bash
+git clone https://github.com/DiegoCraft26/abrams-coach.git
+cd abrams-coach
+./instalar.sh
+abrams-coach listo
+abrams-coach jugar
+```
+
 `abrams-coach ayuda` prints the whole session cycle in one screen: `listo` → `plan` → `jugar` → `nota` → `sesion`.
+
+### macOS (preview)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/instalar-remoto.sh | bash
+deadlock-coach demo
+deadlock-coach listo
+deadlock-coach jugar
+```
+
+The installer uses **Python 3.12+** (Homebrew's `python@3.12` if needed), a local `.venv`, `mss` and Apple's built-in `screencapture`. The panel is the web panel in a browser. The first time it reads the screen, macOS asks for **Screen Recording** permission: *System Settings → Privacy & security → Screen Recording* (enable it for Terminal or the venv's Python, then restart Terminal). There is no floating overlay on macOS; put the browser on your second monitor.
+
+### From source on any system
+
+```bash
+git clone https://github.com/DiegoCraft26/abrams-coach.git
+cd abrams-coach
+python3 -m pip install -r requirements.txt    # plus mss on Windows/macOS/X11
+python3 run.py --fuente simulado --acelerar 0 # http://127.0.0.1:8090/panel
+```
+
+## Platforms
+
+| System | Screen capture | Panel | Status |
+|---|---|---|---|
+| KDE Plasma 6 + Wayland | KWin `ScreenShot2` over D-Bus, per region (~40 ms) | GTK panel or web | **tested** (development environment) |
+| KDE Plasma + X11 | KWin if D-Bus answers; otherwise `mss` | GTK panel or web | implemented; a real report is welcome |
+| GNOME Wayland | `gnome-screenshot` (install it) | web panel | implemented; a real report is welcome |
+| Sway / Hyprland / wlroots | `grim` per region | web panel | implemented; a real report is welcome |
+| Other X11 | `mss` (XShm) | GTK panel or web | implemented; a real report is welcome |
+| Windows 10/11 | DXGI Desktop Duplication, fallback GDI (`mss`) | web panel in an app window | `.exe`, portable `.zip` and PowerShell installer built and tested on `windows-latest`; a physical Windows + Deadlock run is still pending ([test script](docs/PRUEBA-WINDOWS.md)) |
+| macOS 14+ | `mss` or Apple's `screencapture` | web panel | installer and code paths; a real report is welcome |
+
+`deadlock-coach listo` prints which backend was selected, which alternatives are available, the detected monitors, and the exact command to install what is missing. You can force one with `DEADLOCK_COACH_CAPTURA=kwin|grim|gnome|spectacle|mss|windows|screencapture|import`.
 
 ## What the panel shows
 
@@ -75,14 +123,14 @@ abrams-coach jugar     # opens the coach and the panel for a real match
 
 ## How it works
 
-1. **Capture** the screen through KWin and reuse the last frame across readers.
+1. **Capture** the screen through the backend for your desktop and reuse the last frame across readers.
 2. **Read** clock, gold and match id from the HUD with OCR; the scoreboard, with templates taken from the game itself.
 3. **Attach** to the public broadcast through `deadlock-api`, using the id from the HUD or your account.
 4. **Decide** along a build path: three 800 openings, three core pieces (1,600–3,200), then the spikes.
 5. **Publish** state on `127.0.0.1:8090`; the native panel and the web panel consume it.
 6. **Look up** what it already knows: your own matches for the path, a local archive of public matches for compositions.
 
-Details: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · What it does and doesn't do with the game: [POLITICA.md](POLITICA.md)
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English) · [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) (original) · What it does and doesn't do with the game: [POLITICA.md](POLITICA.md)
 
 ## Measured, not assumed
 
@@ -112,27 +160,20 @@ The coach is a well-behaved client of the public [Deadlock API](https://deadlock
 
 Every request carries one identifying `User-Agent` with a contact link, so their operators can tell our traffic apart from noise.
 
-## Platforms
-
-| System | Status |
-|---|---|
-| KDE Plasma 6 + Wayland | **tested** (development environment) |
-| KDE Plasma + X11 | untested; capture uses KWin over D-Bus and should work |
-| GNOME / other desktops | **does not work**: no KWin / `org.kde.KWin.ScreenShot2` |
-| Windows (preview) | the `.exe` installer, the portable `.zip` and the PowerShell installer are built and tested end to end on `windows-latest` (no Python on the PATH); the Win32 overlay and capture are tested under Wine. **Not measured yet:** DXGI, exclusive fullscreen and HUD calibration on a physical Windows machine with Deadlock ([test script](docs/PRUEBA-WINDOWS.md)) |
-
-The KDE requirement is real: capture goes through `org.kde.KWin.ScreenShot2` (~40 ms per frame, no stutter), with `spectacle` as fallback.
-
 ## Requirements
 
-Python 3.12+, GTK 4 with PyGObject, Pillow, NumPy, PyYAML, `tesseract` and `spectacle`.
+- **Windows:** none beyond the installer; the `.exe` bundles Python.
+- **Linux:** Python 3.12+, Pillow, NumPy, PyYAML, `tesseract`, and a capture command for your desktop (`grim`, `gnome-screenshot`, `spectacle` or `mss`); GTK 4 + PyGObject only for the native panel.
+- **macOS:** Python 3.12+ (the installer uses a venv), Pillow, NumPy, PyYAML, `mss`, optional `tesseract` for HUD OCR.
 
 ```bash
 # Arch / CachyOS / Manjaro (tested)
-sudo pacman -S --needed python-gobject gtk4 tesseract spectacle python-pillow python-numpy python-yaml
+sudo pacman -S --needed python-gobject gtk4 tesseract python-pillow python-numpy python-yaml
+sudo pacman -S --needed grim        # Sway/Hyprland; spectacle on KDE; gnome-screenshot on GNOME
 
 # Debian / Ubuntu
-sudo apt install python3-gi gir1.2-gtk-4.0 libgtk-4-1 tesseract-ocr spectacle python3-pil python3-numpy python3-yaml
+sudo apt install python3-gi gir1.2-gtk-4.0 libgtk-4-1 tesseract-ocr \
+  python3-pil python3-numpy python3-yaml grim
 ```
 
 Game art is not distributed: on first run the app fetches ~9 MB of icons from the public `deadlock-api` bucket into `data/iconos/` (git-ignored). Code is MIT; Deadlock is a Valve trademark and this project is not affiliated with or endorsed by Valve.
@@ -142,7 +183,7 @@ Game art is not distributed: on first run the app fetches ~9 MB of icons from th
 | | |
 |---|---|
 | [docs/GUIA.md](docs/GUIA.md) | user guide |
-| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | how the pieces fit |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | how the pieces fit (English / Spanish) |
 | [docs/USO-DIARIO.md](docs/USO-DIARIO.md) | the daily cycle |
 | [docs/DATOS-DEL-JUEGO.md](docs/DATOS-DEL-JUEGO.md) | what the game exposes and what it doesn't |
 | [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/PRUEBA-WINDOWS.md](docs/PRUEBA-WINDOWS.md) | the Windows port: status, and the first-day test script |
@@ -158,11 +199,13 @@ python3 coach/iconos.py                                   # fetch game art (once
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-CI runs on Ubuntu 24.04 with GTK under Xvfb, on Python 3.11, 3.12 and 3.13: it downloads the icons, runs the full suite and the paint gate for the UI. Locally: 510+ tests, and the tests that need local data say so instead of failing silently.
+CI runs on Ubuntu 24.04 with GTK under Xvfb, on Windows and on macOS. It downloads the icons, runs the full suite, the paint gate for the UI and the platform checks for capture. Locally: 540+ tests, and the tests that need local data say so instead of failing silently.
 
 ## Contributing
 
-I'm looking for people to help, in English or Spanish. Start with a [good first issue](https://github.com/DiegoCraft26/abrams-coach/labels/good%20first%20issue), or look at [help wanted](https://github.com/DiegoCraft26/abrams-coach/labels/help%20wanted) if you have a Windows PC with the game or a desktop other than KDE. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run everything without the game.
+I'm looking for people to help, in English or Spanish. Start with a [good first issue](https://github.com/DiegoCraft26/abrams-coach/labels/good%20first%20issue), or look at [help wanted](https://github.com/DiegoCraft26/abrams-coach/labels/help%20wanted) if you have a Windows PC with the game, a desktop other than KDE, or a real capture to share. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run everything without the game.
+
+If the project is useful to you, a star helps other Deadlock players find it.
 
 ## Privacy
 

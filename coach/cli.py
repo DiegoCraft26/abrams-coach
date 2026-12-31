@@ -92,6 +92,11 @@ def _es_windows():
     return sys.platform.startswith("win")
 
 
+def _es_macos():
+    """Se mira en cada llamada para poder simular macOS en las pruebas."""
+    return sys.platform == "darwin"
+
+
 # ---------------------------------------------------------------- panel web
 def _normalizar_url_panel(url):
     """`http://host:puerto` -> `http://host:puerto/panel` (la raíz solo da un aviso)."""
@@ -127,6 +132,15 @@ def buscar_navegador():
             return encontrado
     if _es_windows():
         for ruta in _navegadores_windows():
+            if os.path.isfile(ruta):
+                return ruta
+    if _es_macos():
+        for ruta in (
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ):
             if os.path.isfile(ruta):
                 return ruta
     return None
@@ -289,7 +303,7 @@ def _sesion(fuente, args, heroe=None):
             return 1
     panel = None
     try:
-        usar_web = _es_windows() or args.web
+        usar_web = _es_windows() or _es_macos() or args.web
         if usar_web:
             panel = abrir_panel_web(f"{_url(puerto)}/panel")
             if panel is not None:

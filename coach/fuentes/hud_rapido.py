@@ -147,8 +147,14 @@ class MarcoPerezoso:
                 # monitor, así que hay que descontar su origen. Si el marco ya es un
                 # monitor suelto, las cajas se escalan relativas a él (ver `_escalar`).
                 ox, oy = (0, 0) if _es_monitor_unico(self.size) else self._origen
-                return self._cuadro.crop((caja[0] - ox, caja[1] - oy,
-                                          caja[2] - ox, caja[3] - oy))
+                if (_es_monitor_unico(self.size)
+                        and (self._cuadro.width, self._cuadro.height) != tuple(self.size)):
+                    # HiDPI/Retina: las cajas están en puntos y el cuadro en píxeles.
+                    fx = self._cuadro.width / max(1, self.size[0])
+                    fy = self._cuadro.height / max(1, self.size[1])
+                    caja = (caja[0] * fx, caja[1] * fy, caja[2] * fx, caja[3] * fy)
+                return self._cuadro.crop((int(caja[0] - ox), int(caja[1] - oy),
+                                          int(caja[2] - ox), int(caja[3] - oy)))
             # Si el monitor entero no se pudo, se cae a pedir la caja suelta.
         im = self._capturar(caja)
         if im is None:
@@ -162,14 +168,11 @@ class MarcoPerezoso:
 
 
 def _capturar_caja(caja):
-    """PIL de esa caja del escritorio por KWin, o None."""
+    """PIL de esa caja del escritorio por el backend de este sistema, o None."""
     try:
-        if sys.platform.startswith("win"):
-            from . import captura_windows as captura_kwin       # misma interfaz
-        else:
-            from . import captura_kwin
+        from . import captura_so
         x0, y0, x1, y1 = (int(v) for v in caja)
-        return captura_kwin.capturar(x0, y0, max(1, x1 - x0), max(1, y1 - y0))
+        return captura_so.capturar(x0, y0, max(1, x1 - x0), max(1, y1 - y0))
     except Exception:                                     # noqa: BLE001
         return None
 
@@ -178,17 +181,12 @@ def _capturar_monitor(caja=None):
     """(PIL del monitor del juego, (x0, y0)), o (None, (0, 0))."""
     try:
         from . import captura_bajo_demanda as cbd
-        if sys.platform.startswith("win"):
-            from . import captura_windows as captura_kwin       # misma interfaz
-        else:
-            from . import captura_kwin
+        from . import captura_so
         caja = caja or cbd.caja_juego()
         if not caja:
-            if sys.platform.startswith("win"):
-                im = captura_kwin.capturar_escritorio()
-                return (im, (0, 0)) if im is not None else (None, (0, 0))
-            return None, (0, 0)
-        im = captura_kwin.capturar(caja[0], caja[1], caja[2], caja[3])
+            im = captura_so.capturar_escritorio()
+            return (im, (0, 0)) if im is not None else (None, (0, 0))
+        im = captura_so.capturar(caja[0], caja[1], caja[2], caja[3])
         return (im, (caja[0], caja[1])) if im is not None else (None, (0, 0))
     except Exception:                                     # noqa: BLE001
         return None, (0, 0)

@@ -284,11 +284,13 @@ _INICIO = """<!DOCTYPE html>
 
 _CSS = """
 :root{
-  --bg:#0A0C10; --surface:#141821; --surface-2:#1B2029;
-  --line:#232936; --line-2:#2B3342;
-  --fg:#E8ECF3; --fg-2:#B7C0CE; --fg-3:#8B95A5;
-  --ok:#5FD08A; --warn:#F2B544; --bad:#EF6B6B; --gold:#E9C46A;
+  --bg:#0E1015; --surface:#161A22; --surface-2:#1D232E;
+  --line:#2A303D; --line-2:#394253;
+  --fg:#F0E6D2; --fg-2:#B8A88A; --fg-3:#9A917F;
+  --ok:#47B879; --warn:#E8823A; --bad:#E55050; --gold:#E8B038;
   --stack:"Inter", "Segoe UI Variable", "Segoe UI", system-ui, Roboto, sans-serif;
+  --serif:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono:ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:var(--bg);overflow:hidden}
@@ -301,7 +303,7 @@ body{
   width:420px;height:160px;max-width:100vw;max-height:100vh;
   display:grid;grid-template-rows:82px 48px;gap:8px;
   padding:9px 11px;background:var(--surface);
-  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:3px;overflow:hidden;
 }
 .cabecera{
   display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;
@@ -309,10 +311,10 @@ body{
 }
 .icono,.mini{
   position:relative;display:grid;place-items:center;overflow:hidden;
-  background:#0B0D11;border:1px solid var(--line-2);
+  background:#0B0D12;border:1px solid var(--line-2);
 }
-.icono{width:82px;height:82px;border-radius:12px}
-.mini{width:28px;height:28px;border-radius:7px;flex:0 0 auto}
+.icono{width:82px;height:82px;border-radius:2px}
+.mini{width:28px;height:28px;border-radius:2px;flex:0 0 auto}
 .icono img,.mini img{display:none;width:100%;height:100%;object-fit:cover}
 .icono.cargado img,.mini.cargado img{display:block}
 .icono.cargado .iniciales,.mini.cargado .iniciales{display:none}
@@ -324,24 +326,24 @@ body{
 .linea{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
 .tarjeta.vacia .linea{justify-content:flex-start}
 .etiqueta{
-  font-size:9.5px;font-weight:900;letter-spacing:.14em;color:var(--ok);
+  font-size:9.5px;font-weight:900;letter-spacing:.16em;color:var(--gold);
   white-space:nowrap;text-transform:uppercase;
 }
 .tarjeta.vacia .etiqueta{color:var(--fg-3)}
 .tarjeta.rancio .etiqueta{color:var(--warn)}
 .aviso{
   margin-left:auto;font-size:11px;font-weight:700;color:var(--warn);
-  border:1px solid rgba(242,181,68,.4);background:rgba(242,181,68,.1);
-  border-radius:999px;padding:1px 6px;white-space:nowrap;
+  border:1px solid rgba(232,130,58,.4);background:rgba(232,130,58,.1);
+  border-radius:2px;padding:1px 6px;white-space:nowrap;
 }
 .nombre{
-  font-size:22px;font-weight:700;line-height:1.06;color:var(--fg);
+  font-family:var(--serif);font-size:22px;font-weight:700;line-height:1.06;color:var(--fg);
   white-space:normal;overflow-wrap:anywhere;letter-spacing:-.015em;
   font-optical-sizing:auto;
 }
 .tarjeta.vacia .nombre{font-size:20px;color:var(--fg-2)}
 .precio{
-  font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  font-family:var(--mono);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;
   font-feature-settings:"tnum" 1;white-space:nowrap;
 }
 .precio .oro{color:var(--gold)}
@@ -354,18 +356,18 @@ body{
 .camino{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-height:0}
 .tile{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;
-  background:#10141C;min-width:0;overflow:hidden;
+  gap:2px;padding:3px;border:1px solid var(--line);border-top:2px solid var(--line-2);border-radius:2px;
+  background:#1A202B;min-width:0;overflow:hidden;
 }
 .tile .s{
   font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1;
   color:var(--fg-3);text-transform:uppercase;
 }
 .tile.ahora{
-  border-color:var(--ok);background:rgba(95,208,138,.10);
-  box-shadow:inset 0 0 0 1px rgba(95,208,138,.18);
+  border-color:var(--gold);background:rgba(232,176,56,.12);
+  box-shadow:inset 0 0 0 1px rgba(232,176,56,.22);
 }
-.tile.ahora .s{color:var(--ok)}
+.tile.ahora .s{color:var(--gold)}
 .tile.comprado{opacity:.55}
 .tile.comprado .s{color:var(--ok)}
 .tile.despues{opacity:.9}

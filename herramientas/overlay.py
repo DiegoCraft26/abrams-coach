@@ -84,23 +84,23 @@ CSS = """
 window.overlay, .tarjeta { background: transparent; }
 .tarjeta {
   background: rgba(10, 12, 16, 0.94);
-  border: 1px solid #232936;
-  border-radius: 14px;
+  border: 1px solid #2A303D;
+  border-radius: 3px;
   padding: 14px 16px;
 }
-.nombre  { font-size: 19px; font-weight: 800; color: #E8ECF3; }
-.precio  { font-size: 17px; font-weight: 800; color: #E9C46A; }
-.falta   { font-size: 12px; color: #8B95A5; }
-.vende   { font-size: 12px; color: #EF6B6B; }
-.chip    { font-size: 11px; color: #8B95A5; }
-.chip.vivo { color: #5FD08A; }
-.chip.viejo { color: #F2B544; }
-.chip.nada { color: #8B95A5; }
-.vacio   { font-size: 14px; color: #8B95A5; }
-.tile    { border-radius: 7px; border: 2px solid #232936; background: #0b0d11; }
+.nombre  { font-family: Georgia, serif; font-size: 19px; font-weight: 800; color: #F0E6D2; }
+.precio  { font-family: monospace; font-size: 17px; font-weight: 800; color: #E8B038; }
+.falta   { font-size: 12px; color: #9A917F; }
+.vende   { font-size: 12px; color: #E55050; }
+.chip    { font-size: 11px; color: #9A917F; }
+.chip.vivo { color: #47B879; }
+.chip.viejo { color: #E8823A; }
+.chip.nada { color: #9A917F; }
+.vacio   { font-size: 14px; color: #9A917F; }
+.tile    { border-radius: 7px; border: 2px solid #2A303D; background: #0b0d11; }
 .tile.hecho { border-color: #2f6b4c; }
-.tile.ahora { border-color: #E9C46A; }
-.tile.despues { border-color: #232936; }
+.tile.ahora { border-color: #E8B038; }
+.tile.despues { border-color: #2A303D; }
 """
 
 

@@ -55,19 +55,18 @@ def _parsear_salidas(texto: str) -> list[tuple]:
 
 
 def salidas() -> list[tuple]:
-    """Los monitores conectados, según KWin (Windows: Win32). Vacía si no se puede."""
+    """Los monitores conectados, según el backend de este sistema/escritorio."""
     if sys.platform.startswith("win"):
         try:
             from . import captura_windows
             return captura_windows.salidas()
         except Exception:                                   # noqa: BLE001
-            return []
+            pass
     try:
-        texto = subprocess.run(["kscreen-doctor", "-o"], capture_output=True,
-                               text=True, timeout=5).stdout
-    except (OSError, subprocess.SubprocessError):
+        from . import captura_so
+        return captura_so.salidas()
+    except Exception:                                       # noqa: BLE001
         return []
-    return _parsear_salidas(texto)
 
 
 def caja_juego(forzar: bool = False) -> tuple[int, int, int, int] | None:
@@ -201,12 +200,9 @@ def _capturar():
     después. Ahora se pide el monitor del juego (~34 ms) y la caja relativa es su tamaño.
     """
     try:
-        if sys.platform.startswith("win"):
-            from . import captura_windows as captura_kwin       # misma interfaz
-        else:
-            from . import captura_kwin
+        from . import captura_so
         caja = caja_juego()
-        im = captura_kwin.capturar(*caja) if caja else captura_kwin.capturar_escritorio()
+        im = captura_so.capturar(*caja) if caja else captura_so.capturar_escritorio()
         if im is None:
             return None
         _CAJA_CUADRO["caja"] = (0, 0, im.width, im.height)

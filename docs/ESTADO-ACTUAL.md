@@ -1,6 +1,6 @@
 # Estado actual — Deadlock Coach (para retomar sin leer el chat)
 
-Actualizado: **2026-12-21** (filas contrastadas con el código, Issue #25; el detalle de abajo conserva la ronda 32 del 2026-11-18). Versión publicada: **1.3.1**. Si algo de aquí no coincide con el código o con un
+Actualizado: **2026-12-31** (captura multiplataforma, instaladores y tema nuevo). Versión publicada: **1.4.0**. Si algo de aquí no coincide con el código o con un
 informe, manda el código: abre un issue y corrige este archivo.
 
 ## Qué es hoy
@@ -22,6 +22,7 @@ también como **overlay** en el borde derecho del HUD.
 | Ingesta de demos | mapeo resuelto y piloto 100 % (71/71). **Bloqueada por la cuota de la API** (429 en cadena desde las 13:00) | `herramientas/demos/` |
 | Corpus por parche | **9 731 partidas en 20 parches**, 1,8 M compras con net worth al comprar | `datos/historico.db`, `docs/DATOS-DEL-JUEGO.md` |
 | Windows | overlay y captura **ejecutados bajo Wine** (10 comprobaciones; GDI 27,7 ms/cuadro). Sin probar en Windows nativo | `docs/WINDOWS.md`, `herramientas/probar_windows_wine.sh` |
+| Captura multiplataforma | `captura_so`: KDE KWin, Sway/Hyprland grim, GNOME gnome-screenshot, X11 mss, Windows DXGI/GDI, macOS mss/screencapture; diagnóstico en `listo` | `coach/fuentes/captura_so.py`, `captura_cli.py`, `tests/test_captura_plataformas.py` |
 | Ciclo diario | `listo` → `plan` → panel/overlay → `nota` → `sesion` | `herramientas/cli.sh`, `docs/USO-DIARIO.md` |
 
 ## Números que se pueden citar

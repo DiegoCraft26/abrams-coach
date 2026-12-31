@@ -30,7 +30,7 @@ import urllib.request
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
-from coach.fuentes import captura_kwin, log_juego      # noqa: E402
+from coach.fuentes import captura_so, log_juego        # noqa: E402
 from coach.nucleo_demo import juego_abierto            # noqa: E402
 
 SALIDA = os.path.join(RAIZ, "salida")
@@ -72,8 +72,8 @@ def medir_captura(veces=8):
         muestras = []
         for _ in range(veces):
             t0 = time.perf_counter()
-            im = captura_kwin.capturar(caja[0], caja[1], caja[2] - caja[0],
-                                       caja[3] - caja[1])
+            im = captura_so.capturar(caja[0], caja[1], caja[2] - caja[0],
+                                      caja[3] - caja[1])
             if im is None:
                 return None, f"{nombre}: None"
             muestras.append((time.perf_counter() - t0) * 1000)

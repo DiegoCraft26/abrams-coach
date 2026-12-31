@@ -1,9 +1,9 @@
 /* Deadlock Coach · tema oscuro.
  *
  * Tokens (única fuente de verdad):
- *   superficies   #0A0C10 fondo · #141821 tarjeta · #1B2029 tarjeta alta
- *   texto         #E8ECF3 principal · #B7C0CE secundario · #8B95A5 terciario
- *   semánticos    #5FD08A bien · #F2B544 aviso · #EF6B6B error · #7FB6F2 info
+ *   superficies   #0E1015 fondo · #161A22 tarjeta · #1D232E tarjeta alta
+ *   texto         #F0E6D2 principal · #B8A88A secundario · #9A917F terciario
+ *   semánticos    #47B879 bien · #E8823A aviso · #E55050 error · #A86CE4 info
  *   tipos         11 / 12 / 13 / 15 / 20 / 28 px (nada por debajo de 11)
  *   espaciado     base 4 (4, 8, 12, 16, 24)
  *   radios        6 (controles) · 10 (tarjetas) · 999 (pills)
@@ -11,8 +11,10 @@
  */
 
 window.coach {
-  background-color: #0A0C10;
-  color: #E8ECF3;
+  background-color: #0E1015;
+  background-image: linear-gradient(160deg, #11141B 0%, #0E1015 48%, #0A0C11 100%);
+  color: #F0E6D2;
+  font-family: "Cantarell", "Noto Sans", "DejaVu Sans", sans-serif;
   font-size: 13px;
 }
 
@@ -28,37 +30,40 @@ window.coach flowboxchild { padding: 0; margin: 0; }
 .t20 { font-size: 20px; font-weight: 800; }
 .t28 { font-size: 28px; font-weight: 800; }
 
-.fuerte  { color: #E8ECF3; }
-.tenue   { color: #B7C0CE; }
-.apagado { color: #8B95A5; }   /* el nombre viejo sigue vivo en componentes */
-.acento  { color: #5FD08A; }
-.aviso   { color: #F2B544; }
-.error   { color: #EF6B6B; }
-.info    { color: #7FB6F2; }
+.fuerte  { color: #F0E6D2; }
+.tenue   { color: #B8A88A; }
+.apagado { color: #9A917F; }   /* el nombre viejo sigue vivo en componentes */
+.acento  { color: #47B879; }
+.aviso   { color: #E8823A; }
+.error   { color: #E55050; }
+.info    { color: #A86CE4; }
 .num     { font-feature-settings: "tnum"; }
 
 .rotulo {
-  color: #8B95A5;
+  color: #B8A88A;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
 }
 
 /* ---------- superficies ---------- */
 .tarjeta {
-  background-color: #141821;
-  border: 1px solid #232936;
-  border-radius: 10px;
+  background-color: #161A22;
+  background-image: linear-gradient(to bottom, #1A1F2A 0%, #161A22 100%);
+  border: 1px solid #2A303D;
+  border-radius: 3px;
   padding: 12px;
 }
 .tarjeta-alta {
-  background-color: #1B2029;
-  border: 1px solid #2B3342;
-  border-radius: 10px;
+  background-color: #1D232E;
+  background-image: linear-gradient(to bottom, #222833 0%, #161A22 100%);
+  border: 1px solid #394253;
+  border-top: 3px solid #E8B038;
+  border-radius: 3px;
   padding: 16px;
 }
 .superficie {
-  background-color: #0A0C10;
+  background-color: #0E1015;
   border-radius: 6px;
   padding: 8px 12px;
 }
@@ -70,48 +75,49 @@ window.coach flowboxchild { padding: 0; margin: 0; }
 }
 .cabecera .reloj,
 .cabecera .oro { font-size: 20px; font-weight: 800; }
-.cabecera .meta { font-size: 12px; color: #B7C0CE; }
+.cabecera .meta { font-size: 12px; color: #B8A88A; }
 
 /* ---------- insignias y pills ---------- */
 .insignia {
   font-size: 12px;
   font-weight: 800;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 3px;
   border: 1px solid transparent;
+  letter-spacing: 0.04em;
 }
-.insignia-vivo    { color: #5FD08A; background-color: rgba(95, 208, 138, 0.12);
-                    border-color: rgba(95, 208, 138, 0.35); }
-.insignia-rancio  { color: #F2B544; background-color: rgba(242, 181, 68, 0.12);
-                    border-color: rgba(242, 181, 68, 0.35); }
-.insignia-offline { color: #EF6B6B; background-color: rgba(239, 107, 107, 0.12);
-                    border-color: rgba(239, 107, 107, 0.35); }
+.insignia-vivo    { color: #47B879; background-color: rgba(71, 184, 121, 0.12);
+                    border-color: rgba(71, 184, 121, 0.35); }
+.insignia-rancio  { color: #E8823A; background-color: rgba(232, 130, 58, 0.12);
+                    border-color: rgba(232, 130, 58, 0.35); }
+.insignia-offline { color: #E55050; background-color: rgba(229, 80, 80, 0.12);
+                    border-color: rgba(229, 80, 80, 0.35); }
 
 .pill {
-  background-color: #1B2029;
-  border: 1px solid #2B3342;
-  border-radius: 999px;
+  background-color: #1D232E;
+  border: 1px solid #394253;
+  border-radius: 3px;
   padding: 4px 10px;
-  color: #B7C0CE;
+  color: #B8A88A;
   font-size: 12px;
 }
-.pill:hover { background-color: #232936; border-color: #3A4354; }
+.pill:hover { background-color: #2A303D; border-color: #3A4354; }
 
 .chip {
   font-size: 12px;
   font-weight: 800;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 3px;
 }
-.chip-farm       { color: #F2B544; background-color: rgba(242, 181, 68, 0.14); }
-.chip-pelear     { color: #5FD08A; background-color: rgba(95, 208, 138, 0.14); }
-.chip-equilibrio { color: #7FB6F2; background-color: rgba(127, 182, 242, 0.14); }
-.chip-inicio     { color: #B7C0CE; background-color: rgba(183, 192, 206, 0.14); }
+.chip-farm       { color: #E8823A; background-color: rgba(232, 130, 58, 0.14); }
+.chip-pelear     { color: #47B879; background-color: rgba(71, 184, 121, 0.14); }
+.chip-equilibrio { color: #A86CE4; background-color: rgba(168, 108, 228, 0.14); }
+.chip-inicio     { color: #B8A88A; background-color: rgba(183, 192, 206, 0.14); }
 /* Amenaza: rojo, no ámbar. Es la única marca del panel que pide no pelear. */
 .chip-evitar {
-  color: #EF6B6B;
-  background-color: rgba(239, 107, 107, 0.16);
-  border: 1px solid rgba(239, 107, 107, 0.45);
+  color: #E55050;
+  background-color: rgba(229, 80, 80, 0.16);
+  border: 1px solid rgba(229, 80, 80, 0.45);
 }
 
 /* ---------- tarjeta de acción (≤ 640 px) ---------- */
@@ -120,32 +126,34 @@ window.coach flowboxchild { padding: 0; margin: 0; }
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.10em;
-  color: #5FD08A;
+  color: #47B879;
 }
-.accion-espera { color: #F2B544; }
-.accion-nada   { color: #B7C0CE; }
+.accion-espera { color: #E8823A; }
+.accion-nada   { color: #B8A88A; }
 .nombre-item {
-  font-size: 28px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 32px;
   font-weight: 800;
-  color: #E8ECF3;
+  letter-spacing: -0.01em;
+  color: #F0E6D2;
 }
 .precio-item {
   font-size: 13px;
   font-weight: 700;
-  color: #E8ECF3;
+  color: #F0E6D2;
   font-feature-settings: "tnum";
 }
 .razon {
   font-size: 13px;
-  color: #B7C0CE;
+  color: #B8A88A;
 }
 .contexto {
   font-size: 13px;
-  color: #8B95A5;
+  color: #9A917F;
 }
 .alternativa {
   font-size: 13px;
-  color: #B7C0CE;
+  color: #B8A88A;
 }
 /* Estado vacío: compacto, no una tarjeta gigante para una frase. */
 .accion-vacia { min-height: 0; padding: 8px 16px; }
@@ -153,47 +161,48 @@ window.coach flowboxchild { padding: 0; margin: 0; }
 
 /* ---------- barra de ahorro ---------- */
 .ahorro trough {
-  background-color: #0A0C10;
-  border-radius: 999px;
+  background-color: #0E1015;
+  border-radius: 2px;
   min-height: 6px;
   border: none;
 }
 .ahorro progress {
-  background-color: #5FD08A;
-  border-radius: 999px;
+  background-color: #47B879;
+  border-radius: 2px;
   min-height: 6px;
 }
 
 /* ---------- camino de build: 3-5 tiles que se reparten el ancho ---------- */
 .camino { padding: 0; }
 .camino-tile {
-  background-color: #141821;
-  border: 1px solid #232936;
-  border-radius: 10px;
+  background-color: #161A22;
+  border: 1px solid #2A303D;
+  border-top: 2px solid #394253;
+  border-radius: 2px;
   padding: 6px;
 }
-.camino-tile-ahora { border-color: #5FD08A; background-color: #16221D; }
-.camino-tile-tienes { border-color: #2B3342; opacity: 0.5; }
-.camino-tile-despues { border-color: #232936; }
-.camino-flecha { color: #8B95A5; font-size: 12px; }
-.camino-nombre { font-size: 12px; color: #E8ECF3; }
-.camino-precio { font-size: 11px; color: #B7C0CE; font-feature-settings: "tnum"; }
-.camino-etapa  { font-size: 11px; color: #8B95A5; }
+.camino-tile-ahora { border-color: #E8B038; border-top-color: #E8B038; background-color: #241F15; }
+.camino-tile-tienes { border-color: #394253; opacity: 0.5; }
+.camino-tile-despues { border-color: #2A303D; }
+.camino-flecha { color: #9A917F; font-size: 12px; }
+.camino-nombre { font-size: 12px; color: #F0E6D2; }
+.camino-precio { font-size: 11px; color: #B8A88A; font-feature-settings: "tnum"; }
+.camino-etapa  { font-size: 11px; color: #9A917F; }
 
 /* ---------- riesgo: dos reglas con efecto medido ---------- */
 .chip-riesgo {
   font-size: 12px;
   font-weight: 700;
   padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid #2B3342;
-  color: #B7C0CE;
+  border-radius: 2px;
+  border: 1px solid #394253;
+  color: #B8A88A;
 }
-.riesgo-ok    { color: #B7C0CE; }
-.riesgo-aviso { color: #F2B544; background-color: rgba(242, 181, 68, 0.12);
-                border-color: rgba(242, 181, 68, 0.45); }
-.riesgo-alto  { color: #EF6B6B; background-color: rgba(239, 107, 107, 0.14);
-                border-color: rgba(239, 107, 107, 0.5); }
+.riesgo-ok    { color: #B8A88A; }
+.riesgo-aviso { color: #E8823A; background-color: rgba(232, 130, 58, 0.12);
+                border-color: rgba(232, 130, 58, 0.45); }
+.riesgo-alto  { color: #E55050; background-color: rgba(229, 80, 80, 0.14);
+                border-color: rgba(229, 80, 80, 0.5); }
 
 /* ---------- ventana angosta (< 480 px): misma jerarquía, menos aire ---------- */
 window.coach.xs .nombre-item { font-size: 20px; }
@@ -206,72 +215,72 @@ window.coach.sm .nombre-item { font-size: 24px; }
 
 /* ---------- slots de inventario ---------- */
 .slot {
-  background-color: #0A0C10;
-  border-radius: 6px;
-  border: 1px solid #232936;
+  background-color: #0B0D12;
+  border-radius: 2px;
+  border: 1px solid #2A303D;
   min-width: 0;
   min-height: 0;
 }
-.slot-bien { border-color: rgba(95, 208, 138, 0.45); }
-.slot-mal  { border-color: rgba(239, 107, 107, 0.45); }
-.slot-vacio { border-style: dashed; border-color: #2B3342; }
+.slot-bien { border-color: rgba(71, 184, 121, 0.45); }
+.slot-mal  { border-color: rgba(229, 80, 80, 0.45); }
+.slot-vacio { border-style: dashed; border-color: #394253; }
 .slot-valor { font-size: 11px; font-weight: 700; }
 /* Prioridad de venta: rojo = sale primero, ámbar = candidato. El borde va por
    encima del de residual para que se lea en un vistazo en plena pelea. */
-.slot-vender-ahora { border-color: #EF6B6B; border-width: 2px; }
-.slot-vender-luego { border-color: #E4B363; border-width: 2px; }
+.slot-vender-ahora { border-color: #E55050; border-width: 2px; }
+.slot-vender-luego { border-color: #D9A441; border-width: 2px; }
 
 /* ---------- enemigos ---------- */
 .fila-enemigo { padding: 4px 0; }
 /* El que va por encima se tiñe: no es "uno más de la lista". */
-.fila-enemigo-critico { background-color: rgba(239, 107, 107, 0.10); border-radius: 6px; }
-.fila-enemigo-alto    { background-color: rgba(242, 181, 68, 0.08); border-radius: 6px; }
-.etiqueta-evitar { color: #EF6B6B; font-size: 10px; font-weight: 800; }
-.almas { font-feature-settings: "tnum"; color: #E8ECF3; font-size: 12px; }
-.almas-peligrosa { color: #EF6B6B; font-weight: 700; }
-.kda { font-feature-settings: "tnum"; color: #8B95A5; font-size: 11px; }
-.perfil-camino { color: #7FB6F2; font-size: 11px; font-weight: 700; }
-.perfil-camino-atras  { color: #F2B544; }
-.perfil-camino-contra { color: #EF6B6B; }
+.fila-enemigo-critico { background-color: rgba(229, 80, 80, 0.10); border-radius: 6px; }
+.fila-enemigo-alto    { background-color: rgba(232, 130, 58, 0.08); border-radius: 6px; }
+.etiqueta-evitar { color: #E55050; font-size: 10px; font-weight: 800; }
+.almas { font-feature-settings: "tnum"; color: #F0E6D2; font-size: 12px; }
+.almas-peligrosa { color: #E55050; font-weight: 700; }
+.kda { font-feature-settings: "tnum"; color: #9A917F; font-size: 11px; }
+.perfil-camino { color: #A86CE4; font-size: 11px; font-weight: 700; }
+.perfil-camino-atras  { color: #E8823A; }
+.perfil-camino-contra { color: #E55050; }
 
 /* ---------- estados vacíos y foco ---------- */
 .vacio {
-  color: #8B95A5;
+  color: #9A917F;
   font-size: 12px;
   padding: 8px 0;
 }
 button:focus-visible, .pill:focus-visible, .tarjeta:focus-visible {
-  outline: 2px solid #5FD08A;
+  outline: 2px solid #47B879;
   outline-offset: 2px;
 }
 
 .boton {
-  background-color: #141821;
-  border: 1px solid #2B3342;
-  border-radius: 6px;
+  background-color: #161A22;
+  border: 1px solid #394253;
+  border-radius: 2px;
   padding: 6px 12px;
-  color: #E8ECF3;
+  color: #F0E6D2;
   font-size: 12px;
   font-weight: 700;
 }
-.boton:hover { background-color: #1B2029; }
-.boton:active { background-color: #0A0C10; }
+.boton:hover { background-color: #1D232E; }
+.boton:active { background-color: #0E1015; }
 .boton-principal {
-  background-color: rgba(95, 208, 138, 0.16);
-  border-color: rgba(95, 208, 138, 0.45);
-  color: #5FD08A;
+  background-color: rgba(71, 184, 121, 0.16);
+  border-color: rgba(71, 184, 121, 0.45);
+  color: #47B879;
 }
 
 /* skeleton de carga: un bloque que respira mientras no hay datos */
 .skeleton {
-  background-image: linear-gradient(90deg, #141821 0%, #1B2029 50%, #141821 100%);
-  border-radius: 6px;
+  background-image: linear-gradient(90deg, #161A22 0%, #1D232E 50%, #161A22 100%);
+  border-radius: 2px;
   min-height: 12px;
 }
 
 .pie {
   /* 8B95A5 da 6.3:1 sobre el fondo: AA de sobra y no se pierde. */
-  color: #8B95A5;
+  color: #9A917F;
   font-size: 11px;
   font-feature-settings: "tnum";
 }
@@ -280,11 +289,11 @@ button:focus-visible, .pill:focus-visible, .tarjeta:focus-visible {
 
 /* barras de comparación (enemigos) */
 .barra-fondo {
-  background-color: #0A0C10;
-  border-radius: 999px;
-  border: 1px solid #232936;
+  background-color: #0E1015;
+  border-radius: 2px;
+  border: 1px solid #2A303D;
 }
 .barra-valor {
-  background-color: rgba(127, 182, 242, 0.75);
-  border-radius: 999px;
+  background-color: rgba(184, 168, 138, 0.75);
+  border-radius: 2px;
 }

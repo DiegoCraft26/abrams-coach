@@ -27,13 +27,12 @@ import time
 
 from PIL import Image
 
-# El backend de KWin importa `gi` y solo existe en Linux con KDE. Se carga aparte para
-# que este módulo se pueda importar en Windows (donde la captura la hará otro backend) y
-# para que un KWin roto no tumbe el proceso al arrancar.
+# La elección de backend (KWin, grim, gnome-screenshot, mss, DXGI...) vive en
+# `captura_so`. Se importa aparte para que un gi/KWin roto no tumbe el arranque.
 try:                                        # pragma: no cover - depende de la plataforma
-    from . import captura_kwin
+    from . import captura_so
 except Exception:                           # noqa: BLE001
-    captura_kwin = None
+    captura_so = None
 
 RUTA_CUADRO = os.path.join(tempfile.gettempdir(), "abrams-cuadro.png")
 ESPECTACLE = ["spectacle", "-b", "-n", "-f", "-o"]
@@ -46,12 +45,11 @@ class CapturaCompartida:
         self.ruta = ruta
         self.intervalo = intervalo
         self.comando = comando      # None = KWin; una lista = ese comando y su archivo
-        # `backend` es una función sin argumentos que devuelve PIL o None. En Windows
-        # no hay KWin: se pide el backend de DXGI/mss aquí y, si no está, esta línea
-        # lanza con el motivo (mejor al arrancar que un cuadro vacío durante la partida).
-        if backend is None and sys.platform.startswith("win"):
-            from . import captura_windows
-            backend = captura_windows.backend()
+        # `backend` es una función sin argumentos que devuelve PIL o None. Se pide el
+        # backend de este sistema/escritorio aquí y, si no hay ninguno, esta línea lanza
+        # con el motivo (mejor al arrancar que un cuadro vacío durante la partida).
+        if backend is None and comando is None and captura_so is not None:
+            backend = captura_so.backend()
         self.backend = backend
         self.lock = threading.Lock()
         self.cuadro = None          # PIL.Image del último cuadro válido
@@ -79,10 +77,6 @@ class CapturaCompartida:
         if self.backend is not None:
             im = self.backend()
             return im.convert("RGB") if im is not None else None
-        if self.comando is None and captura_kwin is not None:
-            im = captura_kwin.capturar_escritorio()
-            if im is not None:
-                return im.convert("RGB")
         subprocess.run((self.comando or ESPECTACLE) + [self.ruta], check=True, timeout=10,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cuadro = Image.open(self.ruta)

@@ -11,9 +11,17 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def geometria_monitores():
-    """Devuelve [(nombre, x, y, ancho, alto)] leído de kscreen-doctor."""
+    """Devuelve [(nombre, x, y, ancho, alto)] según el backend de captura actual."""
     try:
-        bruto = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True, timeout=10).stdout
+        from .fuentes import captura_so
+        lista = captura_so.salidas()
+        if lista:
+            return [(s[0], s[1], s[2], s[3], s[4]) for s in lista]
+    except Exception:
+        pass
+    try:
+        bruto = subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True,
+                               timeout=10).stdout
         salida = ANSI.sub("", bruto)
     except Exception:
         return []

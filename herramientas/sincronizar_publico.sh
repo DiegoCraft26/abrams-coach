@@ -131,6 +131,16 @@ if [ "$SECO" = 0 ]; then
         echo "PRIVACIDAD: quedan la IP de la LAN o la ruta de casa en los archivos de arriba" >&2
         FALLO=1
     fi
+    # Secretos: además de datos personales, lo que nunca debe viajar es una credencial.
+    # Patrones estrechos (no cualquier palabra con «key») para no marcar documentación:
+    # tokens clásicos de GitHub, claves de OpenAI/Anthropic/AWS, claves privadas y Slack.
+    PAT_SECRETOS='gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+    SECRETOS=$(cd "$PUB" && xargs -d '\n' -a "$LISTA" grep -IlE "$PAT_SECRETOS" 2>/dev/null || true)
+    if [ -n "$SECRETOS" ]; then
+        echo "PRIVACIDAD: hay un patrón de credencial en estos archivos del público:" >&2
+        echo "$SECRETOS" | sed 's/^/  /' >&2
+        FALLO=1
+    fi
     PROHIBIDOS=$(grep -E '(^|/)(\.cuenta|coach\.db[^/]*|lab\.db[^/]*|[^/]*\.db|replay_cache\.json|api_cache|demos_cache|grabaciones|informes|salida)(/|$)|^datos/|^data/(archivo|iconos)/' "$LISTA" |
         grep -vE '^datos/(modelo_v2|corpus)\.json$|^salida/\.gitkeep$|^informes/(lab|pc)/' || true)
     rm -f "$LISTA"

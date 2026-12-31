@@ -207,5 +207,5 @@ def _contraste(a, b):
 
 def test_el_precio_dorado_pasa_aa():
     """El dorado se lee sobre el fondo y sobre la superficie de la tarjeta."""
-    assert _contraste("#E9C46A", "#0A0C10") >= 4.5
-    assert _contraste("#E9C46A", "#141821") >= 4.5
+    assert _contraste("#E8B038", "#0E1015") >= 4.5
+    assert _contraste("#E8B038", "#161A22") >= 4.5

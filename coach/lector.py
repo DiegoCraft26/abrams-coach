@@ -1,5 +1,5 @@
 """Lectura de la partida por pantalla. KDE Wayland: spectacle + tesseract + plantillas."""
-import json, os, re, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -57,32 +57,23 @@ def _caja_monitor():
         return None
 
 
-def _capturar_kwin():
-    """PIL del monitor del juego por KWin (~34 ms), o None si no se puede.
+def _capturar_so():
+    """PIL del monitor del juego por el backend de este sistema, o None.
 
     El escritorio completo son dos monitores (4480x1440): capturarlo todo para leer un
-    marcador de 2560x1440 es pagar de más y es lo que se nota como tirón. Si n/sabemos
-    en qué monitor está el juego, se pide el escritorio entero y `_area_juego` recorta.
+    marcador de 2560x1440 es pagar de más y es lo que se nota como tirón. Si no
+    sabemos en qué monitor está el juego, se pide el monitor primario y
+    `_recortado`/`_area_juego` recortan. El backend lo elige `captura_so` (KWin, grim,
+    gnome-screenshot, mss, DXGI, macOS...).
     """
     try:
-        from .fuentes import captura_kwin
+        from .fuentes import captura_so
         caja = _caja_monitor()
         if caja:
-            im = captura_kwin.capturar(*caja)
+            im = captura_so.capturar(*caja)
             if im is not None:
                 return im.convert("RGB")
-        im = captura_kwin.capturar_escritorio()
-        return im.convert("RGB") if im is not None else None
-    except Exception:                                          # noqa: BLE001
-        return None
-
-
-def _capturar_windows():
-    """PIL RGB del monitor del juego por DXGI/GDI (`captura_windows`), o None."""
-    try:
-        from .fuentes import captura_windows
-        caja = _caja_monitor()
-        im = captura_windows.capturar(*caja) if caja else captura_windows.capturar_escritorio()
+        im = captura_so.capturar_escritorio()
         return im.convert("RGB") if im is not None else None
     except Exception:                                          # noqa: BLE001
         return None
@@ -120,25 +111,26 @@ def capturar(destino=None, fuente="auto", edad_max=5.0, recortar=True,
             return _recortado(destino) if recortar else destino
         if fuente == "bufer":
             fuente = "auto"
-    if sys.platform.startswith("win") and fuente in ("auto", "kwin", "windows"):
-        # En Windows no hay KWin ni spectacle: DXGI/GDI es el único camino real.
-        im = _capturar_windows()
+    if fuente in ("auto", "kwin", "windows", "so"):
+        im = _capturar_so()
         if im is not None:
             if devolver_imagen:
                 return im
             im.save(destino, "PNG")
             return destino
-        raise RuntimeError("sin captura de pantalla en Windows: "
-                           "pip install dxcam (o mss); ver docs/WINDOWS.md")
-    if fuente in ("auto", "kwin"):
-        im = _capturar_kwin()
+    from .fuentes import captura_so
+    if captura_so.disponible():
+        im = captura_so.capturar_escritorio()
         if im is not None:
             if devolver_imagen:
-                return im
+                return im.convert("RGB")
             im.save(destino, "PNG")
             return destino
-    subprocess.run(["spectacle", "-b", "-n", "-f", "-o", destino],
-                   check=True, capture_output=True, timeout=15)
+    if fuente == "spectacle" or shutil.which("spectacle"):
+        subprocess.run(["spectacle", "-b", "-n", "-f", "-o", destino],
+                       check=True, capture_output=True, timeout=15)
+    else:
+        raise RuntimeError("sin captura de pantalla: " + captura_so.motivo())
     if devolver_imagen and os.path.exists(destino):
         from PIL import Image
         with Image.open(destino) as im:

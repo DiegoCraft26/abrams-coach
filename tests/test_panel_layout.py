@@ -70,8 +70,9 @@ def test_la_paleta_es_la_del_tema_gtk():
     with open(TEMA, encoding="utf-8") as f:
         tema = f.read().upper()
     css = _css().upper()
-    for token in ("#0A0C10", "#141821", "#1B2029", "#E8ECF3", "#B7C0CE",
-                  "#8B95A5", "#5FD08A", "#F2B544", "#EF6B6B", "#7FB6F2"):
+    for token in ("#0E1015", "#161A22", "#1D232E", "#F0E6D2", "#B8A88A",
+                  "#9A917F", "#47B879", "#E8823A", "#E55050", "#A86CE4",
+                  "#E8B038"):
         assert token in tema, f"{token} no está en tema.css"
         assert token in css, f"{token} no está en el panel web"
 

@@ -41,8 +41,19 @@ BASE="$(cd "$(dirname "$FUENTE")/.." && pwd)"
 cd "$BASE" || exit 1
 PY="python3"
 
+# Sin GTK4 (GNOME/Sway minimal, o PyGObject no instalado) el panel web es el mismo
+# producto y no necesita `gi`. El instalador de Linux deja GTK como opcional.
+tiene_gtk() {
+  "$PY" -c "import gi; gi.require_version('Gtk','4.0'); from gi.repository import Gtk" \
+    >/dev/null 2>&1
+}
+
 case "${1:-estado}" in
   demo)
+    if ! tiene_gtk; then
+      shift
+      exec "$PY" deadlock_coach.py demo --web "$@"
+    fi
     ./arrancar.sh simulado
     sleep 1
     ( sleep 2; "$PY" herramientas/colocar_panel.py >/dev/null 2>&1 || true ) &
@@ -53,6 +64,10 @@ case "${1:-estado}" in
     exit 0
     ;;
   jugar|abrir)
+    if ! tiene_gtk; then
+      shift
+      exec "$PY" deadlock_coach.py jugar --web --heroe "${ABRAMS_HEROE:-abrams}" "$@"
+    fi
     # `prep pegado` abre el coach y el panel, y lo coloca en el monitor secundario.
     # Antes se ejecutaba otro panel aquí: salían dos ventanas.
     # `pegado`: la ventana del panel es el proceso principal; al cerrarla se apaga

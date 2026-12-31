@@ -76,6 +76,11 @@ def _es_windows() -> bool:
     return sys.platform.startswith("win")
 
 
+def _es_macos() -> bool:
+    """Se mira en cada llamada para poder simular macOS en las pruebas."""
+    return sys.platform == "darwin"
+
+
 def captura() -> tuple[bool, str, str]:
     if _es_windows():
         sys.path.insert(0, str(RAIZ))
@@ -84,12 +89,12 @@ def captura() -> tuple[bool, str, str]:
         if motivo in ("dxcam", "mss"):
             return True, f"{motivo} (DXGI/GDI)" if motivo == "dxcam" else "mss (GDI)", ""
         return False, motivo, "pip install dxcam   (o: pip install mss)"
-    codigo, salida = _run(["busctl", "--user", "list", "--no-legend"])
-    if codigo == 0 and "org.kde.KWin" in salida:
-        return True, "KWin por D-Bus", ""
-    if shutil.which("spectacle"):
-        return True, "spectacle (respaldo)", ""
-    return False, "ni KWin ni spectacle", "sudo pacman -S spectacle   (o usa KDE)"
+    sys.path.insert(0, str(RAIZ))
+    from coach.fuentes import captura_so
+    d = captura_so.diagnostico()
+    if d.get("activo"):
+        return True, f"{d['activo']} ({d['sistema']}/{d['escritorio']})", ""
+    return False, d.get("motivo", "sin captura"), d.get("sugerencia", "")
 
 
 def overlay() -> tuple[bool, str, str]:
@@ -99,6 +104,8 @@ def overlay() -> tuple[bool, str, str]:
         if overlay_windows.disponible():
             return True, "ventana Win32 (UpdateLayeredWindow)", ""
         return False, "overlay de Windows no disponible", "usa Windows 10/11 con Python de python.org"
+    if _es_macos():
+        return None, "en macOS no hay overlay; usa el panel web", ""
     lib = next((x for x in LIBS_OVERLAY if os.path.exists(x)), None)
     if not lib:
         return False, "falta libgtk4-layer-shell", "sudo pacman -S gtk4-layer-shell"
@@ -116,8 +123,12 @@ def tesseract() -> tuple[bool | None, str, str]:
     from coach.fuentes import hud_rapido
     if hud_rapido.tesseract_disponible():
         return True, hud_rapido.tesseract_bin(), ""
-    arreglo = ("winget install UB-Mannheim.TesseractOCR   (o define TESSERACT_CMD)"
-               if _es_windows() else "sudo pacman -S tesseract tesseract-data-eng")
+    if _es_windows():
+        arreglo = "winget install UB-Mannheim.TesseractOCR   (o define TESSERACT_CMD)"
+    elif _es_macos():
+        arreglo = "brew install tesseract"
+    else:
+        arreglo = "sudo pacman -S tesseract tesseract-data-eng"
     return False, "no se encuentra tesseract", arreglo
 
 
@@ -207,6 +218,14 @@ def checks() -> tuple:
     console.log del juego, que allí no vienen de serie (en Linux ya los trae la
     instalación del coach y Steam los deja en su sitio).
     """
+    if _es_windows():
+        extra = (("tesseract", tesseract), ("console.log", log_juego))
+        dentro = [c for c in CHECKS if c[0] != "silencio"]
+        return tuple(dentro) + extra + (("silencio", silencio),)
+    if _es_macos():
+        extra = (("tesseract", tesseract), ("console.log", log_juego))
+        dentro = [c for c in CHECKS if c[0] != "silencio"]
+        return tuple(dentro) + extra + (("silencio", silencio),)
     if not _es_windows():
         return CHECKS
     extra = (("tesseract", tesseract), ("console.log", log_juego))

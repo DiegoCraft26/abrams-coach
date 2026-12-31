@@ -91,7 +91,7 @@ def test_el_camino_se_adapta_al_ancho_como_el_nativo():
     assert re.search(r"@media \(max-width:640px\)\{ \.camino \.paso:nth-child\(n\+5\)", PAGINA)
     assert re.search(r"@media \(max-width:480px\)\{[^@]*\.camino \.paso:nth-child\(n\+4\)",
                      PAGINA)
-    assert ".camino .paso.ahora { border-color:var(--ok)" in PAGINA
+    assert ".camino .paso.ahora { border-color:var(--gold)" in PAGINA
     assert ".camino .paso.tienes { opacity:.5" in PAGINA
 
 

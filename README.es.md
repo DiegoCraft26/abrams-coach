@@ -5,12 +5,12 @@
 **Coach de segundo monitor para Deadlock.** Lee tu HUD de la pantalla, decide qué comprar ahora y te dice al terminar qué regla te costó la partida.
 
 [![ci](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/abrams-coach/actions/workflows/ci.yml)
-[![versión](https://img.shields.io/badge/versi%C3%B3n-1.3.1-blue)](CHANGELOG.md)
+[![release](https://img.shields.io/github/v/release/DiegoCraft26/abrams-coach?sort=semver)](https://github.com/DiegoCraft26/abrams-coach/releases/latest)
 [![licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![plataforma](https://img.shields.io/badge/plataforma-Linux%20(KDE)%20%C2%B7%20Windows%20(preview)-informational)](#plataforma)
+[![plataformas](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-informational)](#plataforma)
 
-[English](README.md) · [Docs](docs/) · [Hoja de ruta](ROADMAP.md) · [Cambios](CHANGELOG.md)
+[English](README.md) · [Docs](docs/) · [Hoja de ruta](ROADMAP.md) · [Cambios](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
@@ -20,7 +20,7 @@
 
 ## Qué es
 
-- **Lee tu pantalla, no el juego.** La captura va por KWin (D-Bus) y OCR. Sin leer memoria, sin inyectar, sin hooks, sin macros y sin overlay dentro de Deadlock.
+- **Lee tu pantalla, no el juego.** La captura usa la API de captura de tu escritorio (KWin en KDE, `grim` en Sway/Hyprland, `gnome-screenshot` en GNOME, `mss` en X11, DXGI/GDI en Windows, `mss`/`screencapture` en macOS) y OCR. Sin leer memoria, sin inyectar, sin hooks, sin macros y sin overlay dentro de Deadlock.
 - **Dice el siguiente paso**, no una nota: un camino de build con `COMPRAR / AHORRAR / VENDER`, cuánto falta y un ETA en segundos.
 - **Avisa a las seis muertes**, que es una de las dos reglas con efecto demostrado en ganar.
 - **Escribe la nota post-partida:** qué regla se te fue, con la población que la sostiene y tu propio histórico.
@@ -47,18 +47,42 @@
 
 </details>
 
-### Linux (KDE)
+### Linux
+
+**Una línea** (clona el repo en `~/.local/share/deadlock-coach` y corre el instalador):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/instalar-remoto.sh | bash
+abrams-coach demo
+abrams-coach listo
+abrams-coach jugar
+```
+
+El instalador revisa los paquetes de tu distro y te ofrece ejecutar el comando de instalación (pregunta antes). GTK 4 es opcional: si falta, `abrams-coach` abre el **panel web**.
+
+O desde un clon:
 
 ```bash
 git clone https://github.com/DiegoCraft26/abrams-coach.git
 cd abrams-coach
-./instalar.sh          # comprueba dependencias, sin sudo ni instalar paquetes
+./instalar.sh          # comprueba dependencias y te deja `abrams-coach`
 abrams-coach demo      # panel con datos de ejemplo, sin abrir el juego
 abrams-coach listo     # chequeo previo: cuenta, red, captura, overlay, puerto, disco
 abrams-coach jugar     # abre el coach y el panel para una partida real
 ```
 
 `abrams-coach ayuda` imprime el ciclo completo en una pantalla: `listo` → `plan` → `jugar` → `nota` → `sesion`.
+
+### macOS (preview)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DiegoCraft26/abrams-coach/main/empaquetado/instalar-remoto.sh | bash
+deadlock-coach demo
+deadlock-coach listo
+deadlock-coach jugar
+```
+
+El instalador usa **Python 3.12+** (el `python@3.12` de Homebrew si hace falta), un `.venv` local, `mss` y el `screencapture` de Apple. El panel es el web en el navegador. La primera vez que lee la pantalla, macOS pide permiso de **Grabación de pantalla**: *Ajustes → Privacidad y seguridad → Grabación de pantalla* (actívalo para Terminal o para el Python del venv y reinicia Terminal). En macOS no hay overlay flotante; pon el navegador en el segundo monitor.
 
 ## Qué te dice
 
@@ -75,14 +99,14 @@ abrams-coach jugar     # abre el coach y el panel para una partida real
 
 ## Cómo funciona
 
-1. **Captura** con KWin por D-Bus y reutiliza el último cuadro entre lectores.
+1. **Captura** con el backend de tu escritorio y reutiliza el último cuadro entre lectores.
 2. **Lee** reloj, oro e id de partida del HUD con OCR; el marcador, con plantillas del propio juego.
 3. **Engancha** el broadcast público por `deadlock-api`, con el id del HUD o tu cuenta.
 4. **Decide** siguiendo un camino de build: tres aperturas de 800, tres piezas de core (1,600–3,200) y los spikes.
 5. **Publica** el estado en `127.0.0.1:8090`; lo consumen el panel nativo y el panel web.
 6. **Consulta** lo que ya sabe: tus partidas para el camino y un archivo local de partidas públicas para las composiciones.
 
-Detalle técnico: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · Qué hace y qué no con el juego: [`POLITICA.md`](POLITICA.md).
+Detalle técnico: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · [English](docs/ARCHITECTURE.md) · Qué hace y qué no con el juego: [`POLITICA.md`](POLITICA.md).
 
 ## Medido, no supuesto
 
@@ -116,23 +140,28 @@ Todas las peticiones llevan un único `User-Agent` con enlace de contacto, para 
 
 | Sistema | Estado |
 |---|---|
-| KDE Plasma 6 + Wayland | **probado** (entorno de desarrollo) |
-| KDE Plasma + X11 | sin probar; la captura usa KWin por D-Bus y debería funcionar |
-| GNOME / otro escritorio | **no funciona**: no hay KWin ni `org.kde.KWin.ScreenShot2` |
-| Windows (preview) | el instalador `.exe`, el `.zip` portable y el instalador PowerShell se construyen y prueban de punta a punta en `windows-latest` (sin Python en el PATH); el overlay Win32 y la captura se probaron bajo Wine. **Falta medir** DXGI, pantalla completa exclusiva y la calibración del HUD en un Windows físico con Deadlock ([guión de prueba](docs/PRUEBA-WINDOWS.md)) |
+| KDE Plasma 6 + Wayland | KWin `ScreenShot2` por D-Bus, por región (~40 ms) · **probado** (entorno de desarrollo) |
+| KDE Plasma + X11 | KWin si el D-Bus contesta; si no, `mss` · implementado; se agradece reporte real |
+| GNOME Wayland | `gnome-screenshot` (instálalo) · implementado; se agradece reporte real |
+| Sway / Hyprland / wlroots | `grim` por región · implementado; se agradece reporte real |
+| Otro X11 | `mss` (XShm) · implementado; se agradece reporte real |
+| Windows 10/11 | DXGI con respaldo GDI (`mss`) · el `.exe`, el `.zip` portable y el instalador PowerShell se construyen y prueban de punta a punta en `windows-latest` sin Python; falta una corrida física con Deadlock ([guión de prueba](docs/PRUEBA-WINDOWS.md)) |
+| macOS 14+ | `mss` o `screencapture` · instalador y rutas de código; se agradece reporte real |
 
-El requisito de KDE es real, no una preferencia: la captura va por `org.kde.KWin.ScreenShot2` (~40 ms por cuadro, sin tirones) y `spectacle` de respaldo.
+`deadlock-coach listo` dice qué backend quedó activo, cuáles hay disponibles, los monitores y el comando exacto para instalar lo que falta. Se puede forzar uno con `DEADLOCK_COACH_CAPTURA=kwin|grim|gnome|spectacle|mss|windows|screencapture|import`.
 
 ## Requisitos
 
-Python 3.12 o más, GTK 4 con PyGObject, Pillow, NumPy, PyYAML, `tesseract` y `spectacle`.
+Python 3.12 o más, Pillow, NumPy, PyYAML, `tesseract` y un comando de captura para tu escritorio (`grim`, `gnome-screenshot`, `spectacle` o `mss`); GTK 4 con PyGObject solo para el panel nativo.
 
 ```bash
 # Arch / CachyOS / Manjaro (probado)
-sudo pacman -S --needed python-gobject gtk4 tesseract spectacle python-pillow python-numpy python-yaml
+sudo pacman -S --needed python-gobject gtk4 tesseract python-pillow python-numpy python-yaml
+sudo pacman -S --needed grim        # Sway/Hyprland; spectacle en KDE; gnome-screenshot en GNOME
 
 # Debian / Ubuntu
-sudo apt install python3-gi gir1.2-gtk-4.0 libgtk-4-1 tesseract-ocr spectacle python3-pil python3-numpy python3-yaml
+sudo apt install python3-gi gir1.2-gtk-4.0 libgtk-4-1 tesseract-ocr \
+  python3-pil python3-numpy python3-yaml grim
 ```
 
 El arte del juego no se distribuye: en el primer arranque la app baja ~9 MB de iconos del bucket público de `deadlock-api` a `data/iconos/` (ignorado por git). Código bajo MIT; Deadlock es una marca de Valve y este proyecto no está afiliado ni respaldado por Valve.
@@ -187,7 +216,7 @@ curl -s http://127.0.0.1:8090/api/version    # con la app corriendo
 | | |
 |---|---|
 | [`docs/GUIA.md`](docs/GUIA.md) | guía de uso |
-| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | cómo encajan las piezas |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | cómo encajan las piezas (español / English) |
 | [`docs/USO-DIARIO.md`](docs/USO-DIARIO.md) | el ciclo diario |
 | [`docs/DATOS-DEL-JUEGO.md`](docs/DATOS-DEL-JUEGO.md) | qué expone el juego y qué no |
 | [`docs/WINDOWS.md`](docs/WINDOWS.md) · [`docs/PRUEBA-WINDOWS.md`](docs/PRUEBA-WINDOWS.md) | el port a Windows: estado y guión del primer día |
@@ -203,7 +232,7 @@ python3 coach/iconos.py                                   # baja el arte (una ve
 python3 herramientas/validar_camino.py --cache data/replay_muestra.json --partidas 60
 ```
 
-La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.12, 3.13 y 3.14: baja los iconos, ejecuta la suite completa y la puerta de pintado de la UI. En local: 510+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
+La CI corre en Ubuntu 24.04 con GTK bajo Xvfb, en Python 3.12, 3.13 y 3.14, y además en Windows y macOS: baja los iconos, ejecuta la suite completa, la puerta de pintado de la UI y las pruebas de los backends de captura. En local: 540+ pruebas, y las que necesitan datos locales lo dicen en vez de fallar en silencio.
 
 ## Privacidad
 

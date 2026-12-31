@@ -166,15 +166,16 @@ def _tamano_escritorio(vida_s=300.0):
     if ahora - _TAMANO["ts"] < vida_s:
         return _TAMANO["v"]
     en_windows = sys.platform.startswith("win")
+    en_macos = sys.platform == "darwin"
     refrescado = False
     try:
         from .fuentes import captura_bajo_demanda as cbd
         lista = cbd.salidas()
-        if lista and en_windows:
-            # En Windows el HUD se lee del monitor del juego (el primario), no del
+        if lista and (en_windows or en_macos):
+            # En Windows/macOS el HUD se lee del monitor del juego (el primario), no del
             # escritorio entero: las cajas se escalan relativas a ese monitor.
-            from .fuentes import captura_windows
-            primario = captura_windows.elegir_primario(lista)
+            from .fuentes import captura_so
+            primario = captura_so.elegir_primario(lista)
             _TAMANO.update({"ts": ahora, "v": (primario[3], primario[4])})
             refrescado = True
         elif lista:
@@ -183,12 +184,16 @@ def _tamano_escritorio(vida_s=300.0):
             _TAMANO.update({"ts": ahora, "v": (ancho, alto)})
     except Exception:                                         # noqa: BLE001
         pass
-    if en_windows and not refrescado:
+    if (en_windows or en_macos) and not refrescado:
         # `salidas()` falló o vino vacía: no se asume el escritorio dual de 4480×1440 si
         # la pantalla primaria se puede medir.
         try:
-            from .fuentes import captura_windows
-            primaria = captura_windows.pantalla_primaria()
+            if en_windows:
+                from .fuentes import captura_windows
+                primaria = captura_windows.pantalla_primaria()
+            else:
+                from .fuentes import captura_so
+                primaria = captura_so.pantalla_primaria()
             if primaria:
                 _TAMANO.update({"ts": ahora, "v": tuple(primaria)})
         except Exception:                                     # noqa: BLE001

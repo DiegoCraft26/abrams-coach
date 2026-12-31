@@ -13,6 +13,7 @@ You can run most of it without the game:
 git clone https://github.com/DiegoCraft26/abrams-coach.git && cd abrams-coach
 python3 run.py --fuente simulado --acelerar 0    # sample match, for the UI
 python3 -m pytest -q                             # full test suite
+python3 deadlock_coach.py listo --json            # capture backend + monitors on your system
 ```
 
 Four rules:

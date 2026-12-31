@@ -544,7 +544,7 @@ def test_instalador_inno_sin_admin_y_en_la_misma_ruta_que_instalar_ps1():
         "ChangesEnvironment=yes", r"DefaultDirName={localappdata}\DeadlockCoach\app",
         "DisableDirPage=no", "ArchitecturesAllowed=x64compatible",
         "ArchitecturesInstallIn64BitMode=x64compatible", "AppName=Deadlock Coach",
-        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.3.1"',
+        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.4.0"',
         "AppPublisherURL=https://github.com/DiegoCraft26/abrams-coach",
         "ShowLanguageDialog=no", "LanguageDetectionMethod=uilanguage",
         r"compiler:Languages\Spanish.isl",
@@ -589,8 +589,8 @@ def test_urls_publicas_apuntan_a_main_no_a_master():
 def test_readme_windows_instalador_y_version():
     for nombre in ("README.md", "README.es.md"):
         texto = _texto(nombre)
-        assert "version-1.3.1" in texto or "versi%C3%B3n-1.3.1" in texto
-        assert "Windows%20(preview)" in texto
+        assert "release" in texto and "changelog" in texto.lower()
+        assert "Windows (preview)" in texto
         assert "releases/latest" in texto and "DeadlockCoach-Setup-x64.exe" in texto
         assert "deadlock-coach-windows-x64.zip" in texto and "SHA256SUMS.txt" in texto
         for orden in ("deadlock-coach demo", "deadlock-coach jugar", "deadlock-coach esperar",
@@ -598,12 +598,13 @@ def test_readme_windows_instalador_y_version():
             assert orden in texto, (nombre, orden)
 
 
-def test_changelog_promueve_v131():
+def test_changelog_promueve_v140():
     cl = _texto("CHANGELOG.md")
+    assert "## v1.4.0" in cl
     assert "## v1.3.1 — 2026-12-07" in cl
     assert "## v1.3.0 — 2026-12-07" in cl
     assert "## Sin publicar — Windows fase 3" not in cl
-    assert manifiesto.version_declarada() == "v1.3.1"
+    assert manifiesto.version_declarada() == "v1.4.0"
 
 
 def test_workflow_windows_build_publica_la_release():

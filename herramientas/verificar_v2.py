@@ -34,11 +34,11 @@ def comprobar(nombre, funcion):
 
 
 def captura_por_region():
-    from coach.fuentes import captura_kwin
-    if not captura_kwin.disponible():
-        return False, f"KWin ScreenShot2 no disponible ({captura_kwin._ESTADO.get('error')})"
+    from coach.fuentes import captura_so
+    if not captura_so.disponible():
+        return False, f"sin captura de pantalla ({captura_so.motivo()})"
     t0 = time.perf_counter()
-    im = captura_kwin.capturar(360, 260, 720, 560)
+    im = captura_so.capturar(360, 260, 720, 560)
     ms = (time.perf_counter() - t0) * 1000
     if im is None:
         return False, "la captura devolvió None"

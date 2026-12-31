@@ -13,6 +13,9 @@ _RELATIVA = os.path.join("steamapps", "common", "Deadlock", "game", "citadel",
                          "console.log")
 _LINUX = os.path.expanduser(
     "~/.local/share/Steam/steamapps/common/Deadlock/game/citadel/console.log")
+_MACOS = os.path.expanduser(
+    "~/Library/Application Support/Steam/steamapps/common/Deadlock/game/citadel/console.log")
+_STEAM_MACOS = os.path.expanduser("~/Library/Application Support/Steam")
 _VDF_PATH = re.compile(r'"path"\s+"((?:[^"\\]|\\.)*)"', re.IGNORECASE)
 _STEAM_COMUNES_WIN = (r"C:\Program Files (x86)\Steam", r"C:\Program Files\Steam",
                       r"D:\SteamLibrary", r"E:\SteamLibrary", r"D:\Steam",
@@ -86,6 +89,8 @@ def buscar_console_log(rutas_steam=None):
     """
     if rutas_steam is None:
         rutas_steam = _steam_desde_registro() + list(_STEAM_COMUNES_WIN)
+        if sys.platform == "darwin":
+            rutas_steam.append(_STEAM_MACOS)
     for libreria in _librerias(list(rutas_steam)):
         candidato = os.path.join(libreria, _RELATIVA)
         if os.path.isfile(candidato):
@@ -107,6 +112,8 @@ def ruta_default():
     if sys.platform.startswith("win"):
         return buscar_console_log() or os.path.join(
             _STEAM_COMUNES_WIN[0], _RELATIVA)
+    if sys.platform == "darwin":
+        return buscar_console_log() or _MACOS
     return _LINUX
 
 

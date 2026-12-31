@@ -35,7 +35,7 @@ def test_siempre_avisa_lo_que_no_se_puede_comprobar():
 def test_evaluar_trae_los_ocho_controles():
     r = listo.evaluar()
     nombres = [f["nombre"] for f in r["filas"]]
-    if sys.platform.startswith("win"):
+    if sys.platform.startswith("win") or sys.platform == "darwin":
         esperados = ["cuenta", "red", "clave API", "captura", "overlay", "puerto",
                      "disco", "tesseract", "console.log", "silencio", "objetivo"]
     else:

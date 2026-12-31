@@ -63,6 +63,10 @@ def test_backend_que_falla_cuenta_y_sigue_vivo():
 
 def test_windows_sin_backend_lanza_con_motivo(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
+    # En un mac con `mss` instalado la simulación de Windows no debe depender de que
+    # `mss` exista en la máquina que corre la prueba.
+    monkeypatch.setattr(captura_windows, "_importar_dxcam", lambda: None)
+    monkeypatch.setattr(captura_windows, "_importar_mss", lambda: None)
     with pytest.raises(RuntimeError) as exc:
         captura.CapturaCompartida()
     assert "Windows" in str(exc.value)

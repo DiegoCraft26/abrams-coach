@@ -58,20 +58,25 @@ _LEIDOS = {}        # caja -> (píxeles, texto): no repetir OCR si la pantalla n
 def _captura():
     """Módulo de captura por región de esta plataforma, importado cuando se necesita.
 
-    `captura_kwin` (Linux) y `captura_windows` tienen la misma interfaz. Se importan aquí
-    y no arriba para que `coach.hud` cargue en una máquina sin KDE ni GTK.
+    `captura_so` elige entre KWin, grim, gnome-screenshot, mss, DXGI y macOS. Se importa
+    aquí y no arriba para que `coach.hud` cargue en una máquina sin KDE ni GTK.
     """
-    if sys.platform.startswith("win"):
-        from .fuentes import captura_windows
-        return captura_windows
-    from .fuentes import captura_kwin
-    return captura_kwin
+    from .fuentes import captura_so
+    return captura_so
 
 
 def _capturar():
     """Método viejo: un cuadro de la pantalla entera a disco con spectacle (~415 ms)."""
     ruta = os.path.join(tempfile.gettempdir(), "abrams-hud.png")
     with _LOCK:
+        try:
+            from .fuentes import captura_so
+            im = captura_so.capturar_escritorio()
+            if im is not None:
+                im.save(ruta, "PNG")
+                return ruta
+        except Exception:                                   # noqa: BLE001
+            pass
         subprocess.run(["spectacle", "-b", "-n", "-f", "-o", ruta],
                        check=True, timeout=15,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
