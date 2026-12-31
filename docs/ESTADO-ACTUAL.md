@@ -1,6 +1,6 @@
 # Estado actual — Deadlock Coach (para retomar sin leer el chat)
 
-Actualizado: **2026-12-31** (captura multiplataforma, instaladores y tema nuevo). Versión publicada: **1.4.0**. Si algo de aquí no coincide con el código o con un
+Actualizado: **2026-12-31** (captura multiplataforma, instaladores y tema nuevo). Versión publicada: **1.4.1**. Si algo de aquí no coincide con el código o con un
 informe, manda el código: abre un issue y corrige este archivo.
 
 ## Qué es hoy

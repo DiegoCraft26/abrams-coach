@@ -1,5 +1,14 @@
 # Cambios
 
+## v1.4.1 — Endurecimiento de sincronización e instaladores (2026-12-31)
+
+- **Sincronización pública**: guarda de mismo repo también en `sincronizar_publico.sh`; puerta de privacidad reescrita en Python (sin `xargs -d` ni `sed -i` de GNU), con IP RFC1918, rutas de casa genéricas, correos personales y patrones de credencial más amplios; si la puerta falla, `publicar_publico.sh` restaura el público al último commit; si falla el push, la siguiente corrida lo reintenta.
+- **Instalador remoto**: valida `DEADLOCK_COACH_HOME` antes de cualquier `rm -rf` (rechaza `/`, `$HOME`, etc. y carpetas ajenas), reabre `/dev/tty` para conservar las preguntas del instalador cuando se ejecuta por `curl | bash`, y usa el archive de GitHub que sirve tanto etiquetas como ramas.
+- **Captura macOS**: `DEADLOCK_COACH_CAPTURA=screencapture` construye directo ese backend (antes intentaba `mss` otra vez).
+- **Tarjeta 420×160**: el JS respeta `rancio` antes de `listo: false`, igual que el render del servidor (sin contradicción en el primer poll).
+- **Linux**: el instalador exige Python 3.12+ como el README y las dependencias; el paquete Arch que venía en v1.4.0 se mantiene con el `cd` correcto del tarball. Capturas de estados actualizadas. README aclara que macOS corre en schedule/manual.
+- **Revisión independiente**: hallazgos aplicados; queda documentado el límite de monitores con escalas DPI mixtas en backends de cuadro completo.
+
 ## v1.4.0 — Multiplataforma, instaladores y tema nuevo (2026-12-31)
 
 - **Captura en cualquier escritorio (`coach/fuentes/captura_so.py`, `captura_cli.py`)**: un solo selector elige Windows (DXGI/GDI), macOS (`mss` o `screencapture`), KDE Wayland/X11 (KWin `ScreenShot2`), Sway/Hyprland (`grim` por región), GNOME (`gnome-screenshot`) u otro X11 (`mss`). Los lectores (HUD, marcador, lector, visión, tamaño de escritorio) ya no preguntan por `sys.platform`: piden a `captura_so`. `capturar()`/`salidas()` corrigen HiDPI/Retina y `deadlock-coach listo` dice backend activo, alternativas, monitores y comando de instalación. Se puede forzar con `DEADLOCK_COACH_CAPTURA`.

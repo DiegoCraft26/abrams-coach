@@ -544,7 +544,7 @@ def test_instalador_inno_sin_admin_y_en_la_misma_ruta_que_instalar_ps1():
         "ChangesEnvironment=yes", r"DefaultDirName={localappdata}\DeadlockCoach\app",
         "DisableDirPage=no", "ArchitecturesAllowed=x64compatible",
         "ArchitecturesInstallIn64BitMode=x64compatible", "AppName=Deadlock Coach",
-        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.4.0"',
+        "AppVersion={#MyAppVersion}", '#define MyAppVersion "1.4.1"',
         "AppPublisherURL=https://github.com/DiegoCraft26/abrams-coach",
         "ShowLanguageDialog=no", "LanguageDetectionMethod=uilanguage",
         r"compiler:Languages\Spanish.isl",
@@ -600,11 +600,11 @@ def test_readme_windows_instalador_y_version():
 
 def test_changelog_promueve_v140():
     cl = _texto("CHANGELOG.md")
-    assert "## v1.4.0" in cl
+    assert "## v1.4.1" in cl
     assert "## v1.3.1 — 2026-12-07" in cl
     assert "## v1.3.0 — 2026-12-07" in cl
     assert "## Sin publicar — Windows fase 3" not in cl
-    assert manifiesto.version_declarada() == "v1.4.0"
+    assert manifiesto.version_declarada() == "v1.4.1"
 
 
 def test_workflow_windows_build_publica_la_release():
