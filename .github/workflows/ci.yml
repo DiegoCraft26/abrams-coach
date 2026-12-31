@@ -142,6 +142,10 @@ jobs:
   # runner no hay permiso de Grabación de pantalla (TCC) para leer el escritorio real, así
   # que la captura se prueba con dobles; lo que pide permiso se dice, no se finge.
   macos:
+    # GitHub no siempre tiene una Mac libre para pushes/PRs: como en blood-bindgen, se
+    # corre en el schedule diario o a mano (`gh workflow run ci --ref main`) para no
+    # dejar el CI rojo/en cola sin motivo.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 20
     env:
