@@ -13,7 +13,9 @@ _SLOT = r"(weapon|vitality|spirit|arma|vitalidad|espíritu)"
 
 def _segundos(m):
     s = int(m[1])
-    return f"{s} segundos" if s < 90 else f"{round(s / 60)} minutos"
+    if s == 1:
+        return "1 segundo"
+    return f"unos {s} segundos" if s < 90 else f"unos {round(s / 60)} minutos"
 
 
 def _veces(n, uno, varios):
@@ -34,11 +36,11 @@ REGLAS = [(re.compile(p), r) for p, r in (
     (r"; pagas ([\d,]+) (?:con|por) lo que ya llevas(?: \(lista ([\d,]+)\))?", r". Solo pagas \1 por las piezas que ya tienes"),
     (r"^aprovecha lo que ya llevas \((.+?)\): pagas ([\d,]+) en vez de ([\d,]+)", r"Con \1, que ya tienes, pagas \2 en vez de \3"),
     (r"^farmea ([\d,]+) almas para (.+?) \(ETA (\d+) s\); no gastes en un 800 suelto",
-     lambda m: f"Junta {m[1]} almas más para {m[2]}, unos {_segundos({1: m[3]})}. No gastes en otra cosa"),
+     lambda m: f"Junta {m[1]} almas más para {m[2]}, {_segundos({1: m[3]})}. No gastes en otra cosa"),
     (r"^faltan ([\d,]+) almas; a tu ritmo son (\d+) s",
-     lambda m: f"Te faltan {m[1]} almas, unos {_segundos({1: m[2]})} a tu ritmo"),
+     lambda m: f"Te faltan {m[1]} almas, {_segundos({1: m[2]})} a tu ritmo"),
     (r"^rush a (.+?) \([\d,]+\): faltan ([\d,]+) y llegas en (\d+) s",
-     lambda m: f"Ve directo por {m[1]}: te faltan {m[2]} almas, unos {_segundos({1: m[3]})}"),
+     lambda m: f"Ve directo por {m[1]}: te faltan {m[2]} almas, {_segundos({1: m[3]})}"),
     (r"; al llegar, vende (.+?) \([^)]*\) para hacer sitio", r". Cuando llegues, vende \1 para hacer espacio"),
     (r" · a ([\d,]+) del bonus de " + _SLOT, lambda m: f". Te faltan {m[1]} para el bono de {SLOTS.get(m[2], m[2])}"),
     # venta
