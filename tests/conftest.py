@@ -19,6 +19,7 @@ import os
 import select
 import subprocess
 import sys
+import time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if RAIZ not in sys.path:
@@ -80,8 +81,14 @@ def _arrancar_xvfb(numero):
         return False
     os.close(escribir)
     try:
-        listo, _, _ = select.select([leer], [], [], 5)
-        if listo and os.read(leer, 16).strip() == str(numero).encode():
+        # Xvfb puede escribir el número y el salto de línea por separado.
+        # Si cerramos la tubería antes del salto, Xvfb aborta al escribirlo.
+        limite = time.monotonic() + 5
+        for caracter in f"{numero}\n":
+            listo, _, _ = select.select([leer], [], [], max(0, limite - time.monotonic()))
+            if not listo or os.read(leer, 1) != caracter.encode():
+                break
+        else:
             return True
     finally:
         os.close(leer)
