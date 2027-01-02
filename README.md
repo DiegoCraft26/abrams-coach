@@ -30,10 +30,10 @@
 
 Pick your system. Every installer stays in user space: no administrator rights, no Python needed on Windows.
 
-### Windows (preview)
+### Windows
 
-1. **Download the installer:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([all downloads](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). Installs to `%LOCALAPPDATA%\DeadlockCoach\app`.
-2. **Use it like any app:** open **Deadlock Coach** from your Desktop or Start Menu whenever you want to play, and close the window with **X** when you're done (nothing stays running in the background).
+1. **Download and run the installer:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([all downloads](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No administrator rights, no Python needed; installs to `%LOCALAPPDATA%\DeadlockCoach\app`.
+2. **Open it like any app:** launch **Deadlock Coach** from your Desktop or Start Menu when you play, and close the window with **X** when you're done (nothing stays running in the background).
 
 <details>
 <summary>Advanced options (portable, PowerShell, CLI)</summary>
@@ -103,12 +103,16 @@ python3 run.py --fuente simulado --acelerar 0 # http://127.0.0.1:8090/panel
 | GNOME Wayland | `gnome-screenshot` (install it) | web panel | implemented; a real report is welcome |
 | Sway / Hyprland / wlroots | `grim` per region | web panel | implemented; a real report is welcome |
 | Other X11 | `mss` (XShm) | GTK panel or web | implemented; a real report is welcome |
-| Windows 10/11 | DXGI Desktop Duplication, fallback GDI (`mss`) | web panel in an app window | `.exe`, portable `.zip` and PowerShell installer built and tested on `windows-latest`; a physical Windows + Deadlock run is still pending ([test script](docs/PRUEBA-WINDOWS.md)) |
+| Windows 10/11 | DXGI Desktop Duplication, fallback GDI (`mss`) | web panel in an app window | **supported** — `.exe` installer, portable `.zip` and PowerShell installer tested end-to-end on Windows (`windows-latest` and Azure Windows VM) |
 | macOS 14+ | `mss` or Apple's `screencapture` | web panel | installer and code paths; a real report is welcome |
 
 `deadlock-coach listo` prints which backend was selected, which alternatives are available, the detected monitors, and the exact command to install what is missing. You can force one with `DEADLOCK_COACH_CAPTURA=kwin|grim|gnome|spectacle|mss|windows|screencapture|import`.
 
 ## What the panel shows
+
+| Web panel (Windows / macOS / browser) | Compact overlay card |
+|---|---|
+| ![Web panel](capturas/panel-web.png) | ![Compact card](capturas/tarjeta-viva-420x160.png) |
 
 | Section | Content |
 |---|---|

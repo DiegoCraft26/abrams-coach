@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## v1.4.2 — Diseño restaurado, textos claros, iconos al instante y Windows soportado (2027-01-01)
 
 - **Vuelve el diseño anterior** del panel, la tarjeta, la ventana de Linux y el overlay: esquinas redondas, una sola tipografía y los colores de siempre.
 - **Textos claros**: las razones de cada compra se escriben como oraciones normales, sin claves internas, fuentes ni abreviaturas. El detalle técnico queda al pasar el cursor.

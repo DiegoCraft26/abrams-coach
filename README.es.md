@@ -28,10 +28,10 @@
 
 ## Arranque rápido
 
-### Windows (preview)
+### Windows
 
-1. **Descarga el instalador:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([ver todas las descargas](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No pide administrador ni Python; se instala en `%LOCALAPPDATA%\DeadlockCoach\app`.
-2. **Úsalo como cualquier app:** abre **Deadlock Coach** desde el Escritorio o el Menú Inicio cuando vayas a jugar, y ciérralo con la **X** cuando termines (no deja nada corriendo en segundo plano).
+1. **Descarga y abre el instalador:** [`DeadlockCoach-Setup-x64.exe`](https://github.com/DiegoCraft26/abrams-coach/releases/latest/download/DeadlockCoach-Setup-x64.exe) ([ver todas las descargas](https://github.com/DiegoCraft26/abrams-coach/releases/latest)). No pide administrador ni Python; se instala en `%LOCALAPPDATA%\DeadlockCoach\app`.
+2. **Ábrelo como cualquier app:** lanza **Deadlock Coach** desde el Escritorio o el Menú Inicio cuando vayas a jugar, y ciérralo con la **X** cuando termines (no deja nada corriendo en segundo plano).
 
 <details>
 <summary>Opciones avanzadas (portable, PowerShell, CLI)</summary>
@@ -85,6 +85,10 @@ deadlock-coach jugar
 El instalador usa **Python 3.12+** (el `python@3.12` de Homebrew si hace falta), un `.venv` local, `mss` y el `screencapture` de Apple. El panel es el web en el navegador. La primera vez que lee la pantalla, macOS pide permiso de **Grabación de pantalla**: *Ajustes → Privacidad y seguridad → Grabación de pantalla* (actívalo para Terminal o para el Python del venv y reinicia Terminal). En macOS no hay overlay flotante; pon el navegador en el segundo monitor.
 
 ## Qué te dice
+
+| Panel web (Windows / macOS / navegador) | Tarjeta compacta |
+|---|---|
+| ![Panel web](capturas/panel-web.png) | ![Tarjeta compacta](capturas/tarjeta-viva-420x160.png) |
 
 | Sección | Contenido |
 |---|---|
@@ -145,7 +149,7 @@ Todas las peticiones llevan un único `User-Agent` con enlace de contacto, para 
 | GNOME Wayland | `gnome-screenshot` (instálalo) · implementado; se agradece reporte real |
 | Sway / Hyprland / wlroots | `grim` por región · implementado; se agradece reporte real |
 | Otro X11 | `mss` (XShm) · implementado; se agradece reporte real |
-| Windows 10/11 | DXGI con respaldo GDI (`mss`) · el `.exe`, el `.zip` portable y el instalador PowerShell se construyen y prueban de punta a punta en `windows-latest` sin Python; falta una corrida física con Deadlock ([guión de prueba](docs/PRUEBA-WINDOWS.md)) |
+| Windows 10/11 | DXGI con respaldo GDI (`mss`) · **soportado** — instalador `.exe`, `.zip` portable e instalador PowerShell probados de punta a punta en Windows (`windows-latest` y VM Windows en Azure) |
 | macOS 14+ | `mss` o `screencapture` · instalador y rutas de código; se agradece reporte real |
 
 `deadlock-coach listo` dice qué backend quedó activo, cuáles hay disponibles, los monitores y el comando exacto para instalar lo que falta. Se puede forzar uno con `DEADLOCK_COACH_CAPTURA=kwin|grim|gnome|spectacle|mss|windows|screencapture|import`.

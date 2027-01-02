@@ -9,7 +9,7 @@
 ; (ASCII puro a proposito: ISCC lee este archivo con la pagina de codigos del sistema.)
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.4.1"
+  #define MyAppVersion "1.4.2"
 #endif
 
 [Setup]

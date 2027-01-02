@@ -6,7 +6,7 @@
 # and OCR. GTK 4 is needed for the native panel; `deadlock-coach jugar --web` uses the
 # browser panel if you prefer.
 pkgname=deadlock-coach
-pkgver=1.4.1
+pkgver=1.4.2
 pkgrel=1
 pkgdesc="Second-monitor coach for Deadlock: reads your HUD (no memory reading, no injection)"
 arch=('any')
