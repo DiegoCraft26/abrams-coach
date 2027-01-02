@@ -65,9 +65,10 @@ def test_la_evidencia_se_pinta_con_intervalo_y_muestra():
     }))
     assert card.lbl_evidencia.get_visible()
     texto = _texto(card)
-    assert "medido" in texto and "+3.9 pp" in texto
+    assert "ganan más (+3.9 puntos)" in texto
     assert "4,092" in texto or "4092" in texto
-    assert "E 1.36" in texto
+    detalle = card.lbl_evidencia.get_tooltip_text()          # lo técnico, al pasar el cursor
+    assert "E 1.36" in detalle and "[2.6, 5.2]" in detalle and "medido" in detalle
 
 
 def test_sin_muestra_no_hay_evidencia():

@@ -201,7 +201,7 @@ class RecommendationCard(Gtk.Box):
             razones.insert(0, dec["motivo"])
         if accion == "AHORRAR":
             razones = _sin_faltan(razones)
-        self.lbl_razon.set_label(razones[0] if razones else "sin razones medidas")
+        self.lbl_razon.set_label(razones[0] if razones else "Sin datos suficientes")
         self.lbl_razon.set_tooltip_text("\n".join(razones[:4]) or None)
 
         # Contexto táctico al tooltip de la tarjeta: sigue disponible sin gastar renglón.
@@ -245,15 +245,17 @@ class RecommendationCard(Gtk.Box):
         if evalue:
             texto += f" · E {evalue:.2f}"
         completo = texto
-        if self.compacto:
-            texto = f"{juicio}{efecto:+.1f} pp · {int(n):,} partidas"
+        # A la vista, lo que se entiende de un vistazo; el intervalo va en el tooltip.
+        dicho = ("Ojo: quienes lo compran ganan menos" if ic[1] < 0
+                 else "Quienes lo compran ganan más" if ic[0] > 0 else "No se nota diferencia al comprarlo")
+        texto = f"{dicho} ({efecto:+.1f} puntos) en {int(n):,} partidas."
         self.lbl_evidencia.set_label(texto)
         self.lbl_evidencia.set_visible(True)
         nota = ("Asociación condicional, no causalidad. Si hay un confusor de fuerza "
                 f"{float(evalue):.2f} o más (por ejemplo la habilidad del jugador, que no "
                 "está en la base), explica el efecto entero." if evalue else
                 "Asociación condicional medida sobre partidas reales; no implica causalidad.")
-        self.lbl_evidencia.set_tooltip_text(f"{completo}\n{nota}" if self.compacto else nota)
+        self.lbl_evidencia.set_tooltip_text(f"{completo}\n{nota}")
 
     def _desempate(self, d):
         """Una línea cuando el laboratorio prefiere otra compra empatada.
@@ -265,9 +267,9 @@ class RecommendationCard(Gtk.Box):
             self.lbl_evidencia.set_visible(False)
             return
         efecto = d.get("efecto_pp")
-        texto = f"el laboratorio prefiere {d['nombre']}"
+        texto = f"Está parejo: los datos prefieren {d['nombre']}"
         if isinstance(efecto, (int, float)):
-            texto += f" ({efecto:+.1f} pp)"
+            texto += f" ({efecto:+.1f} puntos)"
         self.lbl_evidencia.set_label(texto)
         for c in ("tenue", "aviso"):
             self.lbl_evidencia.remove_css_class(c)
@@ -371,5 +373,5 @@ class RecommendationCard(Gtk.Box):
             self.lbl_nombre.set_label("Fase inicial" if est == "INICIO"
                                       else "Sin compra todavía")
         notas = d.get("notas") or []
-        self.lbl_razon.set_label(notas[0] if notas else "ningún ítem pasa el filtro")
+        self.lbl_razon.set_label(notas[0] if notas else "No hay una compra clara ahora")
         self.lbl_razon.set_tooltip_text("\n".join(notas) or None)

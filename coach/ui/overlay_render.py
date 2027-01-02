@@ -34,18 +34,18 @@ MAX_TILES = 6
 RADIO = 14
 
 # Los colores del CSS de herramientas/overlay.py, en RGBA.
-COLOR_FONDO = (14, 16, 21, 238)           # rgba(14, 16, 21, 0.94)
-COLOR_BORDE = (0x2A, 0x30, 0x3D, 255)     # #2A303D
-COLOR_NOMBRE = (0xF0, 0xE6, 0xD2, 255)    # #F0E6D2
-COLOR_PRECIO = (0xE8, 0xB0, 0x38, 255)    # #E8B038
-COLOR_RANCIO = (0xF2, 0xB5, 0x44, 255)    # #E8823A
-COLOR_VENDE = (0xE5, 0x50, 0x50, 255)     # #E55050
-COLOR_VACIO = (0x9A, 0x91, 0x7F, 255)     # #9A917F
-COLOR_TILE = (0x0B, 0x0D, 0x12, 255)      # #0b0d12
+COLOR_FONDO = (10, 12, 16, 238)           # rgba(10, 12, 16, 0.94)
+COLOR_BORDE = (0x23, 0x29, 0x36, 255)     # #232936
+COLOR_NOMBRE = (0xE8, 0xEC, 0xF3, 255)    # #E8ECF3
+COLOR_PRECIO = (0xE9, 0xC4, 0x6A, 255)    # #E9C46A
+COLOR_RANCIO = (0xF2, 0xB5, 0x44, 255)    # #F2B544
+COLOR_VENDE = (0xEF, 0x6B, 0x6B, 255)     # #EF6B6B
+COLOR_VACIO = (0x8B, 0x95, 0xA5, 255)     # #8B95A5
+COLOR_TILE = (0x0B, 0x0D, 0x11, 255)      # #0b0d11
 BORDE_TILE = {
     "hecho": (0x2F, 0x6B, 0x4C, 255),     # #2f6b4c
-    "ahora": (0xE8, 0xB0, 0x38, 255),     # #E8B038
-    "despues": (0x2A, 0x30, 0x3D, 255),   # #2A303D
+    "ahora": (0xE9, 0xC4, 0x6A, 255),     # #E9C46A
+    "despues": (0x23, 0x29, 0x36, 255),   # #232936
 }
 
 _FUENTES_NORMAL = ("DejaVuSans.ttf", "segoeui.ttf", "arial.ttf", "Arial.ttf",

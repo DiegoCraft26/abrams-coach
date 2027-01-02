@@ -25,19 +25,19 @@ def test_usa_los_iconos_del_servidor():
 
 def test_avisa_de_datos_viejos():
     assert "rancio" in PAGINA and "edad_s" in PAGINA
-    assert "datos de hace" in PAGINA
+    assert "Datos de hace" in PAGINA
 
 
 def test_distingue_los_modos_de_degradacion():
     """`NORMAL` / `SOLO_LOCAL` / `CIEGO` no pueden verse igual: el panel no miente."""
     assert "SOLO_LOCAL" in PAGINA and "CIEGO" in PAGINA
-    assert "solo pantalla" in PAGINA
+    assert "Solo pantalla" in PAGINA
 
 
 def test_sin_listo_no_finge_datos():
     """Con `listo: false` se dice qué pasa en vez de enseñar cifras congeladas."""
     assert "d.listo === false" in PAGINA or "d.listo !== false" in PAGINA
-    assert "esperando al coach" in PAGINA
+    assert "Esperando una partida" in PAGINA
 
 
 def test_la_raiz_manda_al_panel():
@@ -91,7 +91,7 @@ def test_el_camino_se_adapta_al_ancho_como_el_nativo():
     assert re.search(r"@media \(max-width:640px\)\{ \.camino \.paso:nth-child\(n\+5\)", PAGINA)
     assert re.search(r"@media \(max-width:480px\)\{[^@]*\.camino \.paso:nth-child\(n\+4\)",
                      PAGINA)
-    assert ".camino .paso.ahora { border-color:var(--gold)" in PAGINA
+    assert ".camino .paso.ahora { border-color:var(--ok)" in PAGINA
     assert ".camino .paso.tienes { opacity:.5" in PAGINA
 
 

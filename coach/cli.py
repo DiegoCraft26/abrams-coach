@@ -160,6 +160,19 @@ def orden_panel_web(navegador, url):
             "--disable-background-mode"]
 
 
+def preparar_perfil_panel(perfil=None):
+    """Perfil nuevo sin traductor: Edge tapaba el panel con «¿Traducir página?»."""
+    destino = os.path.join(perfil or PERFIL_PANEL, "Default", "Preferences")
+    if os.path.exists(destino):
+        return
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "w", encoding="utf-8") as f:
+            json.dump({"translate": {"enabled": False}}, f)
+    except OSError:
+        pass                                                    # solo es comodidad
+
+
 def abrir_panel_web(url):
     """Abre el panel web. Devuelve el `Popen` de la ventana, o None con `webbrowser`.
 
@@ -170,6 +183,7 @@ def abrir_panel_web(url):
     url = _normalizar_url_panel(url)
     navegador = buscar_navegador()
     if navegador:
+        preparar_perfil_panel()
         try:
             return subprocess.Popen(orden_panel_web(navegador, url), cwd=RAIZ,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

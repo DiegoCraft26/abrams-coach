@@ -90,6 +90,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
           if (-not (Test-Path dist\DeadlockCoach-Setup-x64.exe)) { throw 'ISCC no dejó dist\DeadlockCoach-Setup-x64.exe' }
 
+      # Como lo ve un usuario: sin PYTHONUTF8 y con la salida a un archivo (ahí Windows usa cp1252).
+      - name: "`listo` con la salida redirigida"
+        shell: pwsh
+        run: |
+          Remove-Item Env:PYTHONUTF8
+          $env:DEADLOCK_COACH_HOME = "$env:RUNNER_TEMP/listo-datos"  # no ensucia la carpeta que usa la prueba de instalación
+          Expand-Archive dist/deadlock-coach-windows-x64.zip $env:RUNNER_TEMP/listo -Force
+          $exe = (Get-ChildItem $env:RUNNER_TEMP/listo -Recurse -Filter deadlock-coach.exe)[0].FullName
+          & $exe listo > $env:RUNNER_TEMP/listo.txt 2> $env:RUNNER_TEMP/listo-error.txt
+          Get-Content $env:RUNNER_TEMP/listo.txt, $env:RUNNER_TEMP/listo-error.txt
+          if (Select-String -Quiet -Path $env:RUNNER_TEMP/listo-error.txt -Pattern 'UnicodeEncodeError|Failed to execute') { throw 'listo truena con la salida redirigida' }
+          exit 0
+
       - name: Sumas SHA-256 del paquete y del instalador
         shell: pwsh
         run: |

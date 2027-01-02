@@ -21,7 +21,7 @@ def test_sin_datos_de_ahora_no_quedan_chips_de_partida():
 def test_el_titulo_dice_en_texto_si_la_compra_no_es_de_ahora():
     """No depender solo de la opacidad."""
     assert '<h2 id="titulo">' in PAGINA
-    assert PAGINA.count("Última compra leída · no es de ahora") == 2
+    assert PAGINA.count("Última compra leída (no es de ahora)") == 2
 
 
 def test_el_mensaje_de_espera_no_se_atenua():
@@ -35,7 +35,7 @@ def test_la_edad_se_lee_en_unidades_humanas():
     for segundos, texto in casos.items():
         assert tarjeta._edad(segundos) == texto, segundos
     html = tarjeta.pagina({"listo": True, "rancio": True, "edad_s": 93600}, 93600)
-    assert "datos de hace 26 h" in html
+    assert "Datos de hace 26 h" in html
     assert "edadTexto" in html and "edadTexto" in PAGINA
 
 

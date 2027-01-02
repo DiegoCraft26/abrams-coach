@@ -355,7 +355,10 @@ def capturar(x, y, w, h):
     dxcam = _importar_dxcam()
     if dxcam is not None and len(salidas()) <= 1:
         try:
-            return _capturar_dx(dxcam, x, y, w, h)
+            imagen = _capturar_dx(dxcam, x, y, w, h)
+            # Cámara recién recreada y pantalla quieta: DXGI no da nada hasta que algo cambie.
+            if imagen is not None or _importar_mss() is None:
+                return imagen
         except Exception:                                   # noqa: BLE001
             if _importar_mss() is None:
                 raise

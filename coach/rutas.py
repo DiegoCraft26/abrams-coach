@@ -233,3 +233,11 @@ def asegurar_salida_estandar() -> None:
     for nombre in ("stdout", "stderr"):
         if getattr(sys, nombre, None) is None:
             setattr(sys, nombre, open(os.devnull, "w", encoding="utf-8"))
+            continue
+        # En Windows, con la salida a un archivo o a otro programa, Python usa cp1252 y un
+        # «→» tumbaba `listo`. En la consola real ya es UTF-8 y esto no cambia nada.
+        flujo = getattr(sys, nombre)
+        codificacion = (getattr(flujo, "encoding", None) or "").lower().replace("-", "")
+        if codificacion != "utf8" and hasattr(flujo, "reconfigure"):
+            flujo.reconfigure(encoding="utf-8", errors="replace")
+            os.environ["PYTHONIOENCODING"] = "utf-8:replace"  # para los guiones que lanzamos

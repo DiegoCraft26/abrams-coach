@@ -29,7 +29,7 @@ class BuildPlan(Gtk.Box):
         self.tira.set_homogeneous(True)      # partes iguales: sin tiles de ancho fijo
         self.tira.add_css_class("camino")
         self.append(self.tira)
-        self.lbl_vacio = etiqueta("sin camino todavía", "vacio")
+        self.lbl_vacio = etiqueta("Sin build todavía", "vacio")
         self.tira.append(self.lbl_vacio)
         self._firma = None
         self._ahora = (None, None)

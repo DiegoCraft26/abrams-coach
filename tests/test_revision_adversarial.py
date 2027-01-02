@@ -122,7 +122,7 @@ def test_el_veredicto_negativo_pinta_aviso_y_conserva_t11():
     assert "aviso" in clases, clases
     assert "tenue" not in clases, clases
     assert "t11 aviso" not in clases, clases
-    assert "no respalda" in card.lbl_evidencia.get_label()
+    assert "ganan menos" in card.lbl_evidencia.get_label()
 
 
 def test_el_veredicto_positivo_pinta_tenue():

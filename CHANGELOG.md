@@ -1,5 +1,14 @@
 # Cambios
 
+## Sin publicar
+
+- **Vuelve el diseño anterior** del panel, la tarjeta, la ventana de Linux y el overlay: esquinas redondas, una sola tipografía y los colores de siempre.
+- **Textos claros**: las razones de cada compra se escriben como oraciones normales, sin claves internas, fuentes ni abreviaturas. El detalle técnico queda al pasar el cursor.
+- **Iconos al instante**: en una instalación nueva, el que se necesita se baja al pedirlo, y el resto de ocho en ocho. Antes podían tardar más de medio minuto y a veces no aparecían.
+- **Windows**: `deadlock-coach listo` (y cualquier orden con «→» o «≤») ya no truena cuando su salida va a un archivo o a otro programa. El CI lo prueba ahora sin `PYTHONUTF8`, que lo escondía.
+- **Captura en Windows**: si `dxcam` no entrega imagen (cámara recreada y pantalla quieta), se usa `mss`. Medido en Windows Server 2025 sin GPU: `dxcam` solo dio 5 de 40 cuadros con el escritorio quieto; `mss`, 40 de 40 (p95 de 45 ms).
+- **Panel**: el navegador ya no lo tapa con el aviso de «¿Traducir página?».
+
 ## v1.4.1 — Endurecimiento de sincronización e instaladores (2026-12-31)
 
 - **Sincronización pública**: guarda de mismo repo también en `sincronizar_publico.sh`; puerta de privacidad reescrita en Python (sin `xargs -d` ni `sed -i` de GNU), con IP RFC1918, rutas de casa genéricas, correos personales y patrones de credencial más amplios; si la puerta falla, `publicar_publico.sh` restaura el público al último commit; si falla el push, la siguiente corrida lo reintenta.

@@ -981,3 +981,47 @@ def test_el_wrapper_de_la_raiz_importa_y_muestra_la_version():
                        capture_output=True, text=True, timeout=60, cwd=RAIZ)
     assert p.returncode == 0, p.stderr[-500:]
     assert "Deadlock Coach" in p.stdout
+
+
+def test_listo_no_truena_con_la_salida_de_windows():
+    """Con la salida redirigida, Windows da cp1252: un «→» o un «≤» no debe tumbar el programa."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parent.parent
+    entorno = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
+    r = subprocess.run([sys.executable, "-c",
+                        "import sys; sys.path.insert(0, '.'); from coach import rutas;"
+                        "rutas.asegurar_salida_estandar(); print('ahorra \\u2192 compra \\u2264 800')"],
+                       cwd=raiz, capture_output=True, env={**entorno, "PYTHONIOENCODING": "cp1252"}, timeout=60)
+    assert r.returncode == 0, r.stderr.decode(errors="replace")
+    assert r.stdout.decode("utf-8").strip() == "ahorra \u2192 compra \u2264 800"
+
+
+def test_sin_cuadro_de_dxcam_usa_mss(monkeypatch):
+    """Visto en Windows real: con la cámara recreada y la pantalla quieta, dxcam no daba imagen."""
+    from coach.fuentes import captura_windows as cw
+
+    monkeypatch.setattr(cw.sys, "platform", "win32")
+    monkeypatch.setattr(cw, "activar_dpi_consciente", lambda: None)
+    monkeypatch.setattr(cw, "salidas", lambda: [("D", 0, 0, 10, 10, 1)])
+    monkeypatch.setattr(cw, "_importar_dxcam", lambda: object())
+    monkeypatch.setattr(cw, "_capturar_dx", lambda *a: None)
+    monkeypatch.setattr(cw, "_importar_mss", lambda: "mss")
+    monkeypatch.setattr(cw, "_grab_mss", lambda mss, region: region)
+    assert cw.capturar(0, 0, 10, 10) == {"left": 0, "top": 0, "width": 10, "height": 10}
+
+
+def test_el_perfil_del_panel_no_traduce(tmp_path):
+    import json
+
+    from coach import cli
+
+    cli.preparar_perfil_panel(str(tmp_path))
+    archivo = tmp_path / "Default" / "Preferences"
+    assert json.loads(archivo.read_text())["translate"]["enabled"] is False
+    archivo.write_text("{}")
+    cli.preparar_perfil_panel(str(tmp_path))                # el que ya existe no se toca
+    assert archivo.read_text() == "{}"

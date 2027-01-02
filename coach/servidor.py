@@ -331,6 +331,8 @@ class Manejador(BaseHTTPRequestHandler):
                     edad is not None and edad > UMBRAL_RANCIO_S)
                 datos["edad_s"] = round(edad, 1) if edad is not None else None
                 datos["rancio"] = rancio
+                from .ui.frases import pulir
+                datos = pulir(datos)
             self._enviar(200, pagina(datos, edad).encode("utf-8"),
                          "text/html; charset=utf-8")
         elif ruta == "/api/estado":
@@ -343,7 +345,8 @@ class Manejador(BaseHTTPRequestHandler):
                     datos = respaldo
                     edad = respaldo.get("edad_s")
             if isinstance(datos, dict):
-                datos = estado_publico(datos, edad)
+                from .ui.frases import pulir
+                datos = pulir(estado_publico(datos, edad))
             self._enviar(200, datos)
         elif ruta == "/api/identidad":
             # Qué partida se cree el coach, por qué vía y qué dice el console.log del
@@ -383,6 +386,12 @@ class Manejador(BaseHTTPRequestHandler):
                         # por segundo en cada repintado del panel.
                         self._enviar(200, f.read(), tipo, cache=CACHE_ICONO)
                     return
+            from coach import iconos
+            if bajado := iconos.pedir(iid, intentos=1):     # primer arranque: aún no llegaba
+                with open(bajado, "rb") as f:
+                    self._enviar(200, f.read(), "image/webp" if bajado.endswith(".webp") else "image/png",
+                                 cache=CACHE_ICONO)
+                return
             self._enviar(404, {"error": "sin icono"})
         elif ruta.startswith("/icono-heroe/"):
             nombre = ruta.split("/")[-1].replace(".webp", "").replace(".png", "")

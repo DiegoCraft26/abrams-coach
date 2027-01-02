@@ -76,6 +76,8 @@ def _backend(a):
         cw._importar_dxcam = lambda: None
     elif a.backend == "dxcam" and cw._importar_dxcam() is None:
         sys.exit("dxcam no está instalado en este paquete: usa --backend mss o pip install dxcam")
+    if a.backend == "dxcam":
+        cw._importar_mss = lambda: None                 # dxcam solo: sin el respaldo
     region = tuple(int(v) for v in a.region.split(",")) if a.region else None
     camara = cw.backend(region=region)
     info = {"backend": "dxcam" if cw._importar_dxcam() else "mss",

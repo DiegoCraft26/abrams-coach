@@ -107,8 +107,8 @@ class StatusBar(Gtk.Box):
         self.lbl_latencia.set_label(" · ".join(piezas))
         self._tooltip()
         if d.get("lectura_dudosa"):
-            self.lbl_aviso.set_label("lectura dudosa: mantengo la última buena")
+            self.lbl_aviso.set_label("Lectura dudosa: se mantiene la última buena")
         elif d.get("estable") is False:
-            self.lbl_aviso.set_label("ajustando")
+            self.lbl_aviso.set_label("Ajustando")
         else:
             self.lbl_aviso.set_label("")

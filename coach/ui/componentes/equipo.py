@@ -18,7 +18,7 @@ class Equipo(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self._firma = None
-        self.lbl_vacio = etiqueta("sin datos del equipo", "vacio")
+        self.lbl_vacio = etiqueta("Sin datos del equipo", "vacio")
         self.append(self.lbl_vacio)
 
     def actualizar(self, d):

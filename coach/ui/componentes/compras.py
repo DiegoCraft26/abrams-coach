@@ -8,7 +8,7 @@ from .base import elipse, etiqueta, fila, vaciar
 class PurchaseFeed(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.lbl_vacio = etiqueta("sin compras nuevas", "vacio")
+        self.lbl_vacio = etiqueta("Sin compras nuevas", "vacio")
         self.append(self.lbl_vacio)
         self._firma = None
 

@@ -13,7 +13,7 @@ class EnemyGrid(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self._filas = {}
-        self.lbl_vacio = etiqueta("sin enemigos todavía", "vacio")
+        self.lbl_vacio = etiqueta("Sin enemigos todavía", "vacio")
         self.append(self.lbl_vacio)
         self._firma = None
         self.compacto = False

@@ -14,7 +14,7 @@ class TrendChart(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.set_size_request(-1, 120)
-        self.lbl_vacio = etiqueta("sin historial todavía", "vacio")
+        self.lbl_vacio = etiqueta("Sin historial todavía", "vacio")
 
         cab = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.lbl_mio = etiqueta("", "t12 num acento")
