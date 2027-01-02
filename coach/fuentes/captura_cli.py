@@ -144,11 +144,18 @@ def parsear_hyprland(texto: str) -> list[tuple]:
     salidas = []
     for d in datos:
         try:
+            # Hyprland ya da x e y lógicos, pero el tamaño viene en píxeles físicos.
+            ancho, alto = int(d.get("width") or 0), int(d.get("height") or 0)
+            if d.get("transform") in (1, 3, 5, 7):
+                ancho, alto = alto, ancho
+            escala = float(d.get("scale") or 1)
+            if escala <= 0:
+                escala = 1.0
+            # Como Hyprland, redondear el medio píxel hacia arriba.
             salidas.append((str(d.get("name") or "salida"), int(d.get("x") or 0),
-                            int(d.get("y") or 0), int(d.get("width") or 0),
-                            int(d.get("height") or 0),
-                            1 if d.get("focused") else 2))
-        except (TypeError, ValueError):
+                            int(d.get("y") or 0), int(ancho / escala + 0.5),
+                            int(alto / escala + 0.5), 1 if d.get("focused") else 2))
+        except (TypeError, ValueError, OverflowError):
             continue
     if salidas and not any(s[5] == 1 for s in salidas):
         salidas[0] = (*salidas[0][:5], 1)

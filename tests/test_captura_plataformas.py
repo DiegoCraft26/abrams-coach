@@ -76,6 +76,33 @@ def test_parsea_hyprland():
         ("DP-1", 0, 0, 2560, 1440, 2), ("HDMI-A-1", 2560, 0, 1920, 1080, 1)]
 
 
+def test_hyprland_escala_el_tamano_y_conserva_el_origen_logico():
+    texto = json.dumps([
+        {"name": "DP-1", "x": 0, "y": 0, "width": 2560, "height": 1440,
+         "scale": 1.25, "focused": True},
+        {"name": "DP-2", "x": -1152, "y": -128, "width": 2560, "height": 1440,
+         "scale": 1.25, "transform": 1},
+    ])
+    assert C.parsear_hyprland(texto) == [
+        ("DP-1", 0, 0, 2048, 1152, 1), ("DP-2", -1152, -128, 1152, 2048, 2)]
+
+
+@pytest.mark.parametrize("transformacion, tamano", [
+    (0, (2560, 1440)), (1, (1440, 2560)), (2, (2560, 1440)), (3, (1440, 2560)),
+    (4, (2560, 1440)), (5, (1440, 2560)), (6, (2560, 1440)), (7, (1440, 2560)),
+])
+def test_hyprland_rota_tambien_las_salidas_reflejadas(transformacion, tamano):
+    texto = json.dumps([{"name": "DP-2", "width": 2560, "height": 1440,
+                         "scale": 1.0, "transform": transformacion}])
+    assert C.parsear_hyprland(texto) == [("DP-2", 0, 0, *tamano, 1)]
+
+
+@pytest.mark.parametrize("escala, ancho, alto", [(0, 1365, 768), (-1, 1365, 768), (2, 683, 384)])
+def test_hyprland_escala_invalida_y_redondeo(escala, ancho, alto):
+    texto = json.dumps([{"name": "DP-1", "width": 1365, "height": 768, "scale": escala}])
+    assert C.parsear_hyprland(texto) == [("DP-1", 0, 0, ancho, alto, 1)]
+
+
 # ---------------------------------------------------------------- selección
 @pytest.fixture
 def limpio(monkeypatch):
