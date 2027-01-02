@@ -15,6 +15,8 @@ CASOS = {
     "slot weapon lleno: vende Monster Rounds (te devuelve 400) y entra Melee Charge":
         "Ya no caben más objetos de arma. Vende Monster Rounds (recuperas 400) y compra Melee Charge.",
     "counter de rat_king": "Sirve contra Rat King.",
+    "faltan 500 almas; a tu ritmo son 1 s": "Te faltan 500 almas, 1 segundo a tu ritmo.",
+    "faltan 500 almas; a tu ritmo son 120 s": "Te faltan 500 almas, unos 2 minutos a tu ritmo.",
     "": "",
 }
 
