@@ -210,6 +210,19 @@ def test_con_camino_nuevo_no_se_pinta_ningun_tienes(pantalla, monkeypatch):
         win.destroy()
 
 
+def test_el_panel_conserva_el_alto_si_el_ancho_es_invalido(pantalla, monkeypatch, tmp_path):
+    ruta = tmp_path / "ui.json"
+    ruta.write_text('{"ancho": "auto", "alto": 720}', encoding="utf-8")
+    cargar = ui_app.preferencias.cargar
+    monkeypatch.setattr(ui_app.preferencias, "cargar", lambda: cargar(ruta))
+    monkeypatch.setattr(ui_app, "Sondeo", lambda *a, **k: SondeoFalso(None))
+    win = ui_app.Panel(pantalla)
+    try:
+        assert tuple(win.get_default_size()) == (960, 720)
+    finally:
+        win.destroy()
+
+
 def test_el_titulo_es_deadlock_coach(pantalla, monkeypatch):
     win = construir(pantalla, 420, "ahorrar", monkeypatch)
     try:
