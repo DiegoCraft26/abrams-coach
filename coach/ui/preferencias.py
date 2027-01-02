@@ -31,9 +31,13 @@ def cargar(ruta=RUTA):
                     datos[k] = guardado[k]
     except (OSError, ValueError):
         pass
-    # un archivo corrupto no debe abrir una ventana de 0 px
-    datos["ancho"] = max(320, min(1920, int(datos.get("ancho") or 960)))
-    datos["alto"] = max(300, min(2160, int(datos.get("alto") or 1080)))
+    # Si una dimensión está dañada, conservamos la otra.
+    for clave, minimo, maximo in (("ancho", 320, 1920), ("alto", 300, 2160)):
+        try:
+            valor = int(datos[clave] or DEFECTO[clave])
+        except (TypeError, ValueError, OverflowError):
+            valor = DEFECTO[clave]
+        datos[clave] = max(minimo, min(maximo, valor))
     return datos
 
 

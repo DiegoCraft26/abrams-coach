@@ -143,6 +143,20 @@ def main():
     return 0
 
 
+def test_preferencias_recuperan_solo_la_dimension_invalida(tmp_path):
+    from coach.ui import preferencias
+
+    ruta = tmp_path / "ui.json"
+    for contenido, esperado in (
+        ('{"ancho": "auto", "alto": 720}', (960, 720)),
+        ('{"ancho": "800", "alto": [600]}', (800, 1080)),
+        ('{"ancho": 1e999, "alto": "auto"}', (960, 1080)),
+    ):
+        ruta.write_text(contenido, encoding="utf-8")
+        datos = preferencias.cargar(ruta)
+        assert (datos["ancho"], datos["alto"]) == esperado, contenido
+
+
 def test_suite():
     """Entrada para `pytest -q`."""
     assert main() == 0
