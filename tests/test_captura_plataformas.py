@@ -103,6 +103,39 @@ def test_hyprland_escala_invalida_y_redondeo(escala, ancho, alto):
     assert C.parsear_hyprland(texto) == [("DP-1", 0, 0, ancho, alto, 1)]
 
 
+def test_hyprland_ignora_salidas_deshabilitadas():
+    texto = json.dumps([
+        {"name": "DP-3", "x": 0, "y": 0, "width": 2560, "height": 1440,
+         "scale": 1.0, "disabled": True},
+        {"name": "DP-1", "x": 0, "y": 0, "width": 1920, "height": 1080,
+         "scale": 1.0, "disabled": False},
+    ])
+    assert C.parsear_hyprland(texto) == [("DP-1", 0, 0, 1920, 1080, 1)]
+
+
+def test_kscreen_ignora_deshabilitados_y_reconoce_primary_plasma5():
+    texto = """Output: 1 eDP-1
+  disabled
+  Geometry: 0,0 1920x1080
+Output: 2 DP-1
+  enabled
+  primary
+  Geometry: 0,0 2560x1440
+"""
+    assert C.parsear_kscreen(texto) == [("DP-1", 0, 0, 2560, 1440, 1)]
+
+
+def test_xrandr_acepta_desplazamientos_negativos():
+    texto = """Monitors: 2
+ 0: +*DP-1 2560/600x1440/340+0-1080  DP-1
+ 1: +HDMI-A-1 1920/520x1080/290-1920+0  HDMI-A-1
+"""
+    assert C.parsear_xrandr(texto) == [
+        ("DP-1", 0, -1080, 2560, 1440, 1),
+        ("HDMI-A-1", -1920, 0, 1920, 1080, 2),
+    ]
+
+
 # ---------------------------------------------------------------- selección
 @pytest.fixture
 def limpio(monkeypatch):

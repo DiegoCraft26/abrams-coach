@@ -7,12 +7,14 @@ convierten en oraciones normales, una sola vez y para todas las pantallas: `/api
 import re
 
 SLOTS = {"weapon": "arma", "vitality": "vitalidad", "spirit": "espíritu"}
-HEROES = {"mo_krill": "Mo & Krill", "mo_&_krill": "Mo & Krill"}
+HEROES = {"mo_krill": "Mo & Krill", "mo_&_krill": "Mo & Krill", "mc_ginnis": "McGinnis"}
 _SLOT = r"(weapon|vitality|spirit|arma|vitalidad|espíritu)"
 
 
 def _segundos(m):
     s = int(m[1])
+    if s <= 0:
+        return ""
     if s == 1:
         return "1 segundo"
     return f"unos {s} segundos" if s < 90 else f"unos {round(s / 60)} minutos"
@@ -36,11 +38,11 @@ REGLAS = [(re.compile(p), r) for p, r in (
     (r"; pagas ([\d,]+) (?:con|por) lo que ya llevas(?: \(lista ([\d,]+)\))?", r". Solo pagas \1 por las piezas que ya tienes"),
     (r"^aprovecha lo que ya llevas \((.+?)\): pagas ([\d,]+) en vez de ([\d,]+)", r"Con \1, que ya tienes, pagas \2 en vez de \3"),
     (r"^farmea ([\d,]+) almas para (.+?) \(ETA (\d+) s\); no gastes en un 800 suelto",
-     lambda m: f"Junta {m[1]} almas más para {m[2]}, {_segundos({1: m[3]})}. No gastes en otra cosa"),
+     lambda m: f"Junta {m[1]} almas más para {m[2]}" + (f", {_segundos({1: m[3]})}" if int(m[3]) > 0 else "") + ". No gastes en otra cosa"),
     (r"^faltan ([\d,]+) almas; a tu ritmo son (\d+) s",
-     lambda m: f"Te faltan {m[1]} almas, {_segundos({1: m[2]})} a tu ritmo"),
+     lambda m: f"Te faltan {m[1]} almas" + (f", {_segundos({1: m[2]})} a tu ritmo" if int(m[2]) > 0 else "")),
     (r"^rush a (.+?) \([\d,]+\): faltan ([\d,]+) y llegas en (\d+) s",
-     lambda m: f"Ve directo por {m[1]}: te faltan {m[2]} almas, {_segundos({1: m[3]})}"),
+     lambda m: f"Ve directo por {m[1]}: te faltan {m[2]} almas" + (f", {_segundos({1: m[3]})}" if int(m[3]) > 0 else "")),
     (r"; al llegar, vende (.+?) \([^)]*\) para hacer sitio", r". Cuando llegues, vende \1 para hacer espacio"),
     (r" · a ([\d,]+) del bonus de " + _SLOT, lambda m: f". Te faltan {m[1]} para el bono de {SLOTS.get(m[2], m[2])}"),
     # venta
@@ -67,7 +69,8 @@ REGLAS = [(re.compile(p), r) for p, r in (
     # datos
     (r"^([+-])([\d.]+)pp mejor de lo esperado para su minuto de compra",
      lambda m: f"Rinde {'más' if m[1] == '+' else 'menos'} de lo esperado a esta hora ({m[1]}{m[2]} puntos)"),
-    (r"^([+-][\d.]+)pp en este matchup \(datos de 1\.9 M de partidas\)", r"Funciona bien contra este equipo (\1 puntos)"),
+    (r"^([+-])([\d.]+)pp en este matchup \(datos de 1\.9 M de partidas\)",
+     lambda m: f"{'Funciona bien' if m[1] == '+' else 'Rinde peor'} contra este equipo ({m[1]}{m[2]} puntos)"),
     (r"^combo con lo que ya tienes \(\+([\d.]+)pp\)", r"Combina con lo que ya tienes (+\1 puntos)"),
     (r"^se compra en esta fase y gana ([\d.]+)% \(n=([\d,]+)\)", r"Quien lo compra ahora gana el \1% de las veces (\2 partidas)"),
     (r"^lo compra el (\d+)% de las partidas(?: de (.+?) en esta fase)?", r"Lo compran en el \1% de las partidas"),
@@ -81,6 +84,8 @@ REGLAS = [(re.compile(p), r) for p, r in (
     # rivales y estado
     (r"([^:]+): (\d+) enemigo\(s\) lo justifican(?: y los datos del matchup lo apoyan)?",
      lambda m: f"{m[1]}. Sirve contra {_veces(m[2], 'enemigo', 'enemigos')}"),
+    (r"^(\d+) enemigo\(s\) lo justifican(?: y los datos del matchup lo apoyan)?",
+     lambda m: f"Sirve contra {_veces(m[1], 'enemigo', 'enemigos')}"),
     (r"(\d+) enemigo\(s\) con esa amenaza", lambda m: f"Sirve contra {_veces(m[1], 'enemigo', 'enemigos')}"),
     (r"; (\S+) va \+?(-?\d+)% en almas sobre tu equipo y es a quien hay que frenar", r". \1 es a quien hay que frenar: va \2% arriba"),
     (r"^(\S+) va \+?(-?\d+)% en almas sobre tu equipo: el siguiente hueco del camino va a lo que lo frena",
@@ -93,7 +98,14 @@ REGLAS = [(re.compile(p), r) for p, r in (
     (r"^counter de (\S+)", r"Sirve contra \1"),
     (r"^no busques a (\S+) solo: va (-?\d+)% en almas sobre tu equipo", r"No busques a \1 solo: va \2% arriba"),
     (r"^sin desviación: la partida va pareja", "La partida va pareja"),
-    (r"\bspikes?\b", "compra fuerte"),
+    (r"\blos spikes\b", "las compras fuertes"),
+    (r"\bunos spikes\b", "unas compras fuertes"),
+    (r"\bspikes\b", "compras fuertes"),
+    (r"\bel spike\b", "la compra fuerte"),
+    (r"\bun spike\b", "una compra fuerte"),
+    (r"\bspike\b", "compra fuerte"),
+    (r"\bel slow\b", "la ralentización"),
+    (r"\bun slow\b", "una ralentización"),
     (r"\bslow\b", "ralentización"),
     (r"\b(resistencia|daño) spirit\b", r"\1 espiritual"),
     (r"\bslot (?:de )?" + _SLOT, lambda m: f"espacio de {SLOTS.get(m[1], m[1])}"),
@@ -126,7 +138,7 @@ def _heroes():
 
 def heroe(clave):
     """«rat_king» -> «Rat King»."""
-    clave = str(clave or "")
+    clave = str(clave or "").strip()
     return _heroes().get(clave.lower()) or " ".join(p.capitalize() for p in clave.split("_"))
 
 

@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from coach.ui.frases import frase, pulir
+from coach.ui.frases import frase, heroe, pulir
 
 CASOS = {
     "mejor compra ahora (core)": "Es tu mejor compra ahora.",
@@ -17,8 +17,24 @@ CASOS = {
     "counter de rat_king": "Sirve contra Rat King.",
     "faltan 500 almas; a tu ritmo son 1 s": "Te faltan 500 almas, 1 segundo a tu ritmo.",
     "faltan 500 almas; a tu ritmo son 120 s": "Te faltan 500 almas, unos 2 minutos a tu ritmo.",
+    "farmea 500 almas para Colossus (ETA 0 s); no gastes en un 800 suelto":
+        "Junta 500 almas más para Colossus. No gastes en otra cosa.",
+    "faltan 500 almas; a tu ritmo son 0 s": "Te faltan 500 almas.",
+    "-3.5pp en este matchup (datos de 1.9 M de partidas)":
+        "Rinde peor contra este equipo (-3.5 puntos).",
+    "+2.5pp en este matchup (datos de 1.9 M de partidas)":
+        "Funciona bien contra este equipo (+2.5 puntos).",
+    "3 enemigo(s) lo justifican (fuente: https://deadlock-api.com)": "Sirve contra 3 enemigos.",
+    "1 enemigo(s) lo justifican": "Sirve contra 1 enemigo.",
+    "los spikes de wraith": "Las compras fuertes de Wraith.",
+    "el slow de wraith": "La ralentización de Wraith.",
     "": "",
 }
+
+
+def test_heroe_espacios_y_mc_ginnis():
+    assert heroe("  abrams  ") == "Abrams"
+    assert heroe("mc_ginnis") == "McGinnis"
 
 
 @pytest.mark.parametrize("crudo, claro", CASOS.items())

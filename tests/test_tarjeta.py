@@ -122,6 +122,11 @@ def test_estado_vacio_no_lanza_y_es_legible():
         assert "spinner" not in html.lower()
 
 
+def test_edad_maneja_none_nan_e_infinito():
+    for malo in (None, float("nan"), float("inf"), float("-inf")):
+        assert tarjeta._edad(malo) == "0 s"
+
+
 def test_refresca_cada_segundo_y_no_carga_nada_de_fuera():
     html = tarjeta.pagina(ESTADO, None)
     assert 'fetch("/api/estado"' in html

@@ -79,7 +79,10 @@ def _fmt(valor):
 
 def _edad(segundos):
     """Edad legible: «93600 s» no se entiende de un vistazo. Mismos cortes que el JS."""
-    s = max(0, int(round(segundos)))
+    n = _num(segundos)
+    if n is None:
+        return "0 s"
+    s = max(0, int(round(n)))
     if s < 120:
         return f"{s} s"
     if s < 7200:

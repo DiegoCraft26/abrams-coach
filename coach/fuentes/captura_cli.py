@@ -54,11 +54,21 @@ def parsear_kscreen(texto: str) -> list[tuple]:
     salidas = []
     nombre = None
     prioridad = 0
+    activo = True
     for linea in ANSI.sub("", texto).splitlines():
         linea = linea.strip()
         encontrado = re.match(r"Output:\s*\d+\s+(\S+)", linea)
         if encontrado:
-            nombre, prioridad = encontrado.group(1), 0
+            nombre, prioridad, activo = encontrado.group(1), 0, True
+            continue
+        if linea == "disabled":
+            activo = False
+            continue
+        if linea == "enabled":
+            activo = True
+            continue
+        if linea == "primary" and prioridad == 0:
+            prioridad = 1
             continue
         if linea.startswith("priority"):
             try:
@@ -66,7 +76,7 @@ def parsear_kscreen(texto: str) -> list[tuple]:
             except (IndexError, ValueError):
                 prioridad = 0
             continue
-        if linea.startswith("Geometry:") and nombre:
+        if linea.startswith("Geometry:") and nombre and activo:
             try:
                 coords, tamano = linea.split(":", 1)[1].split()
                 x, y = (int(v) for v in coords.split(","))
@@ -94,7 +104,7 @@ def parsear_xrandr(texto: str) -> list[tuple]:
     """[(nombre, x, y, ancho, alto, prioridad)] de `xrandr --listmonitors`."""
     salidas = []
     for linea in texto.splitlines():
-        m = re.match(r"\s*\d+:\s+([+*]*)(\S+)\s+(\d+)(?:/\d+)?x(\d+)(?:/\d+)?\+(-?\d+)\+(-?\d+)",
+        m = re.match(r"\s*\d+:\s+([+*]*)(\S+)\s+(\d+)(?:/\d+)?x(\d+)(?:/\d+)?([+-]\d+)([+-]\d+)",
                       linea)
         if not m:
             continue
@@ -143,6 +153,8 @@ def parsear_hyprland(texto: str) -> list[tuple]:
         return []
     salidas = []
     for d in datos:
+        if d.get("disabled"):
+            continue
         try:
             # Hyprland ya da x e y lógicos, pero el tamaño viene en píxeles físicos.
             ancho, alto = int(d.get("width") or 0), int(d.get("height") or 0)
